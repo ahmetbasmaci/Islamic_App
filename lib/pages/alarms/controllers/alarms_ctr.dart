@@ -27,7 +27,8 @@ class AlarmsCtr extends GetxController {
     snackBarEnabeldBody: 'سيصلك اشعار لتذكيرك بقراءة سورة الكهف',
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار قراءة سورة الكهف',
-    alarmPeriod: ALarmPeriod.weekly,
+    alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.kahfQuran,
     day: DateTime.friday,
   );
   AlarmProp quranPageEveryDayProp = AlarmProp(
@@ -42,6 +43,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار قراءة الورد اليومي للقران',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.randomQuran,
   );
 //!------------- fast ----------------------------
   AlarmProp mondayFastProp = AlarmProp(
@@ -55,6 +57,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار صيام يوم الاثنين',
     alarmPeriod: ALarmPeriod.weekly,
+    notificationType: NotificationType.fast,
     day: DateTime.sunday,
   );
   AlarmProp thursdayFastProp = AlarmProp(
@@ -68,6 +71,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار صيام يوم الخميس',
     alarmPeriod: ALarmPeriod.weekly,
+    notificationType: NotificationType.fast,
     day: DateTime.wednesday,
   );
   AlarmProp whitedayFastProp = AlarmProp(
@@ -81,6 +85,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار صيام الايام البيض',
     alarmPeriod: ALarmPeriod.monthly,
+    notificationType: NotificationType.fast,
   );
 //!------------- azkar ----------------------------
   AlarmProp morningAzkarProp = AlarmProp(
@@ -94,6 +99,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذكار الصباج',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.moorningAzkar,
   );
   AlarmProp nightAzkarProp = AlarmProp(
     id: 7,
@@ -106,6 +112,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذكار المساء',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.nightAzkar,
   );
 //!------------- hadith ----------------------------
   AlarmProp hadithEveryDayProp = AlarmProp(
@@ -119,7 +126,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذكار المساء',
     alarmPeriod: ALarmPeriod.daily,
-    alarmType: ALarmType.hadith,
+    notificationType: NotificationType.hadith,
     notificationSound: NotificationSound.hadith,
   );
 //!------------- prayers ----------------------------
@@ -134,6 +141,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذان الفجر',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.pray,
   );
   AlarmProp sunPrayProp = AlarmProp(
     id: 9,
@@ -146,6 +154,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار  شروق الشمس',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.pray,
   );
   AlarmProp duhrPrayProp = AlarmProp(
     id: 10,
@@ -158,6 +167,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذان الظهر',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.pray,
   );
   AlarmProp asrPrayProp = AlarmProp(
     id: 11,
@@ -170,6 +180,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذان العصر',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.pray,
   );
   AlarmProp maghribPrayProp = AlarmProp(
     id: 12,
@@ -182,6 +193,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذان المغرب',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.pray,
   );
   AlarmProp ishaPrayProp = AlarmProp(
     id: 13,
@@ -194,6 +206,7 @@ class AlarmsCtr extends GetxController {
     snackBarDesabledTitle: 'تم تعطيل الاشعار ',
     snackBarDesabeldBody: 'لن يصلك اشعار اذان العشاء',
     alarmPeriod: ALarmPeriod.daily,
+    notificationType: NotificationType.pray,
   );
 
   int distanceBetweenAlarmAndAzan = 10;
@@ -265,11 +278,13 @@ class AlarmsCtr extends GetxController {
       if (alarmProp.alarmPeriod == ALarmPeriod.once)
         NotificationService.setOnceNotification(alarmProp: alarmProp);
       else if (alarmProp.alarmPeriod == ALarmPeriod.daily) {
-        NotificationService.setDailyNotification(alarmProp: alarmProp);
-        if (alarmProp.alarmType == ALarmType.hadith) {
-          alarmProp.notificationBody = (await JsonService.getHadithData()).content;
-          NotificationService.setDailyNotification(alarmProp: alarmProp, selectedAlarmType: NotificationSound.hadith);
-        }
+
+        if (alarmProp.notificationType == NotificationType.hadith) {
+          // alarmProp.notificationBody = (await JsonService.getHadithData()).content;
+          NotificationService.setDailyNotification(alarmProp: alarmProp);
+        } else
+          NotificationService.setDailyNotification(alarmProp: alarmProp);
+      
       } else if (alarmProp.alarmPeriod == ALarmPeriod.weekly)
         NotificationService.setWeecklyNotifivation(alarmProp: alarmProp);
       else if (alarmProp.alarmPeriod == ALarmPeriod.monthly)

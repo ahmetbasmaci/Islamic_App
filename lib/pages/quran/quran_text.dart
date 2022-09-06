@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../constents/constents.dart';
+
 class QuranText extends StatefulWidget {
   const QuranText({Key? key}) : super(key: key);
   static const String id = 'QuranText';
@@ -8,6 +10,12 @@ class QuranText extends StatefulWidget {
 }
 
 class _QuranTextState extends State<QuranText> {
+  @override
+  void initState() {
+    super.initState();
+    Constants.setNewOpendPageId(QuranText.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(

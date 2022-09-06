@@ -1,5 +1,5 @@
-class PageProp {
-  PageProp({required this.pageNumber, required this.juz, required this.surahName, required this.isMarked});
+class MarkedPage {
+  MarkedPage({required this.pageNumber, required this.juz, required this.surahName, required this.isMarked});
   int pageNumber;
   int juz;
   String surahName;
@@ -11,7 +11,7 @@ class PageProp {
         'isMarked': isMarked,
       };
 
-  factory PageProp.fromJson(Map<dynamic, dynamic> json) => PageProp(
+  factory MarkedPage.fromJson(Map<dynamic, dynamic> json) => MarkedPage(
         pageNumber: json['pageNumber'] as int,
         juz: json['juz'] as int,
         surahName: json['surahName'] as String,

@@ -17,7 +17,7 @@ class AlarmProp {
     required this.snackBarDesabledTitle,
     required this.snackBarDesabeldBody,
     required this.alarmPeriod,
-    this.alarmType = ALarmType.none,
+    required this.notificationType,
     this.notificationSound = NotificationSound.random,
     this.day = 0,
   });
@@ -33,7 +33,7 @@ class AlarmProp {
   String snackBarDesabeldBody;
   int day;
   ALarmPeriod alarmPeriod;
-  ALarmType alarmType;
+  NotificationType notificationType;
   NotificationSound notificationSound;
 
   Map<String, dynamic> toJson() => {

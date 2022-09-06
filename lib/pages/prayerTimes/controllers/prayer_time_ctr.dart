@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import '../../../constents/constents.dart';
 import '../../../moduls/enums.dart';
-import '../../alarmsPage/controllers/alarm_ctr.dart';
+import '../../alarms/controllers/alarms_ctr.dart';
 
 class PrayerTimeCtr extends GetxController {
   Rx<PrayerTimeType> nextPrayType = PrayerTimeType.fajr.obs;

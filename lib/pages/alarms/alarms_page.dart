@@ -12,7 +12,7 @@ import '../../constents/constents.dart';
 import '../../constents/icons.dart';
 import '../../constents/texts.dart';
 import 'classes/alarm_prop.dart';
-import 'controllers/alarm_ctr.dart';
+import 'controllers/alarms_ctr.dart';
 
 class AlarmPage extends StatefulWidget {
   const AlarmPage({Key? key}) : super(key: key);
@@ -288,6 +288,9 @@ class _AlarmPageState extends State<AlarmPage> {
               children: [
                 MyTexts.settingsTitle(title: title),
                 MyTexts.settingsContent(title: subtitle),
+                // MyTexts.settingsContent(
+                //     title:
+                //         '${Constants.format2.format(alarmProp.time.value.hour)}:${Constants.format2.format(alarmProp.time.value.minute)}'),
               ],
             ),
           ),
