@@ -4,7 +4,7 @@ import '../../../../core/error/failure/failure.dart';
 import '../../../../core/usecase/usecase.dart';
 import '../../../../core/utils/params/params.dart';
 
-class DownloadReaderSurahUseCase extends IUseCaseAsync< Stream<double>, DownloadSurahParams> {
+class DownloadReaderSurahUseCase extends IUseCaseAsync<Stream<double>, DownloadSurahParams> {
   final IQuranDataRepository repository;
 
   DownloadReaderSurahUseCase({required this.repository});
