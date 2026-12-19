@@ -10,7 +10,13 @@ abstract class QuranAudioButtonState extends Equatable {
 class QuranAudioButtonPausingState extends QuranAudioButtonState {}
 class QuranAudioButtonStopedState extends QuranAudioButtonState {}
 
-class QuranAudioButtonPlayingState extends QuranAudioButtonState {}
+class QuranAudioButtonPlayingState extends QuranAudioButtonState {
+  final int? activeAyahKey;
+  const QuranAudioButtonPlayingState({this.activeAyahKey});
+
+  @override
+  List<Object> get props => [activeAyahKey ?? -1];
+}
 
 class QuranAudioButtonFieldState extends QuranAudioButtonState {
   final String message;

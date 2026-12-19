@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/features/quran/quran.dart';
+import 'package:zad_almumin/src/injection_container.dart';
+
+/// Persistent floating mini audio player visible across app tabs whenever
+/// Quran recitation is playing, paused, or loading.
+class MiniQuranAudioBar extends StatelessWidget {
+  const MiniQuranAudioBar({
+    super.key,
+    required this.isQuranTab,
+    required this.isQuranFooterOpen,
+  });
+
+  final bool isQuranTab;
+  final bool isQuranFooterOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<QuranAudioButtonCubit, QuranAudioButtonState>(
+      builder: (context, audioState) {
+        final isActive = audioState is QuranAudioButtonPlayingState ||
+            audioState is QuranAudioButtonPausingState ||
+            audioState is QuranAudioButtonLoadingState;
+
+        // Avoid overlapping the full Quran footer while it's expanded on the Quran tab.
+        final visible = isActive && !(isQuranTab && isQuranFooterOpen);
+        if (!visible) return const SizedBox.shrink();
+
+        final cubit = context.read<QuranAudioButtonCubit>();
+        final activeAyah = cubit.activeAyah;
+        final activeReader =
+            cubit.activeReader ?? context.read<QuranReaderCubit>().state.selectedQuranReader;
+        final isPlaying = audioState is QuranAudioButtonPlayingState;
+        final isLoading = audioState is QuranAudioButtonLoadingState;
+
+        final isDark = context.isDark;
+        final surface = AppThemes.cardSurface(context.theme.brightness);
+        final border = AppThemes.hairlineBorder(context.theme.brightness);
+        final primary = context.themeColors.primary;
+        final onSurface = context.themeColors.onBackground;
+
+        final surahName = activeAyah != null
+            ? activeAyah.surahName.removeTashkil.trim()
+            : 'تلاوة القرآن الكريم';
+        final surahTitle = activeAyah != null
+            ? '${surahName.startsWith('سورة') ? surahName : 'سورة $surahName'} • آية ${activeAyah.number.arabicNumber}'
+            : surahName;
+        final readerLabel = activeReader.name;
+        final isSurahLevel = activeReader.isSurahLevelAudio;
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              decoration: BoxDecoration(
+                color: surface.withValues(alpha: isDark ? 0.96 : 0.98),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: primary.withValues(alpha: isDark ? 0.32 : 0.22),
+                  width: 1.1,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(17),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 12, 7),
+                      child: Row(
+                        children: [
+                          // Jump to active ayah & Mushaf page
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                if (!isQuranTab) {
+                                  context.go(AppRoutes.quran.path);
+                                }
+                                if (activeAyah != null && activeAyah.page > 0) {
+                                  final quranCubit = context.read<QuranCubit>();
+                                  quranCubit.updateSelectedAyah(activeAyah);
+                                  quranCubit.goToPage(activeAyah.page - 1);
+                                }
+                              },
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: primary.withValues(alpha: isDark ? 0.22 : 0.12),
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: Icon(
+                                      isPlaying
+                                          ? Icons.graphic_eq_rounded
+                                          : Icons.menu_book_rounded,
+                                      size: 20,
+                                      color: primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          surahTitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: onSurface,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          readerLabel,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            color: onSurface.withValues(alpha: 0.65),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          // Previous ayah / -10s
+                          _MiniIconButton(
+                            icon: isSurahLevel
+                                ? Icons.replay_10_rounded
+                                : Icons.skip_next_rounded,
+                            tooltip: isSurahLevel ? 'تراجع ١٠ ثوانٍ' : 'الآية السابقة',
+                            color: onSurface.withValues(alpha: 0.78),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              cubit.skipPrevious();
+                            },
+                          ),
+                          // Play / Pause
+                          Container(
+                            width: 38,
+                            height: 38,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              color: primary,
+                              shape: BoxShape.circle,
+                            ),
+                            child: isLoading
+                                ? const Padding(
+                                    padding: EdgeInsets.all(9),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                    ),
+                                  )
+                                : IconButton(
+                                    padding: EdgeInsets.zero,
+                                    iconSize: 22,
+                                    color: Colors.white,
+                                    icon: Icon(
+                                      isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                                    ),
+                                    onPressed: () {
+                                      HapticFeedback.lightImpact();
+                                      cubit.toggleCurrentPlayback();
+                                    },
+                                  ),
+                          ),
+                          // Next ayah / +10s
+                          _MiniIconButton(
+                            icon: isSurahLevel
+                                ? Icons.forward_10_rounded
+                                : Icons.skip_previous_rounded,
+                            tooltip: isSurahLevel ? 'تقديم ١٠ ثوانٍ' : 'الآية التالية',
+                            color: onSurface.withValues(alpha: 0.78),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              cubit.skipNext();
+                            },
+                          ),
+                          // Stop & close
+                          _MiniIconButton(
+                            icon: Icons.close_rounded,
+                            tooltip: 'إيقاف التلاوة',
+                            color: onSurface.withValues(alpha: 0.58),
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              cubit.stop();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Live progress bar
+                    _LiveAudioProgressStrip(
+                      primary: primary,
+                      trackColor: border,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MiniIconButton extends StatelessWidget {
+  const _MiniIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        iconSize: 20,
+        tooltip: tooltip,
+        color: color,
+        icon: Icon(icon),
+        onPressed: onTap,
+      ),
+    );
+  }
+}
+
+class _LiveAudioProgressStrip extends StatelessWidget {
+  const _LiveAudioProgressStrip({
+    required this.primary,
+    required this.trackColor,
+  });
+
+  final Color primary;
+  final Color trackColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final player = GetItManager.instance.audioPlayer;
+    return StreamBuilder<Duration?>(
+      stream: player.liveDurationStream,
+      builder: (context, durationSnap) {
+        final totalMs = durationSnap.data?.inMilliseconds ?? 0;
+        return StreamBuilder<Duration>(
+          stream: player.livePositionStream,
+          builder: (context, positionSnap) {
+            final posMs = positionSnap.data?.inMilliseconds ?? 0;
+            final ratio = totalMs > 0 ? (posMs / totalMs).clamp(0.0, 1.0) : 0.0;
+            return LinearProgressIndicator(
+              value: ratio,
+              minHeight: 3,
+              backgroundColor: trackColor,
+              valueColor: AlwaysStoppedAnimation<Color>(primary),
+            );
+          },
+        );
+      },
+    );
+  }
+}

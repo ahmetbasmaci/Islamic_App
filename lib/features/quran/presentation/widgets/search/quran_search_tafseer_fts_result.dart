@@ -142,15 +142,16 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text(
-                          hit.tafseerText,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                        buildHighlightedArabicRichText(
+                          text: hit.tafseerText,
+                          query: trimmed,
+                          baseStyle: TextStyle(
                             fontSize: 13.5,
                             height: 1.55,
                             color: context.themeColors.onBackground.withValues(alpha: 0.86),
                           ),
+                          highlightColor: secondary,
+                          maxLines: 3,
                         ),
                       ],
                     ),

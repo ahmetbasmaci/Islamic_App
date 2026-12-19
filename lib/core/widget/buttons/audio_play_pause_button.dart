@@ -129,20 +129,48 @@ class AudioPlayPauseButton extends StatelessWidget {
     final quranAudioBtn = context.read<QuranAudioButtonCubit>();
     final settings = quranCubit.state.resitationSettings;
 
-    final Ayah startAyah = this.startAyah ?? settings.startAyah;
-    quranCubit.updateSelectedAyah(startAyah);
+    // When triggered from the footer (startAyah == null) while a session is
+    // already playing or paused, simply toggle play/pause cleanly.
+    if (startAyah == null &&
+        (quranAudioBtn.state is QuranAudioButtonPlayingState ||
+            quranAudioBtn.state is QuranAudioButtonPausingState)) {
+      quranAudioBtn.toggleCurrentPlayback();
+      return;
+    }
 
-    List<Ayah> baseAyahs = quranCubit.getSurahByNumber(startAyah.surahNumber).ayahs;
-    final endAyahNumber = settings.endAyah.surahNumber == startAyah.surahNumber &&
-            settings.endAyah.number >= startAyah.number
+    // Resolve starting ayah:
+    //  - If explicitly tapped on a specific ayah (long-press sheet), ALWAYS start at that exact ayah.
+    //  - Otherwise (footer button from stopped state), prefer currently selected ayah on this page,
+    //    else first ayah on the current page, else recitation settings startAyah.
+    Ayah resolvedStart;
+    if (startAyah != null && startAyah!.number > 0) {
+      resolvedStart = startAyah!;
+      quranCubit.updateResitationSettingsStartAyah(resolvedStart);
+    } else if (quranCubit.state.selectedAyah.number > 0 &&
+        quranCubit.state.selectedAyah.page == quranCubit.state.selectedPageInfo.pageNumber) {
+      resolvedStart = quranCubit.state.selectedAyah;
+    } else {
+      final pageAyahs = quranCubit
+          .getAyahsInPage(quranCubit.state.selectedPageInfo.pageNumber)
+          .where((a) => !a.isBasmalah || a.surahNumber == 1)
+          .toList();
+      resolvedStart = pageAyahs.isNotEmpty ? pageAyahs.first : settings.startAyah;
+    }
+
+    quranCubit.updateSelectedAyah(resolvedStart);
+
+    List<Ayah> baseAyahs = quranCubit.getSurahByNumber(resolvedStart.surahNumber).ayahs;
+    final endAyahNumber = startAyah == null &&
+            settings.endAyah.surahNumber == resolvedStart.surahNumber &&
+            settings.endAyah.number >= resolvedStart.number
         ? settings.endAyah.number
-        : (baseAyahs.isNotEmpty ? baseAyahs.last.number : startAyah.number);
+        : (baseAyahs.isNotEmpty ? baseAyahs.last.number : resolvedStart.number);
 
     baseAyahs = baseAyahs
         .where(
           (element) =>
               (!element.isBasmalah || element.surahNumber == 1) &&
-              element.number >= startAyah.number &&
+              element.number >= resolvedStart.number &&
               element.number <= endAyahNumber,
         )
         .toList();
@@ -236,6 +264,7 @@ class AudioPlayPauseButton extends StatelessWidget {
       complatedAyah.surahNumber,
       (complatedAyah.number + 1),
     );
+    quranAudioBtn.updateActiveAyah(nextAyah);
     quranCubit.updateSelectedAyah(nextAyah);
 
     bool isPlaying = quranCubit.isAudioPlaying;

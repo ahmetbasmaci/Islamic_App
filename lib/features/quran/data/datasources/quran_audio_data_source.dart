@@ -62,14 +62,31 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
 
       // Surah-level streaming (e.g., official MP3Quran Shu'bah 'an 'Asim reciters)
       if (quranReader.isSurahLevelAudio) {
-        final conn = await _internetConnection.checkAppConnectivity();
-        if (conn == AppConnectivityResult.none) {
-          throw AudioException('لا يوجد اتصال بالإنترنت لتشغيل تلاوة شعبة');
-        }
         final firstAyah = ayahs[startAyahIndex.clamp(0, ayahs.length - 1)];
-        final surahStreamUrl = _ayahApi.getSurahStreamUrl(firstAyah.surahNumber, quranReader);
+        final localFullPath =
+            _fileService.surahFullMp3Path(firstAyah.surahNumber, quranReader);
+        final String resolvedSource;
+        if (_isValidFile(localFullPath)) {
+          resolvedSource = localFullPath;
+        } else {
+          final conn = await _internetConnection.checkAppConnectivity();
+          if (conn == AppConnectivityResult.none) {
+            throw AudioException('لا يوجد اتصال بالإنترنت لتشغيل تلاوة شعبة');
+          }
+          resolvedSource = _ayahApi.getSurahStreamUrl(firstAyah.surahNumber, quranReader);
+        }
+
+        // Estimate seek ratio when starting mid-surah so Shu'bah starts near the chosen ayah
+        double? seekRatio;
+        if (firstAyah.number > 1 && ayahs.length > 1) {
+          final totalAyahsInList = ayahs.last.number;
+          if (totalAyahsInList > 1) {
+            seekRatio = ((firstAyah.number - 1) / totalAyahsInList).clamp(0.02, 0.96);
+          }
+        }
+
         final surahFile = AudioFile(
-          path: surahStreamUrl,
+          path: resolvedSource,
           metasTitle: firstAyah.surahName.isNotEmpty
               ? firstAyah.surahName.removeTashkil
               : 'سورة ${firstAyah.surahNumber}',
@@ -81,6 +98,7 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
           [surahFile],
           0,
           onComplate,
+          initialSeekRatio: seekRatio,
         );
       }
 

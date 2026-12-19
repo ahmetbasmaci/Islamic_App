@@ -6,23 +6,48 @@ import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 
-/// Unified automatic Quran search results (Pages, Surahs, Ayahs) styled
-/// identically to the instant Tafseer search result cards.
+/// Unified automatic Quran search results (Direct Surah:Ayah Jump, Pages, Surahs, Ayahs)
+/// with diacritic-insensitive keyword highlighting.
 class QuranSearchSuggestionResultOrder extends StatelessWidget {
   final String query;
   const QuranSearchSuggestionResultOrder({super.key, required this.query});
+
+  Ayah? _tryParseDirectSurahAyah(BuildContext context, String rawQuery) {
+    final normalized = _arabicDigitsToAscii(rawQuery.trim());
+    final match = RegExp(r'^(\d{1,3})\s*[:/\-]\s*(\d{1,3})$').firstMatch(normalized);
+    if (match == null) return null;
+    final surahNum = int.tryParse(match.group(1)!);
+    final ayahNum = int.tryParse(match.group(2)!);
+    if (surahNum == null || ayahNum == null || surahNum < 1 || surahNum > 114 || ayahNum < 1) {
+      return null;
+    }
+    final ayah = context.read<QuranCubit>().getAyah(surahNum, ayahNum);
+    return ayah.number > 0 ? ayah : null;
+  }
+
+  String _arabicDigitsToAscii(String input) {
+    const arDigits = '٠١٢٣٤٥٦٧٨٩';
+    final buf = StringBuffer();
+    for (final code in input.runes) {
+      final ch = String.fromCharCode(code);
+      final idx = arDigits.indexOf(ch);
+      buf.write(idx >= 0 ? idx.toString() : ch);
+    }
+    return buf.toString();
+  }
 
   @override
   Widget build(BuildContext context) {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const SizedBox.shrink();
 
+    final directAyah = _tryParseDirectSurahAyah(context, trimmed);
     final searchCubit = context.read<QuranSearchCubit>();
     final pages = searchCubit.searchPages(trimmed);
     final surahs = searchCubit.searchSurahs(trimmed);
     final ayahs = searchCubit.searchAyahs(trimmed);
 
-    if (pages.isEmpty && surahs.isEmpty && ayahs.isEmpty) {
+    if (directAyah == null && pages.isEmpty && surahs.isEmpty && ayahs.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
         child: Text(
@@ -40,10 +65,45 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
     final secondary = context.themeColors.secondary;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final textColor = context.themeColors.onBackground.withValues(alpha: 0.9);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (directAyah != null) ...[
+          _sectionHeader(
+            icon: Icons.bolt_rounded,
+            iconColor: secondary,
+            title: 'انتقال مباشر للآية',
+            textColor: primary,
+          ),
+          _resultCard(
+            surface: surface,
+            border: primary.withValues(alpha: 0.35),
+            primary: primary,
+            title:
+                '${directAyah.surahName.removeTashkil.trim()} • آية ${directAyah.number.arabicNumber}',
+            pageBadge: 'ص ${directAyah.page.arabicNumber}',
+            body: Text(
+              directAyah.text,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.rtl,
+              style: TextStyle(
+                fontFamily: AppFonts.kfgqpcHafs.name,
+                fontSize: 18,
+                height: 1.65,
+                color: textColor,
+              ),
+            ),
+            onTap: () {
+              NavigatorHelper.pop(context);
+              context.read<QuranCubit>().updateSelectedAyah(directAyah);
+              context.read<QuranCubit>().goToPage(directAyah.page - 1);
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
         if (pages.isNotEmpty) ...[
           _sectionHeader(
             icon: Icons.auto_stories_rounded,
@@ -126,17 +186,17 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
                 primary: primary,
                 title: '$surahLabel • آية ${ayah.number.arabicNumber}',
                 pageBadge: 'ص ${ayah.page.arabicNumber}',
-                body: Text(
-                  ayah.text,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
+                body: buildHighlightedArabicRichText(
+                  text: ayah.text,
+                  query: trimmed,
+                  baseStyle: TextStyle(
                     fontFamily: AppFonts.kfgqpcHafs.name,
                     fontSize: 18,
                     height: 1.65,
-                    color: context.themeColors.onBackground.withValues(alpha: 0.9),
+                    color: textColor,
                   ),
+                  highlightColor: secondary,
+                  maxLines: 3,
                 ),
                 onTap: () {
                   NavigatorHelper.pop(context);
@@ -240,4 +300,57 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Renders Arabic text while highlighting occurrences of [query] ignoring
+/// tashkeel/diacritics and Hamza variants.
+RichText buildHighlightedArabicRichText({
+  required String text,
+  required String query,
+  required TextStyle baseStyle,
+  required Color highlightColor,
+  int maxLines = 3,
+}) {
+  final tokens = query
+      .removeTashkil
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((t) => t.length >= 2)
+      .toList(growable: false);
+
+  if (tokens.isEmpty) {
+    return RichText(
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      textDirection: TextDirection.rtl,
+      text: TextSpan(text: text, style: baseStyle),
+    );
+  }
+
+  final words = text.split(' ');
+  final spans = <TextSpan>[];
+  final highlightStyle = baseStyle.copyWith(
+    color: highlightColor,
+    backgroundColor: highlightColor.withValues(alpha: 0.14),
+    fontWeight: FontWeight.w700,
+  );
+
+  for (int i = 0; i < words.length; i++) {
+    final word = words[i];
+    final normalizedWord = word.removeTashkil;
+    final matched = tokens.any((t) => normalizedWord.contains(t));
+    spans.add(
+      TextSpan(
+        text: i < words.length - 1 ? '$word ' : word,
+        style: matched ? highlightStyle : baseStyle,
+      ),
+    );
+  }
+
+  return RichText(
+    maxLines: maxLines,
+    overflow: TextOverflow.ellipsis,
+    textDirection: TextDirection.rtl,
+    text: TextSpan(children: spans),
+  );
 }
