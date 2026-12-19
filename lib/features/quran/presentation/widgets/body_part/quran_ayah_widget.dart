@@ -55,10 +55,10 @@ class QuranAyahWidget extends TextSpan {
       return Colors.transparent;
     } else if (context.read<QuranCubit>().state.selectedAyah.number == ayah.number &&
         context.read<QuranCubit>().state.selectedAyah.surahNumber == ayah.surahNumber) {
-      return context.themeColors.primary.withOpacity(0.2);
+      return context.themeColors.primary.withValues(alpha: 0.2);
     } else if (context.read<QuranCubit>().state.markedAyahs.contains(ayah)) {
       ayah = ayah.copyWith(isMarked: true);
-      return context.theme.colorScheme.secondary.withOpacity(0.2);
+      return context.theme.colorScheme.secondary.withValues(alpha: 0.2);
     } else {
       return Colors.transparent;
     }

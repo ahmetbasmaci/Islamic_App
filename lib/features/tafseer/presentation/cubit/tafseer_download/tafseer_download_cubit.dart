@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../../core/utils/enums/enums.dart';
 import '../../../../../core/utils/params/params.dart';
-import '../../../domain/usecases/tafseer_download_stream_use_case.dart';
 import '../../../tafseer.dart';
 
 part 'tafseer_download_state.dart';

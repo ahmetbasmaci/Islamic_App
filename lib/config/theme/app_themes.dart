@@ -85,13 +85,13 @@ class AppThemes {
 
   static ListTileThemeData _appListTileThemeData(ThemeColors themeColors) {
     return ListTileThemeData(
-      tileColor: themeColors.background.withOpacity(0.1),
+      tileColor: themeColors.background.withValues(alpha: 0.1),
       selectedColor: themeColors.primary,
     );
   }
 
-  static DialogTheme _appDialogTheme(ThemeColors themeColors) {
-    return DialogTheme(
+  static DialogThemeData _appDialogTheme(ThemeColors themeColors) {
+    return DialogThemeData(
       backgroundColor: themeColors.background,
       elevation: 0,
     );

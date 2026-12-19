@@ -126,9 +126,17 @@ class AudioPlayPauseButton extends StatelessWidget {
     quranCubit.updateSelectedAyah(startAyah);
 
     List<Ayah> ayahs = quranCubit.getSurahByNumber(quranCubit.state.selectedAyah.surahNumber).ayahs;
-    ayahs = ayahs.where((element) => element.number <= quranCubit.state.resitationSettings.endAyah.number).toList();
+    ayahs = ayahs
+        .where(
+          (element) =>
+              (!element.isBasmalah || element.surahNumber == 1) &&
+              element.number <= quranCubit.state.resitationSettings.endAyah.number,
+        )
+        .toList();
 
-    int startAyahIndex = ayahs.indexOf(startAyah) - 1;
+    if (ayahs.isEmpty) return;
+    int startAyahIndex = ayahs.indexOf(startAyah);
+    if (startAyahIndex < 0) startAyahIndex = 0;
 
     // quranAudioBtn.currentAllPartRepeatCount = 0;
 

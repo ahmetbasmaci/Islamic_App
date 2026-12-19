@@ -30,8 +30,6 @@ class AlarmRepository implements IAlarmRepository {
         return Right(alarmGetDatapartDataSource.getFastAlarmPartData);
       case AlarmPart.pray:
         return Right(alarmGetDatapartDataSource.getPrayAlarmPartData);
-      default:
-        throw UnimplementedError();
     }
   }
 

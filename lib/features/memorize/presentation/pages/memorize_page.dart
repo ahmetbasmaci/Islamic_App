@@ -25,12 +25,12 @@ class MemorizePage extends StatelessWidget {
             VerticalSpace(AppSizes.spaceBetweanParts * 2),
             InkWell(
               onTap: () async {
-                //how to open telegram link
+                final linkErrorMessage = AppStrings.of(context).linkNotAvailable;
                 const url = AppConstants.shayhIbrahimTelegramLink;
                 if (await canLaunchUrl(Uri.parse(url))) {
                   await launchUrl(Uri.parse(url));
                 } else {
-                  ToatsHelper.showError(AppStrings.of(context).linkNotAvailable);
+                  ToatsHelper.showError(linkErrorMessage);
                 }
               },
               child: Text(

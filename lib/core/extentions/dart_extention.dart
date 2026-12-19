@@ -10,14 +10,14 @@ extension ContextExtentions on BuildContext {
   ThemeData get theme => Theme.of(this);
   ThemeColors get themeColors => ThemeColors(
         brightness: Theme.of(this).brightness,
-        background: Theme.of(this).colorScheme.background,
+        background: Theme.of(this).colorScheme.surface,
         primary: Theme.of(this).colorScheme.primary,
         secondary: Theme.of(this).colorScheme.secondary,
         third: isDark ? AppThemes.darkColor.third : AppThemes.lightColor.third,
         success: isDark ? AppThemes.darkColor.success : AppThemes.lightColor.success,
         error: Theme.of(this).colorScheme.error,
         warning: isDark ? AppThemes.darkColor.warning : AppThemes.lightColor.warning,
-        onBackground: Theme.of(this).colorScheme.onBackground,
+        onBackground: Theme.of(this).colorScheme.onSurface,
         onError: Theme.of(this).colorScheme.onError,
         onSuccess: isDark ? AppThemes.darkColor.onSuccess : AppThemes.lightColor.onSuccess,
       );
@@ -46,7 +46,10 @@ extension IntExtentions on int {
 }
 
 extension StringExtentions on String {
-  bool get isBasmalah => contains('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ');
+  bool get isBasmalah {
+    final normalized = trim().removeTashkilAndSpace;
+    return normalized == 'بسماللهالرحمنالرحيم';
+  }
   Time get apiTimeStringToTimeModel {
     try {
       final time = split(':');

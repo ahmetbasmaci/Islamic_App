@@ -51,21 +51,25 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   void _updateVlauesTime() {
     Timer(
       const Duration(milliseconds: 500),
-      () => setState(
-        () {
-          _opacity = 1.0;
-          _value = false;
-        },
-      ),
+      () {
+        if (!mounted) return;
+        setState(
+          () {
+            _opacity = 1.0;
+            _value = false;
+          },
+        );
+      },
     );
   }
 
   void _updateAnimationTimer() async {
-    _setInitMethod();
+    await _setInitMethod();
 
     Timer(
       _splashScreenTime,
       () {
+        if (!mounted) return;
         setState(() {
           scaleController.forward();
         });
@@ -76,7 +80,9 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Future<void> _setInitMethod() async {
     await GetStorage.init();
     Bloc.observer = AppBlocObserver();
-    await Firebase.initializeApp();
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp();
+    }
   }
 
   @override

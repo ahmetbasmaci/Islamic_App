@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/tafseer/presentation/cubit/tafseer/tafseer_cubit.dart';
-import '../../../../../core/utils/resources/app_constants.dart';
 import '../../../../../core/utils/resources/resources.dart';
 import '../../../quran.dart';
 
@@ -20,7 +19,7 @@ class QuranTafseerWidget extends WidgetSpan {
       width: double.maxFinite,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-        color: context.themeColors.primary.withOpacity(.15),
+        color: context.themeColors.primary.withValues(alpha: .15),
       ),
       padding: EdgeInsets.all(AppSizes.cardPadding),
       margin: EdgeInsets.symmetric(vertical: AppSizes.screenPadding),
@@ -33,13 +32,11 @@ class QuranTafseerWidget extends WidgetSpan {
   }
 
   static String getTafseerText(BuildContext context, Ayah ayah) {
-    var result = AppConstants.context.read<TafseerCubit>().state.tafseerDataModel;
-    String tafseerText = result.surahs
-        .firstWhere((x) => x.surahNumber == ayah.surahNumber)
-        .ayahsTafseer
-        .firstWhere((x) => x.ayahNumber == ayah.number)
-        .tafseerText;
-
-    return tafseerText;
+    final result = context.read<TafseerCubit>().state.tafseerDataModel;
+    final surahMatches = result.surahs.where((x) => x.surahNumber == ayah.surahNumber);
+    if (surahMatches.isEmpty) return '';
+    final ayahMatches = surahMatches.first.ayahsTafseer.where((x) => x.ayahNumber == ayah.number);
+    if (ayahMatches.isEmpty) return '';
+    return ayahMatches.first.tafseerText;
   }
 }

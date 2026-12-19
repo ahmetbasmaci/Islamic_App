@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""
+Builds the authentic 15-line Madinah Mushaf SQLite database (`mushaf_qiraat.db`)
+combining:
+  1. King Fahd Complex (KFGQPC) Hafs v18 (`hafsData_v18.json` + `hafs.18.ttf`)
+  2. King Fahd Complex (KFGQPC) Shu'bah 'an 'Asim v8 (`ShoubaData08.json` + `shouba.8.ttf`)
+  3. Exact 15-line word-to-line geometry from Quran.com v4 API (604 pages)
+
+Designed for extensibility to future Qira'at / Riwayat (Warsh, Qalun, Duri, Susi, etc.).
+"""
+
+import concurrent.futures
+import difflib
+import json
+import os
+import re
+import sqlite3
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS_QURAN_DIR = ROOT / "assets" / "database" / "quran"
+ASSETS_FONTS_DIR = ROOT / "assets" / "fonts"
+CACHE_DIR = Path(os.environ.get("MUSHAF_CACHE_DIR", str(ROOT / "build" / "mushaf_cache")))
+
+HAFS_JSON_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs/data/hafsData_v18.json"
+SHOUBA_JSON_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/shouba/data/ShoubaData08.json"
+HAFS_FONT_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs/font/hafs.18.ttf"
+SHOUBA_FONT_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/shouba/font/shouba.8.ttf"
+QURAN_COM_PAGE_URL = "https://api.quran.com/api/v4/verses/by_page/{page}?words=true&word_fields=line_number,text_uthmani&per_page=50"
+
+HEADERS = {"User-Agent": "ZadAlMumin-MushafBuilder/1.0"}
+
+# Arabic diacritics & Quranic marks regex for stripping harakat when classifying diffs
+DIACRITICS_RE = re.compile(r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
+# Imalah / Ishmam / Tasheel / special Qira'at marks in KFGQPC fonts
+QIRAAT_MARKS = {"\u06EA", "\u06EB", "\u06EC", "\u06E9", "\u065C", "\u0653", "\u0654", "\u0655"}
+ARABIC_DIGITS_RE = re.compile(r"^[\u0660-\u0669\u06F0-\u06F9\u00A0\s]+$")
+
+
+def download_file(url: str, dest: Path, retries: int = 3) -> Path:
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    last_err = None
+    for attempt in range(retries):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=45) as resp:
+                data = resp.read()
+            dest.write_bytes(data)
+            return dest
+        except Exception as exc:
+            last_err = exc
+            time.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"Failed downloading {url}: {last_err}")
+
+
+def fetch_page_layout(page: int) -> dict:
+    cache_file = CACHE_DIR / "pages" / f"page_{page:03d}.json"
+    if cache_file.exists():
+        return json.loads(cache_file.read_text(encoding="utf-8"))
+    url = QURAN_COM_PAGE_URL.format(page=page)
+    last_err = None
+    for attempt in range(4):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                raw = resp.read().decode("utf-8")
+            parsed = json.loads(raw)
+            cache_file.parent.mkdir(parents=True, exist_ok=True)
+            cache_file.write_text(raw, encoding="utf-8")
+            return parsed
+        except Exception as exc:
+            last_err = exc
+            time.sleep(1.2 * (attempt + 1))
+    raise RuntimeError(f"Failed fetching Quran.com page {page}: {last_err}")
+
+
+def strip_diacritics(text: str) -> str:
+    s = text.replace("ٱ", "ا").replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+    return DIACRITICS_RE.sub("", s)
+
+
+def split_kfgqpc_words(aya_text: str) -> tuple[list[str], str]:
+    """
+    KFGQPC aya_text ends with a non-breaking space (\u00A0) followed by the Arabic-Indic ayah number glyph
+    (e.g. '... ٱلرَّحِيمِ\u00A0١'). Separate the verse words from the ayah-end marker cleanly.
+    """
+    cleaned = aya_text.strip()
+    parts = [p for p in re.split(r"[\s\u00A0]+", cleaned) if p]
+    if parts and ARABIC_DIGITS_RE.match(parts[-1]):
+        return parts[:-1], parts[-1]
+    return parts, ""
+
+
+def classify_diff(hafs_word: str, shubah_word: str) -> str:
+    if any(ch in shubah_word for ch in QIRAAT_MARKS) and not any(ch in hafs_word for ch in QIRAAT_MARKS):
+        return "imalah_mark"
+    if any(ch in hafs_word for ch in QIRAAT_MARKS) and not any(ch in shubah_word for ch in QIRAAT_MARKS):
+        return "imalah_mark"
+    if strip_diacritics(hafs_word) == strip_diacritics(shubah_word):
+        return "harakat"
+    return "letters"
+
+
+def align_shubah_words(hafs_words: list[str], shubah_words: list[str]) -> list[str]:
+    """
+    Align Shu'bah words onto Hafs word indices so every Hafs word slot has its
+    exact corresponding Shu'bah word (handling the rare 3 ayahs with merged/split words).
+    """
+    if len(hafs_words) == len(shubah_words):
+        return shubah_words
+
+    h_norm = [strip_diacritics(w) for w in hafs_words]
+    s_norm = [strip_diacritics(w) for w in shubah_words]
+    matcher = difflib.SequenceMatcher(None, h_norm, s_norm)
+    aligned = list(hafs_words)
+
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            for offset in range(i2 - i1):
+                aligned[i1 + offset] = shubah_words[j1 + offset]
+        elif tag == "replace":
+            h_len = i2 - i1
+            s_len = j2 - j1
+            if h_len == s_len:
+                for offset in range(h_len):
+                    aligned[i1 + offset] = shubah_words[j1 + offset]
+            elif h_len > 0 and s_len > 0:
+                # Attach merged/expanded Shu'bah segment cleanly to the first slot
+                aligned[i1] = " ".join(shubah_words[j1:j2])
+                for idx in range(i1 + 1, i2):
+                    aligned[idx] = ""
+        elif tag == "delete":
+            for idx in range(i1, i2):
+                aligned[idx] = ""
+        elif tag == "insert":
+            target = min(i1, len(aligned) - 1)
+            aligned[target] = (aligned[target] + " " + " ".join(shubah_words[j1:j2])).strip()
+
+    return aligned
+
+
+def map_words_to_lines(
+    kfgqpc_words: list[str],
+    ayah_end_marker: str,
+    qcom_words: list[dict],
+    fallback_line_start: int,
+    fallback_line_end: int,
+) -> list[tuple[int, str, bool]]:
+    """
+    Maps each KFGQPC word (plus the ayah-end ornament) onto the exact 1..15 printed Madinah Mushaf line number.
+    Returns list of (line_number, token_text, is_ayah_end).
+    """
+    q_word_lines = [w["line_number"] for w in qcom_words if w.get("char_type_name") == "word"]
+    q_end_lines = [w["line_number"] for w in qcom_words if w.get("char_type_name") == "end"]
+    end_line = q_end_lines[-1] if q_end_lines else (q_word_lines[-1] if q_word_lines else fallback_line_end)
+
+    result: list[tuple[int, str, bool]] = []
+    if len(q_word_lines) == len(kfgqpc_words):
+        for line_no, word in zip(q_word_lines, kfgqpc_words):
+            result.append((line_no, word, False))
+    elif q_word_lines and kfgqpc_words:
+        # Proportional mapping when a standalone pause mark (وقف) shifted token count by 1
+        q_len = len(q_word_lines)
+        k_len = len(kfgqpc_words)
+        for idx, word in enumerate(kfgqpc_words):
+            mapped_idx = min(int(idx * q_len / k_len), q_len - 1)
+            result.append((q_word_lines[mapped_idx], word, False))
+    else:
+        span = max(1, fallback_line_end - fallback_line_start + 1)
+        k_len = max(1, len(kfgqpc_words))
+        for idx, word in enumerate(kfgqpc_words):
+            line_no = fallback_line_start + min(int(idx * span / k_len), span - 1)
+            result.append((line_no, word, False))
+
+    if ayah_end_marker:
+        result.append((end_line, ayah_end_marker, True))
+    return result
+
+
+def build_database() -> None:
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    ASSETS_QURAN_DIR.mkdir(parents=True, exist_ok=True)
+    ASSETS_FONTS_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("[1/5] Downloading KFGQPC fonts (Hafs v18 & Shu'bah v8)...")
+    download_file(HAFS_FONT_URL, ASSETS_FONTS_DIR / "kfgqpc_hafs_v18.ttf")
+    download_file(SHOUBA_FONT_URL, ASSETS_FONTS_DIR / "kfgqpc_shouba_v8.ttf")
+
+    print("[2/5] Downloading KFGQPC Hafs v18 & Shu'bah v8 JSON datasets...")
+    hafs_path = download_file(HAFS_JSON_URL, CACHE_DIR / "hafsData_v18.json")
+    shouba_path = download_file(SHOUBA_JSON_URL, CACHE_DIR / "ShoubaData08.json")
+
+    hafs_data = json.loads(hafs_path.read_text(encoding="utf-8"))
+    shouba_data = json.loads(shouba_path.read_text(encoding="utf-8"))
+    assert len(hafs_data) == 6236 and len(shouba_data) == 6236, "Unexpected ayah count!"
+
+    print("[3/5] Fetching exact 15-line Madinah Mushaf layout for all 604 pages...")
+    pages_qcom: dict[int, dict] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+        future_map = {pool.submit(fetch_page_layout, p): p for p in range(1, 605)}
+        done = 0
+        for fut in concurrent.futures.as_completed(future_map):
+            p = future_map[fut]
+            pages_qcom[p] = fut.result()
+            done += 1
+            if done % 100 == 0 or done == 604:
+                print(f"      Fetched {done}/604 pages...")
+
+    # Index Quran.com words by (surah, ayah)
+    qcom_by_verse: dict[tuple[int, int], list[dict]] = {}
+    for p in range(1, 605):
+        for v in pages_qcom[p].get("verses", []):
+            surah_s, ayah_s = v["verse_key"].split(":")
+            qcom_by_verse[(int(surah_s), int(ayah_s))] = v.get("words", [])
+
+    print("[4/5] Aligning Hafs & Shu'bah words onto 15-line SQLite schema...")
+    db_path = ASSETS_QURAN_DIR / "mushaf_qiraat.db"
+    if db_path.exists():
+        db_path.unlink()
+
+    conn = sqlite3.connect(str(db_path))
+    cur = conn.cursor()
+
+    cur.executescript("""
+        PRAGMA journal_mode = OFF;
+        PRAGMA synchronous = OFF;
+
+        CREATE TABLE metadata (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
+        CREATE TABLE surahs (
+            surah_number INTEGER PRIMARY KEY,
+            name_ar TEXT NOT NULL,
+            name_en TEXT NOT NULL,
+            start_page INTEGER NOT NULL,
+            ayah_count INTEGER NOT NULL
+        );
+
+        CREATE TABLE mushaf_lines (
+            page INTEGER NOT NULL,
+            line_number INTEGER NOT NULL,
+            line_type TEXT NOT NULL, -- 'surah_header', 'basmalah', 'ayah'
+            surah_number INTEGER NOT NULL,
+            is_centered INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (page, line_number)
+        );
+
+        CREATE TABLE mushaf_words (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            page INTEGER NOT NULL,
+            line_number INTEGER NOT NULL,
+            position_in_line INTEGER NOT NULL,
+            surah_number INTEGER NOT NULL,
+            ayah_number INTEGER NOT NULL,
+            word_index_in_ayah INTEGER NOT NULL,
+            is_ayah_end INTEGER NOT NULL DEFAULT 0,
+            hafs_text TEXT NOT NULL,
+            shubah_text TEXT, -- NULL when identical to hafs_text
+            diff_category TEXT -- NULL | 'letters' | 'harakat' | 'imalah_mark'
+        );
+
+        CREATE TABLE ayah_diffs (
+            surah_number INTEGER NOT NULL,
+            ayah_number INTEGER NOT NULL,
+            page INTEGER NOT NULL,
+            juz INTEGER NOT NULL,
+            hafs_ayah TEXT NOT NULL,
+            shubah_ayah TEXT NOT NULL,
+            diff_count INTEGER NOT NULL,
+            PRIMARY KEY (surah_number, ayah_number)
+        );
+
+        CREATE INDEX idx_words_page_line ON mushaf_words(page, line_number, position_in_line);
+        CREATE INDEX idx_words_surah_ayah ON mushaf_words(surah_number, ayah_number);
+        CREATE INDEX idx_diffs_page ON ayah_diffs(page);
+    """)
+
+    cur.executemany(
+        "INSERT INTO metadata(key, value) VALUES (?, ?)",
+        [
+            ("schema_version", "1"),
+            ("total_pages", "604"),
+            ("lines_per_page", "15"),
+            ("primary_riwayah", "hafs_asim"),
+            ("secondary_riwayat", "shubah_asim"),
+            ("source", "KFGQPC Hafs v18 + Shouba v8 + Madinah 15-line Layout"),
+        ],
+    )
+
+    surah_meta: dict[int, list] = {}
+    # page -> line_number -> (line_type, surah_number, is_centered)
+    page_lines: dict[int, dict[int, tuple[str, int, int]]] = {p: {} for p in range(1, 605)}
+    # page -> line_number -> list of word tuples
+    line_word_buckets: dict[tuple[int, int], list[tuple]] = {}
+
+    total_word_diffs = 0
+    total_ayah_diffs = 0
+
+    for h, s in zip(hafs_data, shouba_data):
+        surah_no = int(h["sora"])
+        ayah_no = int(h["aya_no"])
+        page = int(h["page"])
+        juz = int(h["jozz"])
+        line_start = int(h["line_start"])
+        line_end = int(h["line_end"])
+
+        if surah_no not in surah_meta:
+            surah_meta[surah_no] = [h["sora_name_ar"], h["sora_name_en"], page, 0]
+        surah_meta[surah_no][3] += 1
+
+        h_words, h_end = split_kfgqpc_words(h["aya_text"])
+        s_words, s_end = split_kfgqpc_words(s["aya_text"])
+        aligned_s = align_shubah_words(h_words, s_words)
+
+        qcom_words = qcom_by_verse.get((surah_no, ayah_no), [])
+        mapped_tokens = map_words_to_lines(h_words, h_end, qcom_words, line_start, line_end)
+
+        # Register Surah header & Basmalah lines before ayah 1
+        if ayah_no == 1:
+            first_ayah_line = mapped_tokens[0][0] if mapped_tokens else line_start
+            if surah_no == 1:
+                if first_ayah_line > 1:
+                    page_lines[page][first_ayah_line - 1] = ("surah_header", surah_no, 1)
+            elif surah_no == 9:
+                # Surah At-Tawbah has NO Basmalah
+                if first_ayah_line > 1:
+                    page_lines[page][first_ayah_line - 1] = ("surah_header", surah_no, 1)
+            else:
+                if first_ayah_line >= 3:
+                    page_lines[page][first_ayah_line - 2] = ("surah_header", surah_no, 1)
+                    page_lines[page][first_ayah_line - 1] = ("basmalah", surah_no, 1)
+                elif first_ayah_line == 2:
+                    page_lines[page][1] = ("basmalah", surah_no, 1)
+                    # Surah header sat at line 15 of previous page if space ran out
+                    if page > 1 and 15 not in page_lines[page - 1]:
+                        page_lines[page - 1][15] = ("surah_header", surah_no, 1)
+
+        ayah_diff_count = 0
+        word_idx = 0
+        for line_no, token_text, is_end in mapped_tokens:
+            # Ensure ayah line entry exists
+            is_centered = 1 if page in (1, 2) else 0
+            page_lines[page].setdefault(line_no, ("ayah", surah_no, is_centered))
+
+            shubah_token = None
+            diff_cat = None
+            if not is_end:
+                s_word = aligned_s[word_idx] if word_idx < len(aligned_s) else token_text
+                if s_word != token_text:
+                    shubah_token = s_word
+                    diff_cat = classify_diff(token_text, s_word)
+                    ayah_diff_count += 1
+                    total_word_diffs += 1
+                curr_word_idx = word_idx
+                word_idx += 1
+            else:
+                curr_word_idx = word_idx
+
+            bucket = line_word_buckets.setdefault((page, line_no), [])
+            bucket.append((
+                page,
+                line_no,
+                len(bucket),
+                surah_no,
+                ayah_no,
+                curr_word_idx,
+                1 if is_end else 0,
+                token_text,
+                shubah_token,
+                diff_cat,
+            ))
+
+        if ayah_diff_count > 0:
+            total_ayah_diffs += 1
+            cur.execute(
+                """
+                INSERT INTO ayah_diffs(surah_number, ayah_number, page, juz, hafs_ayah, shubah_ayah, diff_count)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (surah_no, ayah_no, page, juz, h["aya_text"].strip(), s["aya_text"].strip(), ayah_diff_count),
+            )
+
+    # Insert surahs
+    cur.executemany(
+        "INSERT INTO surahs(surah_number, name_ar, name_en, start_page, ayah_count) VALUES (?, ?, ?, ?, ?)",
+        [(sn, v[0], v[1], v[2], v[3]) for sn, v in sorted(surah_meta.items())],
+    )
+
+    # Insert lines
+    line_rows = []
+    for p in range(1, 605):
+        for ln, (ltype, sn, centered) in sorted(page_lines[p].items()):
+            line_rows.append((p, ln, ltype, sn, centered))
+    cur.executemany(
+        "INSERT OR REPLACE INTO mushaf_lines(page, line_number, line_type, surah_number, is_centered) VALUES (?, ?, ?, ?, ?)",
+        line_rows,
+    )
+
+    # Insert words
+    word_rows = []
+    for key in sorted(line_word_buckets.keys()):
+        word_rows.extend(line_word_buckets[key])
+    cur.executemany(
+        """
+        INSERT INTO mushaf_words(
+            page, line_number, position_in_line, surah_number, ayah_number,
+            word_index_in_ayah, is_ayah_end, hafs_text, shubah_text, diff_category
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        word_rows,
+    )
+
+    conn.commit()
+    cur.execute("VACUUM")
+    conn.close()
+
+    size_mb = db_path.stat().st_size / (1024 * 1024)
+    print(f"[5/5] Done! Created {db_path} ({size_mb:.2f} MB)")
+    print(f"      Total lines: {len(line_rows)}, Total tokens: {len(word_rows)}")
+    print(f"      Ayahs with Hafs/Shu'bah diffs: {total_ayah_diffs}, Word-level diffs: {total_word_diffs}")
+
+
+if __name__ == "__main__":
+    build_database()

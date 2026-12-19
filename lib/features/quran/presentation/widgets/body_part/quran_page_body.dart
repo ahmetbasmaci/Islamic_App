@@ -6,19 +6,34 @@ import '../../../quran.dart';
 
 class QuranPageBody extends StatelessWidget {
   const QuranPageBody({super.key});
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<QuranCubit, QuranState>(
-      builder: (context, snapshot) {
+      builder: (context, state) {
+        final quranCubit = context.read<QuranCubit>();
+        final markedPageNumbers = state.markedPages
+            .where((element) => element.isMarked)
+            .map((element) => element.pageNumber)
+            .toSet();
+
         return SafeArea(
           child: Directionality(
             textDirection: TextDirection.rtl,
-            child: DefaultTabController(
-              length: 604,
-              child: TabBarView(
-                controller: context.read<QuranCubit>().tabCtr,
-                children: quranBodys(context),
-              ),
+            child: PageView.builder(
+              controller: quranCubit.pageController,
+              itemCount: quranCubit.totalPages,
+              onPageChanged: quranCubit.onPageChanged,
+              itemBuilder: (context, index) {
+                final page = index + 1;
+                final isMarked = markedPageNumbers.contains(page);
+                return _quranPageWidget(
+                  isMarked: isMarked,
+                  context: context,
+                  page: page,
+                  state: state,
+                );
+              },
             ),
           ),
         );
@@ -26,41 +41,31 @@ class QuranPageBody extends StatelessWidget {
     );
   }
 
-  List<Widget> quranBodys(BuildContext context) {
-    List<Widget> quranPages = [];
-    bool isMarked = false;
-    List<bool> markedPages = _getMarkedPages(context);
-    for (var page = 1; page <= 604; page++) {
-      isMarked = markedPages[page];
-      quranPages.add(
-        _quranPageWidget(isMarked, context, page),
-      );
-    }
-    return quranPages;
-  }
+  QuranBanner _quranPageWidget({
+    required bool isMarked,
+    required BuildContext context,
+    required int page,
+    required QuranState state,
+  }) {
+    // Primary Mushaf view: Ayah-style interactive 15-line engine (Hafs & Shu'bah + Diffs).
+    // Falls back to Tafseer text view when Tafseer mode is active.
+    final Widget pageContent = state.showTafseerPage
+        ? QuranPageBodyTexts(page: page)
+        : state.quranViewModeInImages
+            ? Mushaf15LinePage(page: page)
+            : QuranPageBodyTexts(page: page);
 
-  QuranBanner _quranPageWidget(bool isMarked, BuildContext context, int page) {
     return QuranBanner(
       isMarked: isMarked,
       child: GestureDetector(
         onTap: () => context.read<QuranCubit>().pagePressed(),
         onLongPress: () => context.read<QuranCubit>().showAddQuranPageMarkDialog(),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 600),
+          duration: const Duration(milliseconds: 250),
           color: context.themeColors.background,
-          child: context.read<QuranCubit>().state.quranViewModeInImages
-              ? QuranPageBodyImages(page: page)
-              : QuranPageBodyTexts(page: page),
+          child: pageContent,
         ),
       ),
     );
-  }
-
-  List<bool> _getMarkedPages(BuildContext context) {
-    List<bool> markedPages = List.generate(605, (index) => false);
-    for (var element in context.read<QuranCubit>().state.markedPages) {
-      if (element.isMarked) markedPages[element.pageNumber] = true;
-    }
-    return markedPages;
   }
 }

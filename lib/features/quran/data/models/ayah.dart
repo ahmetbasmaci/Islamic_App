@@ -71,7 +71,7 @@ class Ayah extends Equatable {
       text: json['text'].toString().isBasmalah ? '\n${json['text']}\n' : json['text'],
       juz: json['juz'],
       page: json['page'],
-      haveSajda: json['sajda'] ?? false,
+      haveSajda: json['haveSajda'] ?? json['sajda'] ?? false,
       surahName: json['surahName'] ?? '',
       surahNumber: int.tryParse(json['surahNumber'].toString()) ?? 0,
       isBasmalah: json['text'].toString().isBasmalah,

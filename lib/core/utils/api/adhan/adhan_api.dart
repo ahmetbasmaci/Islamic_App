@@ -4,7 +4,7 @@ class AdhanApi {
   AdhanApi._();
 
   
-  static const String _baseUrl = 'http://api.aladhan.com/v1/';
+  static const String _baseUrl = 'https://api.aladhan.com/v1/';
 
   static String timings({
     required Position position,

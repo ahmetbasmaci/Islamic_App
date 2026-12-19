@@ -132,35 +132,55 @@ class QuranDataDataSource implements IQuranDataDataSource {
 
   @override
   Ayah getAyah(int surahNumber, int ayahNumber) {
-    List<Ayah> ayahs = getSurahByNumber(surahNumber).ayahs;
-    if (ayahs.last.number >= ayahNumber)
-      return ayahs.firstWhere((element) => element.number == ayahNumber, orElse: () => Ayah.empty());
-    else {
-      return getRandomAyah();
+    final List<Ayah> ayahs = getSurahByNumber(surahNumber).ayahs;
+    if (ayahs.isEmpty) return Ayah.empty();
+    if (ayahs.last.number >= ayahNumber) {
+      return ayahs.firstWhere(
+        (element) => element.number == ayahNumber,
+        orElse: () => Ayah.empty(),
+      );
     }
+    return getRandomAyah();
   }
 
   @override
   Ayah getRandomAyah() {
-    int randomSureNumber = Random().nextInt(114) + 1;
+    if (_surahs.isEmpty) return Ayah.empty();
+    final int randomSureNumber = Random().nextInt(_surahs.length) + 1;
     return getRandomAyahBySureNumber(randomSureNumber);
   }
 
   @override
   Ayah getRandomAyahBySureNumber(int sureNumber) {
-    List<Ayah> ayahs = getSurahByNumber(sureNumber).ayahs;
-    int randomAyah = Random().nextInt(ayahs.length);
+    final List<Ayah> ayahs = getSurahByNumber(sureNumber).ayahs;
+    if (ayahs.isEmpty) return Ayah.empty();
+    final int randomAyah = Random().nextInt(ayahs.length);
     return ayahs.elementAt(randomAyah);
   }
 
   @override
   int getJuzNumberByPage(int page) {
+    final ayahs = getAyahsInPage(page);
+    if (ayahs.isNotEmpty) {
+      return ayahs.first.juz;
+    }
     final juz = (page / 20).ceil();
-    return min(juz, 30);
+    return min(max(juz, 1), 30);
   }
 
   @override
-  int getPageInJuz(int page) => page % 20;
+  int getPageInJuz(int page) {
+    final juz = getJuzNumberByPage(page);
+    int firstPageOfJuz = page;
+    for (int p = page; p >= 1; p--) {
+      if (getJuzNumberByPage(p) != juz) {
+        firstPageOfJuz = p + 1;
+        break;
+      }
+      if (p == 1) firstPageOfJuz = 1;
+    }
+    return page - firstPageOfJuz + 1;
+  }
 
   Future<void> loadSurahs() async {
     List<dynamic> data = await _jsonService.readJson(AppJsonPaths.allQuranPath);

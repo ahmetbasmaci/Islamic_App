@@ -1,0 +1,122 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
+
+import '../../../domain/entities/qiraah_riwayah.dart';
+import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
+import 'mushaf_page_diffs_sheet.dart';
+
+class MushafQiraahToolbar extends StatelessWidget {
+  final int currentPage;
+
+  const MushafQiraahToolbar({super.key, required this.currentPage});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<MushafQiraatCubit, MushafQiraatState>(
+      builder: (context, state) {
+        final cubit = context.read<MushafQiraatCubit>();
+        final primary = context.themeColors.primary;
+        final isDark = context.isDark;
+        final diffAccent = isDark ? const Color(0xFFE57373) : const Color(0xFFB71C1C);
+        final pageDiffCount = state.loadedPages[currentPage]?.diffWordsCount ?? 0;
+
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _riwayahSegmentedToggle(context, state, cubit, primary, isDark),
+                FilterChip(
+                  visualDensity: VisualDensity.compact,
+                  selected: state.showDiffsWithCounterpart,
+                  selectedColor: diffAccent.withValues(alpha: 0.16),
+                  checkmarkColor: diffAccent,
+                  side: BorderSide(
+                    color: state.showDiffsWithCounterpart
+                        ? diffAccent.withValues(alpha: 0.6)
+                        : Colors.grey.withValues(alpha: 0.4),
+                  ),
+                  label: Text(
+                    state.activeRiwayah == QiraahRiwayah.hafsAsim
+                        ? 'فروقات شعبة'
+                        : 'فروقات حفص',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: state.showDiffsWithCounterpart
+                          ? diffAccent
+                          : context.themeColors.onBackground,
+                    ),
+                  ),
+                  onSelected: (_) => cubit.toggleShowDiffs(),
+                ),
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
+                  avatar: Icon(
+                    Icons.compare_arrows_rounded,
+                    size: 16,
+                    color: pageDiffCount > 0 ? diffAccent : primary,
+                  ),
+                  label: Text(
+                    pageDiffCount > 0
+                        ? '${pageDiffCount.arabicNumber} فروقات بالصفحة'
+                        : 'فهرس الفروقات',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  onPressed: () => MushafPageDiffsSheet.show(context, currentPage),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _riwayahSegmentedToggle(
+    BuildContext context,
+    MushafQiraatState state,
+    MushafQiraatCubit cubit,
+    Color primary,
+    bool isDark,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: RiwayahCatalog.all.map((profile) {
+          final isSelected = state.activeRiwayah == profile.riwayah;
+          return GestureDetector(
+            onTap: () => cubit.selectRiwayah(profile.riwayah),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+              decoration: BoxDecoration(
+                color: isSelected ? primary : Colors.transparent,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                profile.nameAr,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected ? Colors.white : context.themeColors.onBackground,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}

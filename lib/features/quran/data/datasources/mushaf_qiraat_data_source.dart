@@ -1,0 +1,239 @@
+import 'dart:collection';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart';
+
+import '../../../../core/packages/local_storage/local_storage.dart';
+import '../../../../core/utils/resources/app_json_paths.dart';
+import '../../../../core/utils/resources/app_storage_keys.dart';
+import '../../domain/entities/mushaf_page_layout.dart';
+import '../../domain/entities/qiraah_riwayah.dart';
+
+abstract class IMushafQiraatDataSource {
+  Future<MushafPageLayout> getPageLayout(int pageNumber);
+  Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber);
+  Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber});
+  Future<void> prefetchAdjacent(int pageNumber);
+  QiraahRiwayah getSavedRiwayah();
+  Future<void> saveRiwayah(QiraahRiwayah riwayah);
+  bool getSavedShowQiraatDiffs();
+  Future<void> saveShowQiraatDiffs(bool showDiffs);
+}
+
+class MushafQiraatDataSource implements IMushafQiraatDataSource {
+  static const String _dbFileName = 'mushaf_qiraat_v1.db';
+  static const int _maxCachedPages = 24;
+
+  final ILocalStorage _localStorage;
+  Database? _db;
+  final LinkedHashMap<int, MushafPageLayout> _pageCache = LinkedHashMap();
+  Map<int, String>? _surahNamesCache;
+
+  MushafQiraatDataSource({required ILocalStorage localStorage})
+      : _localStorage = localStorage;
+
+  Future<Database> _getDatabase() async {
+    if (_db != null && _db!.isOpen) return _db!;
+
+    final databasesDir = await getDatabasesPath();
+    final dbPath = p.join(databasesDir, _dbFileName);
+    final file = File(dbPath);
+
+    if (!await file.exists()) {
+      await file.parent.create(recursive: true);
+      final data = await rootBundle.load(AppJsonPaths.mushafQiraatDbPath);
+      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      await file.writeAsBytes(bytes, flush: true);
+    }
+
+    _db = await openDatabase(dbPath, readOnly: true);
+    return _db!;
+  }
+
+  Future<Map<int, String>> _getSurahNames(Database db) async {
+    if (_surahNamesCache != null) return _surahNamesCache!;
+    final rows = await db.query('surahs', columns: ['surah_number', 'name_ar']);
+    _surahNamesCache = {
+      for (final row in rows) row['surah_number'] as int: row['name_ar'] as String,
+    };
+    return _surahNamesCache!;
+  }
+
+  @override
+  Future<MushafPageLayout> getPageLayout(int pageNumber) async {
+    final cached = _pageCache.remove(pageNumber);
+    if (cached != null) {
+      _pageCache[pageNumber] = cached;
+      return cached;
+    }
+
+    final db = await _getDatabase();
+    final surahNames = await _getSurahNames(db);
+
+    final lineRows = await db.query(
+      'mushaf_lines',
+      where: 'page = ?',
+      whereArgs: [pageNumber],
+      orderBy: 'line_number ASC',
+    );
+
+    final wordRows = await db.query(
+      'mushaf_words',
+      where: 'page = ?',
+      whereArgs: [pageNumber],
+      orderBy: 'line_number ASC, position_in_line ASC',
+    );
+
+    final wordsByLine = <int, List<MushafWord>>{};
+    int diffWordsCount = 0;
+    for (final row in wordRows) {
+      final word = MushafWord.fromMap(row);
+      if (word.hasDiffBetweenHafsAndShubah) {
+        diffWordsCount++;
+      }
+      wordsByLine.putIfAbsent(word.lineNumber, () => []).add(word);
+    }
+
+    final lines = <MushafLine>[];
+    int primarySurahNumber = 1;
+    for (final row in lineRows) {
+      final lineNumber = row['line_number'] as int;
+      final surahNumber = row['surah_number'] as int;
+      if (lines.isEmpty) {
+        primarySurahNumber = surahNumber;
+      }
+      lines.add(
+        MushafLine(
+          page: pageNumber,
+          lineNumber: lineNumber,
+          lineType: _parseLineType(row['line_type'] as String),
+          surahNumber: surahNumber,
+          surahNameAr: surahNames[surahNumber] ?? '',
+          isCentered: (row['is_centered'] as int) == 1,
+          words: wordsByLine[lineNumber] ?? const [],
+        ),
+      );
+    }
+
+    final juzRow = await db.rawQuery(
+      'SELECT juz FROM ayah_diffs WHERE page = ? LIMIT 1',
+      [pageNumber],
+    );
+    final juz = juzRow.isNotEmpty
+        ? juzRow.first['juz'] as int
+        : _fallbackJuzForPage(pageNumber);
+
+    final layout = MushafPageLayout(
+      pageNumber: pageNumber,
+      juz: juz,
+      primarySurahNumber: primarySurahNumber,
+      primarySurahNameAr: surahNames[primarySurahNumber] ?? '',
+      lines: lines,
+      diffWordsCount: diffWordsCount,
+    );
+
+    _pageCache[pageNumber] = layout;
+    if (_pageCache.length > _maxCachedPages) {
+      _pageCache.remove(_pageCache.keys.first);
+    }
+
+    return layout;
+  }
+
+  @override
+  Future<void> prefetchAdjacent(int pageNumber) async {
+    for (final neighbor in [pageNumber - 1, pageNumber + 1]) {
+      if (neighbor >= 1 && neighbor <= 604 && !_pageCache.containsKey(neighbor)) {
+        try {
+          await getPageLayout(neighbor);
+        } catch (_) {
+          // Best-effort prefetch
+        }
+      }
+    }
+  }
+
+  @override
+  Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber) async {
+    final db = await _getDatabase();
+    final rows = await db.rawQuery(
+      '''
+      SELECT d.surah_number, s.name_ar, d.ayah_number, d.page, d.juz,
+             d.hafs_ayah, d.shubah_ayah, d.diff_count
+      FROM ayah_diffs d
+      LEFT JOIN surahs s ON s.surah_number = d.surah_number
+      WHERE d.page = ?
+      ORDER BY d.surah_number ASC, d.ayah_number ASC
+      ''',
+      [pageNumber],
+    );
+    return rows.map(AyahDiffSummary.fromMap).toList();
+  }
+
+  @override
+  Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber}) async {
+    final db = await _getDatabase();
+    final whereClause = surahNumber != null ? 'WHERE d.surah_number = ?' : '';
+    final args = surahNumber != null ? [surahNumber] : <Object?>[];
+    final rows = await db.rawQuery(
+      '''
+      SELECT d.surah_number, s.name_ar, d.ayah_number, d.page, d.juz,
+             d.hafs_ayah, d.shubah_ayah, d.diff_count
+      FROM ayah_diffs d
+      LEFT JOIN surahs s ON s.surah_number = d.surah_number
+      $whereClause
+      ORDER BY d.surah_number ASC, d.ayah_number ASC
+      ''',
+      args,
+    );
+    return rows.map(AyahDiffSummary.fromMap).toList();
+  }
+
+  @override
+  QiraahRiwayah getSavedRiwayah() {
+    final raw = _localStorage.read<String>(AppStorageKeys.selectedRiwayah);
+    return RiwayahCatalog.fromStorageKey(raw);
+  }
+
+  @override
+  Future<void> saveRiwayah(QiraahRiwayah riwayah) async {
+    final profile = RiwayahCatalog.byType(riwayah);
+    await _localStorage.write(AppStorageKeys.selectedRiwayah, profile.storageKey);
+  }
+
+  @override
+  bool getSavedShowQiraatDiffs() {
+    return _localStorage.read<bool>(AppStorageKeys.showQiraatDiffs) ?? true;
+  }
+
+  @override
+  Future<void> saveShowQiraatDiffs(bool showDiffs) async {
+    await _localStorage.write(AppStorageKeys.showQiraatDiffs, showDiffs);
+  }
+
+  MushafLineType _parseLineType(String raw) {
+    switch (raw) {
+      case 'surah_header':
+        return MushafLineType.surahHeader;
+      case 'basmalah':
+        return MushafLineType.basmalah;
+      default:
+        return MushafLineType.ayah;
+    }
+  }
+
+  int _fallbackJuzForPage(int page) {
+    // Standard Madinah 604-page Juz boundaries
+    const juzStartPages = [
+      1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
+      201, 222, 242, 262, 282, 302, 322, 342, 362, 382,
+      402, 422, 442, 462, 482, 502, 522, 542, 562, 582,
+    ];
+    for (int i = juzStartPages.length - 1; i >= 0; i--) {
+      if (page >= juzStartPages[i]) return i + 1;
+    }
+    return 1;
+  }
+}
