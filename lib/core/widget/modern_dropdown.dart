@@ -201,10 +201,83 @@ class _AppModernDropdownState<T> extends State<AppModernDropdown<T>> {
   }
 }
 
+/// Modern animated icon-triggered popover menu (e.g., top bar 3-dots or alarm
+/// repeat icon) sharing the exact same animated floating card style as
+/// [AppModernDropdown].
+class AppModernIconMenu<T> extends StatefulWidget {
+  final Widget icon;
+  final String? tooltip;
+  final String? menuTitle;
+  final T? selectedValue;
+  final List<AppModernDropdownItem<T>> items;
+  final ValueChanged<T> onSelected;
+  final double minMenuWidth;
+  final double maxMenuHeight;
+
+  const AppModernIconMenu({
+    super.key,
+    required this.icon,
+    required this.items,
+    required this.onSelected,
+    this.tooltip,
+    this.menuTitle,
+    this.selectedValue,
+    this.minMenuWidth = 215,
+    this.maxMenuHeight = 320,
+  });
+
+  @override
+  State<AppModernIconMenu<T>> createState() => _AppModernIconMenuState<T>();
+}
+
+class _AppModernIconMenuState<T> extends State<AppModernIconMenu<T>> {
+  final GlobalKey _triggerKey = GlobalKey();
+
+  Future<void> _openMenu() async {
+    if (widget.items.isEmpty) return;
+    final renderBox = _triggerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (renderBox == null || !renderBox.hasSize) return;
+
+    final offset = renderBox.localToGlobal(Offset.zero);
+    final anchorRect = offset & renderBox.size;
+
+    HapticFeedback.selectionClick();
+    final selected = await Navigator.of(context, rootNavigator: true).push<T>(
+      _ModernDropdownRoute<T>(
+        anchorRect: anchorRect,
+        items: widget.items,
+        selectedValue: widget.selectedValue,
+        menuTitle: widget.menuTitle,
+        preferOpenUpward: false,
+        searchable: false,
+        searchHint: '',
+        maxMenuHeight: widget.maxMenuHeight,
+        minMenuWidth: widget.minMenuWidth,
+        textDirection: Directionality.of(context),
+      ),
+    );
+
+    if (mounted && selected != null) {
+      HapticFeedback.selectionClick();
+      widget.onSelected(selected);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      key: _triggerKey,
+      tooltip: widget.tooltip,
+      icon: widget.icon,
+      onPressed: _openMenu,
+    );
+  }
+}
+
 class _ModernDropdownRoute<T> extends PopupRoute<T> {
   final Rect anchorRect;
   final List<AppModernDropdownItem<T>> items;
-  final T selectedValue;
+  final T? selectedValue;
   final String? menuTitle;
   final bool preferOpenUpward;
   final bool searchable;
@@ -331,7 +404,7 @@ class _ModernDropdownRoute<T> extends PopupRoute<T> {
 
 class _ModernDropdownMenuCard<T> extends StatefulWidget {
   final List<AppModernDropdownItem<T>> items;
-  final T selectedValue;
+  final T? selectedValue;
   final String? menuTitle;
   final bool searchable;
   final String searchHint;

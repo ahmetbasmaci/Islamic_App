@@ -8,10 +8,10 @@ class QuranFooterResitationSettingsSelectReader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text('القارئ:'),
-        QuranSelectReaderDropDown(),
+        SizedBox(width: 12),
+        Expanded(child: QuranSelectReaderDropDown()),
       ],
     );
   }

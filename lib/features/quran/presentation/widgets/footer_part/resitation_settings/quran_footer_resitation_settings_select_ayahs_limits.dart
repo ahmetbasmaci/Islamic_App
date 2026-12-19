@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/core/extentions/dart_extention.dart';
-import 'package:zad_almumin/core/helpers/navigator_helper.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import 'package:zad_almumin/core/widget/space/vertical_space.dart';
 
-import '../../../../../../core/helpers/dialogs_helper.dart';
 import '../../../../quran.dart';
 
 class QuranFooterResitationSettingsSelectAyahsLimits extends StatelessWidget {
@@ -17,18 +16,18 @@ class QuranFooterResitationSettingsSelectAyahsLimits extends StatelessWidget {
       builder: (context, state) {
         return Column(
           children: [
-            _titels(context),
+            _titles(context),
             VerticalSpace(AppSizes.spaceBetweanParts),
-            startEndAyahsSelections(
+            _startEndAyahsSelector(
               context: context,
               title: 'من الآية',
               ayah: context.read<QuranCubit>().getResitationSettingsAyah(isStartAyah: true),
               isStartAyah: true,
             ),
-            VerticalSpace(AppSizes.spaceBetweanParts),
-            startEndAyahsSelections(
+            VerticalSpace(AppSizes.spaceBetweanWidgets),
+            _startEndAyahsSelector(
               context: context,
-              title: 'الى الآية',
+              title: 'إلى الآية',
               ayah: context.read<QuranCubit>().getResitationSettingsAyah(isStartAyah: false),
               isStartAyah: false,
             ),
@@ -38,115 +37,74 @@ class QuranFooterResitationSettingsSelectAyahsLimits extends StatelessWidget {
     );
   }
 
-  Widget _titels(BuildContext context) {
+  Widget _titles(BuildContext context) {
+    final surahName = context
+        .read<QuranCubit>()
+        .getSurahByNumber(context.read<QuranCubit>().state.selectedPageInfo.surahNumber)
+        .name
+        .removeTashkil;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text('تحديد المقطع:', style: AppStyles.bodyMediumBold(context)),
-        Text(
-          context
-              .read<QuranCubit>()
-              .getSurahByNumber(context.read<QuranCubit>().state.selectedPageInfo.surahNumber)
-              .name,
-          style: AppStyles.bodyMediumBold(context),
-        ),
+        Text(surahName, style: AppStyles.bodyMediumBold(context)),
       ],
     );
   }
 
-  Widget startEndAyahsSelections({
+  Widget _startEndAyahsSelector({
     required BuildContext context,
     required String title,
     required Ayah ayah,
     required bool isStartAyah,
   }) {
+    final cubit = context.read<QuranCubit>();
+    final ayahs = cubit.getAyahsDialogList(isStartAyah);
+    if (ayahs.isEmpty) return const SizedBox.shrink();
+
+    final currentNumber = ayahs.any((a) => a.number == ayah.number)
+        ? ayah.number
+        : ayahs.first.number;
+
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: [
-        Text('$title:', style: AppStyles.bodyMediumBold(context)),
-        InkWell(
-          onTap: () => _selectAyahFromDialogClick(context, ayah.text, isStartAyah),
-          child: Row(
-            children: [
-              Text('${ayah.number} - ', style: AppStyles.bodyMediumBold(context)),
-              SizedBox(
-                width: context.width * .3,
-                child: SingleChildScrollView(
-                  padding: null,
-                  scrollDirection: Axis.horizontal,
-                  child: Text(ayah.text),
-                ),
-              ),
-              // SingleChildScrollView(
-              //           padding: null,
-              //           scrollDirection: Axis.horizontal,
-              //           child: Text(ayah.text, style: AppStyles.content(context).copyWith(overflow: TextOverflow.ellipsis)),
-              //         ),
-              AppIcons.downArrow,
-            ],
+        SizedBox(
+          width: 68,
+          child: Text('$title:', style: AppStyles.bodyMediumBold(context)),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: AppModernDropdown<int>(
+            value: currentNumber,
+            compact: true,
+            searchable: ayahs.length > 10,
+            searchHint: 'ابحث برقم أو نص الآية...',
+            menuTitle: title,
+            minMenuWidth: 250,
+            maxMenuHeight: context.height * 0.45,
+            items: ayahs
+                .map(
+                  (a) => AppModernDropdownItem<int>(
+                    value: a.number,
+                    label: '${a.number.arabicNumber} - ${a.text.trim()}',
+                    searchKeywords: '${a.number} ${a.text}',
+                  ),
+                )
+                .toList(),
+            onChanged: (selectedNumber) {
+              final chosen = ayahs.firstWhere(
+                (a) => a.number == selectedNumber,
+                orElse: () => ayahs.first,
+              );
+              if (isStartAyah) {
+                cubit.updateResitationSettingsStartAyah(chosen);
+              } else {
+                cubit.updateResitationSettingsEndAyah(chosen);
+              }
+            },
           ),
         ),
       ],
-    );
-  }
-
-  void _selectAyahFromDialogClick(BuildContext context, String ayahText, bool isStartAyah) {
-    DialogsHelper.showCostumDialog(
-      context: context,
-      title: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text('اختر الآية:  ', style: AppStyles.bodyMediumBold(context)),
-          Text(context.read<QuranCubit>().state.selectedPageInfo.surahName, style: AppStyles.bodyMediumBold(context)),
-        ],
-      ),
-      child: _selectAyahFromDialog(context, ayahText, isStartAyah),
-    );
-  }
-
-  SingleChildScrollView _selectAyahFromDialog(BuildContext context, String ayahText, bool isStartAyah) {
-    List<Ayah> ayahs = context.read<QuranCubit>().getAyahsDialogList(isStartAyah);
-
-    return SingleChildScrollView(
-      controller: ScrollController(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: ayahs
-            .map(
-              (ayah) => _ayahInDialogItem(
-                context: context,
-                ayah: ayah,
-                isSelected: ayah.text == ayahText,
-                isStartAyah: isStartAyah,
-              ),
-            )
-            .toList(),
-      ),
-    );
-  }
-
-  Widget _ayahInDialogItem({
-    required BuildContext context,
-    required Ayah ayah,
-    required bool isSelected,
-    required bool isStartAyah,
-  }) {
-    return ListTile(
-      leading: Text('${ayah.number} - ', style: AppStyles.bodyMediumBold(context)),
-      title: SingleChildScrollView(
-        padding: null,
-        scrollDirection: Axis.horizontal,
-        child: Text(ayah.text),
-      ),
-      selected: isSelected,
-      onTap: () {
-        if (isStartAyah) {
-          context.read<QuranCubit>().updateResitationSettingsStartAyah(ayah);
-        } else {
-          context.read<QuranCubit>().updateResitationSettingsEndAyah(ayah);
-        }
-        NavigatorHelper.pop();
-      },
     );
   }
 }
