@@ -14,7 +14,7 @@ class QuranTextUpPart extends StatelessWidget {
     return Align(
       alignment: Alignment.topCenter,
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: context.width * 0.02),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         height: kToolbarHeight / 2,
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

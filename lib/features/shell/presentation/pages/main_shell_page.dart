@@ -33,14 +33,20 @@ class MainShellPage extends StatelessWidget {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return BlocBuilder<QuranCubit, QuranState>(
-      buildWhen: (prev, curr) => prev.showTopFooterPart != curr.showTopFooterPart,
+      buildWhen: (prev, curr) =>
+          prev.showTopFooterPart != curr.showTopFooterPart ||
+          prev.showTafseerPage != curr.showTafseerPage,
       builder: (context, quranState) {
         final showNavBar = !isQuranTab || quranState.showTopFooterPart;
+        final isInPageTafseer = isQuranTab && quranState.showTafseerPage;
 
         return PopScope(
-          canPop: isQuranTab,
+          canPop: isQuranTab && !isInPageTafseer,
           onPopInvokedWithResult: (didPop, _) {
-            if (!didPop && !isQuranTab) {
+            if (didPop) return;
+            if (isInPageTafseer) {
+              context.read<QuranCubit>().changeShowTafseerPage();
+            } else if (!isQuranTab) {
               _onSelectTab(context, 0);
             }
           },

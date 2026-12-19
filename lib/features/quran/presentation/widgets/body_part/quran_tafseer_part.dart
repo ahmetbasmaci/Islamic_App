@@ -34,17 +34,17 @@ class QuranTafseerPart extends StatelessWidget {
     return Scrollbar(
       child: ListView.separated(
         padding: EdgeInsets.fromLTRB(
-          10,
-          6,
-          10,
-          MainShellPage.navBarHeight + bottomInset + 32,
+          0,
+          4,
+          0,
+          MainShellPage.navBarHeight + bottomInset + 24,
         ),
         itemCount: visibleAyahs.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (context, index) {
           if (index == 0) {
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: primary.withValues(alpha: context.isDark ? 0.16 : 0.08),
                 borderRadius: BorderRadius.circular(12),
@@ -52,8 +52,15 @@ class QuranTafseerPart extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.auto_stories_rounded, size: 18, color: primary),
-                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: 'العودة إلى المصحف',
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    icon: Icon(Icons.arrow_back_rounded, size: 20, color: primary),
+                    onPressed: () => context.read<QuranCubit>().changeShowTafseerPage(),
+                  ),
+                  const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       activeTafseerLabel,
