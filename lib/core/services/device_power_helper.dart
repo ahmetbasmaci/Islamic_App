@@ -119,4 +119,23 @@ class DevicePowerHelper {
       await _channel.invokeMethod('openExactAlarmSettings');
     } catch (_) {}
   }
+
+  /// Opens the device's default email app pre-filled with recipient, subject, and body.
+  static Future<bool> openEmailComposer({
+    required String to,
+    required String subject,
+    required String body,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('openEmailComposer', {
+            'to': to,
+            'subject': subject,
+            'body': body,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
 }

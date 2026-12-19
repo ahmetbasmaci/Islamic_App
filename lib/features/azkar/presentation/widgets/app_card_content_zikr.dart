@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../../../config/local/l10n.dart';
+import 'package:flutter/services.dart';
+import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
-import '../../../../core/utils/resources/app_sizes.dart';
-import '../../../../core/utils/resources/app_styles.dart';
-import '../../azkar.dart';
-
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/widget/animations/animated_list_item_down_to_up.dart';
-import '../../../../core/widget/app_card_widgets/app_card_widgets.dart';
+import '../../../../core/widget/animations/app_motion.dart';
+import '../../../../core/widget/buttons/copy_button.dart';
+import '../../../../core/widget/buttons/share_button.dart';
+import '../../../favorite_button/presentation/widgets/favorite_button.dart';
+import '../../azkar.dart';
 
 class ZikrCardWidget extends StatelessWidget {
   ZikrCardWidget.zikr({
@@ -44,150 +45,210 @@ class ZikrCardWidget extends StatelessWidget {
 
   final ZikrCategories zikrCategoty;
   final bool isFromFavorite;
-  int totalIndex = 0;
 
   @override
   Widget build(BuildContext context) {
-    totalIndex = 0;
     return zikrCategoty == ZikrCategories.allahNames ? _allahNamesBody(context) : _azkarsBody(context);
   }
 
   Widget _allahNamesBody(BuildContext context) {
-    return _appCardContent(
+    return _buildSleekCard(
       context: context,
-      useMargin: true,
+      index: 0,
       title: allahNamesCardModel!.name,
       content: allahNamesCardModel!.content,
       description: '',
-      count: -1,
+      initialCount: -1,
     );
   }
 
   Widget _azkarsBody(BuildContext context) {
-    if (zikrCardModel!.haveList) {
+    final model = zikrCardModel!;
+    if (model.haveList && model.list.isNotEmpty) {
       return ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: zikrCardModel!.list.length,
-          itemBuilder: (context, index2) {
-            if (index2 > 0) {
-              zikrCardModel!.title = "${zikrCardModel!.title} ${index2 + 1}";
-            }
-            zikrCardModel!.content = zikrCardModel!.list[index2]['zekr'] ?? "";
-            return _appCardContent(
-              context: context,
-              useMargin: true,
-              title: zikrCardModel!.title,
-              content: zikrCardModel!.content,
-              description: zikrCardModel!.description,
-              count: zikrCardModel!.count,
-            );
-          });
-    } else {
-      return _appCardContent(
-        context: context,
-        useMargin: true,
-        title: zikrCardModel!.title,
-        content: zikrCardModel!.content,
-        description: zikrCardModel!.description,
-        count: zikrCardModel!.count,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: model.list.length,
+        itemBuilder: (context, idx) {
+          final item = model.list[idx];
+          final content = ((item['content'] ?? item['zekr']) ?? '').toString().trim();
+          final title = idx == 0 ? model.title : '${model.title} (${(idx + 1).arabicNumber})';
+          return _buildSleekCard(
+            context: context,
+            index: idx,
+            title: title,
+            content: content,
+            description: model.description,
+            initialCount: model.count,
+          );
+        },
       );
     }
+    return _buildSleekCard(
+      context: context,
+      index: 0,
+      title: model.title,
+      content: model.content,
+      description: model.description,
+      initialCount: model.count,
+    );
   }
 
-  Widget _appCardContent({
+  Widget _buildSleekCard({
     required BuildContext context,
-    required bool useMargin,
+    required int index,
     required String title,
     required String content,
     required String description,
-    required int count,
+    required int initialCount,
   }) {
-    totalIndex++;
+    final isDark = context.isDark;
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final secondary = context.themeColors.secondary;
+    final success = context.themeColors.success;
+    final onBg = context.themeColors.onBackground;
+
+    int remaining = initialCount;
+
     return AnimatedListItemDownToUp(
-      index: totalIndex,
-      child: isFromFavorite
-          ? AppCardContent(
-              topPartWidget: _topPartWidget(context, title, count),
-              centerPartWidget: _centerPartWidget(content, description),
-              footerPartWidget: _footerPartWidget(context, title, content, count),
-            )
-          : StatefulBuilder(
-              builder: (BuildContext context, setState) {
-                return AppCardWithTappingAnimation(
-                  canTap: count > 0 || count == -1,
-                  onTap: () {},
-                  onTapUp: () async {
-                    count--;
-                    //ckeck if state alive
-                    if (context.mounted) {
-                      setState(() {});
+      index: index,
+      child: StatefulBuilder(
+        builder: (context, setState) {
+          final hasCounter = initialCount > 0 && !isFromFavorite;
+          final isDone = hasCounter && remaining <= 0;
+          final accent = isDone ? success : primary;
+          final cleanTitle = title.trim();
+          final cleanDesc = description.trim();
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: AppPressableScale(
+              borderRadius: BorderRadius.circular(18),
+              onTap: hasCounter && remaining > 0
+                  ? () {
+                      HapticFeedback.lightImpact();
+                      setState(() => remaining--);
                     }
-                  },
-                  useMargin: useMargin,
-                  child: AppCardContent(
-                    topPartWidget: _topPartWidget(context, title, count),
-                    centerPartWidget: _centerPartWidget(content, description),
-                    footerPartWidget: _footerPartWidget(context, title, content, count),
+                  : null,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: isDone ? success.withValues(alpha: 0.45) : border,
                   ),
-                );
-              },
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (cleanTitle.isNotEmpty || hasCounter)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                        child: Row(
+                          children: [
+                            if (cleanTitle.isNotEmpty)
+                              Expanded(
+                                child: Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: primary.withValues(alpha: isDark ? 0.18 : 0.1),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      cleanTitle,
+                                      style: TextStyle(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: primary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              const Spacer(),
+                            if (hasCounter)
+                              Container(
+                                width: 38,
+                                height: 38,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: isDark ? 0.2 : 0.12),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: accent.withValues(alpha: 0.5), width: 1.4),
+                                ),
+                                child: isDone
+                                    ? Icon(Icons.check_rounded, color: accent, size: 18)
+                                    : Text(
+                                        remaining.arabicNumber,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: accent,
+                                        ),
+                                      ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      child: Text(
+                        content.trim(),
+                        textAlign: TextAlign.right,
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          fontSize: 16.5,
+                          height: 1.75,
+                          color: onBg.withValues(alpha: 0.92),
+                        ),
+                      ),
+                    ),
+                    if (cleanDesc.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: secondary.withValues(alpha: isDark ? 0.14 : 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            cleanDesc,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.5,
+                              color: onBg.withValues(alpha: 0.72),
+                            ),
+                          ),
+                        ),
+                      ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: onBg.withValues(alpha: isDark ? 0.03 : 0.02),
+                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(17)),
+                        border: Border(top: BorderSide(color: border.withValues(alpha: 0.6))),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          CopyButton(content: content),
+                          ShareButton(content: content),
+                          FavoriteButton(item: zikrCardModel ?? allahNamesCardModel!),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-    );
-  }
-
-  Widget _topPartWidget(BuildContext context, String title, int count) {
-    return AppCardTopPart(
-      centerWidget: Text(
-        title,
-        style: AppStyles.titleMedium(context).copyWith(color: context.themeColors.primary),
-      ),
-    );
-  }
-
-  Widget _centerPartWidget(String content, String description) {
-    return Column(
-      children: <Widget>[
-        AppCardCenterPartWidget(
-          content: content,
-          description: description,
-        ),
-      ],
-    );
-  }
-
-  Widget _footerPartWidget(BuildContext context, String title, String content, int count) {
-    return Padding(
-      padding: EdgeInsets.only(top: AppSizes.cardPadding * 2),
-      child: Column(
-        children: [
-          AppCardContentFooterPartButtons(
-            content: content,
-            item: zikrCardModel ?? allahNamesCardModel!,
-          ),
-          count > 0 ? _counterWidget(context, count) : Container(),
-        ],
-      ),
-    );
-  }
-
-  Widget _counterWidget(BuildContext context, int count) {
-    final isDone = count == 0;
-    final accent = isDone ? context.themeColors.success : context.themeColors.primary;
-    return Container(
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: accent.withValues(alpha: context.isDark ? 0.18 : 0.10),
-        shape: BoxShape.circle,
-        border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
-      ),
-      child: Text(
-        isDone ? AppStrings.of(context).done : '$count',
-        style: AppStyles.titleMedium(context).copyWith(
-          color: accent,
-          fontWeight: FontWeight.w700,
-        ),
-        textAlign: TextAlign.center,
+          );
+        },
       ),
     );
   }

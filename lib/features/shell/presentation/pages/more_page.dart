@@ -133,9 +133,11 @@ class MorePage extends StatelessWidget {
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.sources),
                 ),
                 _MoreMenuItem(
-                  title: strings.appDeveloper,
-                  subtitle: isAr ? 'أرسل ملاحظاتك واقتراحاتك لتحسين التطبيق' : 'Send feedback to developer',
-                  icon: Icons.mail_outline_rounded,
+                  title: isAr ? 'فريق دعم زاد المؤمن' : 'Zad Al-Mumin Support',
+                  subtitle: isAr
+                      ? 'تواصل معنا لاستفسارك أو للإبلاغ عن أي خطأ'
+                      : 'Contact support or report an issue',
+                  icon: Icons.support_agent_rounded,
                   accent: context.themeColors.third,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.appDeveloper),
                 ),

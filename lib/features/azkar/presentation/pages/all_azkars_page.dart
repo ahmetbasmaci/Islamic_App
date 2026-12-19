@@ -120,14 +120,19 @@ class _AzkarCategoryGridCard extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 48,
-              height: 48,
-              padding: const EdgeInsets.all(8),
+              width: 46,
+              height: 46,
+              alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: primary.withValues(alpha: 0.1),
+                color: primary.withValues(alpha: context.isDark ? 0.18 : 0.10),
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Image.asset(model.imagePath, fit: BoxFit.contain),
+              child: model.icon != null
+                  ? Icon(model.icon, color: primary, size: 24)
+                  : Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Image.asset(model.imagePath, fit: BoxFit.contain),
+                    ),
             ),
             const SizedBox(height: 10),
             Text(
