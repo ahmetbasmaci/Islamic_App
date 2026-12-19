@@ -15,6 +15,7 @@ import 'package:zad_almumin/features/quran/data/models/ayah.dart';
 import 'package:zad_almumin/features/quran/data/models/surah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
+import 'package:zad_almumin/features/quran/presentation/widgets/mushaf_lines/qiraat_diff_highlighter.dart';
 
 void main() {
   group('Quran Extensions & Bug Regression Tests', () {
@@ -220,6 +221,23 @@ void main() {
         'الحمد لله رب العالمين',
       );
       expect(File('assets/database/quran/mushaf_qiraat.db').existsSync(), isTrue);
+    });
+
+    test('QiraatDiffHighlighter isolates differing words without highlighting ayah numbers', () {
+      const hafs = 'وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا تَعۡمَلُونَ\u00A0٨٥';
+      const shubah = 'وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا يَعۡمَلُونَ\u00A0٨٥';
+
+      final pairs = QiraatDiffHighlighter.extractDiffPairs(hafs, shubah);
+      expect(pairs.length, 1);
+      expect(pairs.first.firstWord, 'تَعۡمَلُونَ');
+      expect(pairs.first.secondWord, 'يَعۡمَلُونَ');
+
+      final tokensA = QiraatDiffHighlighter.tokenize(hafs);
+      final tokensB = QiraatDiffHighlighter.tokenize(shubah);
+      final indices = QiraatDiffHighlighter.computeDiffIndices(tokensA, tokensB);
+      expect(indices.firstDiffIndices, {4});
+      expect(indices.secondDiffIndices, {4});
+      expect(tokensA[5], '٨٥');
     });
   });
 }

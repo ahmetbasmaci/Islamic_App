@@ -43,7 +43,7 @@ class _QuranPageState extends State<QuranPage> with TickerProviderStateMixin {
         children: [
           Positioned.fill(child: QuranPageBody()),
           Positioned(top: 0, left: 0, right: 0, child: QuranPageTop()),
-          QuranPageFooter(),
+          Positioned(bottom: 0, left: 0, right: 0, child: QuranPageFooter()),
         ],
       ),
     );

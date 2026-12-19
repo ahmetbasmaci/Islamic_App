@@ -32,22 +32,49 @@ class QuranSelectReaderDropDown extends StatelessWidget {
               });
             }
 
-            return DropdownButton<QuranReader>(
-              value: currentValue,
-              menuMaxHeight: context.height * .35,
-              onChanged: (newReader) {
-                if (newReader != null) {
-                  readerCubit.updateQuranReader(newReader);
-                }
-              },
-              items: readers
-                  .map(
-                    (item) => DropdownMenuItem<QuranReader>(
-                      value: item,
-                      child: _dropDownItem(context, item, currentValue),
-                    ),
-                  )
-                  .toList(),
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: context.themeColors.primary.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: context.themeColors.primary.withValues(alpha: 0.14),
+                ),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<QuranReader>(
+                  isExpanded: true,
+                  isDense: true,
+                  value: currentValue,
+                  menuMaxHeight: context.height * .35,
+                  onChanged: (newReader) {
+                    if (newReader != null) {
+                      readerCubit.updateQuranReader(newReader);
+                    }
+                  },
+                  selectedItemBuilder: (context) => readers
+                      .map(
+                        (item) => Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            item.translatedName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppStyles.bodyMediumBold(context).copyWith(fontSize: 13),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  items: readers
+                      .map(
+                        (item) => DropdownMenuItem<QuranReader>(
+                          value: item,
+                          child: _dropDownItem(context, item, currentValue),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
             );
           },
         );
@@ -57,9 +84,8 @@ class QuranSelectReaderDropDown extends StatelessWidget {
 
   Widget _dropDownItem(BuildContext context, QuranReader item, QuranReader selected) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _title(context, item, selected),
+        Expanded(child: _title(context, item, selected)),
         if (!item.isSurahLevelAudio) infoButton(context, item),
       ],
     );
@@ -68,6 +94,8 @@ class QuranSelectReaderDropDown extends StatelessWidget {
   Widget _title(BuildContext context, QuranReader item, QuranReader selected) {
     return Text(
       item.translatedName,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: selected == item ? AppStyles.bodyMediumBold(context) : AppStyles.bodyMedium(context),
     );
   }
