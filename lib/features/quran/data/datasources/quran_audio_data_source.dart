@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../../../../core/error/exceptions/app_exceptions.dart';
+import '../../../../core/extentions/extentions.dart';
 import '../../../../core/packages/app_internet_connection/app_internet_connection.dart';
 import '../../../../core/packages/audio_manager/audio_manager.dart';
 import '../../../../core/services/files_service.dart';
@@ -52,6 +53,38 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
     Function(Ayah complatedAyah, bool partEnded) onComplate,
   ) async {
     try {
+      if (ayahs.isEmpty) {
+        throw AudioException('لا توجد آيات للتشغيل');
+      }
+
+      await _fileService.ensureInitialized();
+      final readerLabel = _safeReaderLabel(quranReader);
+
+      // Surah-level streaming (e.g., official MP3Quran Shu'bah 'an 'Asim reciters)
+      if (quranReader.isSurahLevelAudio) {
+        final conn = await _internetConnection.checkAppConnectivity();
+        if (conn == AppConnectivityResult.none) {
+          throw AudioException('لا يوجد اتصال بالإنترنت لتشغيل تلاوة شعبة');
+        }
+        final firstAyah = ayahs[startAyahIndex.clamp(0, ayahs.length - 1)];
+        final surahStreamUrl = _ayahApi.getSurahStreamUrl(firstAyah.surahNumber, quranReader);
+        final surahFile = AudioFile(
+          path: surahStreamUrl,
+          metasTitle: firstAyah.surahName.isNotEmpty
+              ? firstAyah.surahName.removeTashkil
+              : 'سورة ${firstAyah.surahNumber}',
+          metasArtist: readerLabel,
+          metasAlbum: 'رواية شعبة عن عاصم',
+          extra: firstAyah.toJson(),
+        );
+        return await _audioService.playPauseMultibleAudio(
+          [surahFile],
+          0,
+          onComplate,
+        );
+      }
+
+      // Ayah-by-ayah playback (prefers local cached MP3s, streams via HTTPS otherwise)
       final List<AudioFile> audioFiles = [];
       bool needsNetwork = false;
 
@@ -62,9 +95,9 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
             _fileService.ayahPath(ayah.surahNumber, ayah.number, quranReader);
 
         String resolvedSource;
-        if (File(surahLocalPath).existsSync()) {
+        if (_isValidFile(surahLocalPath)) {
           resolvedSource = surahLocalPath;
-        } else if (File(singleLocalPath).existsSync()) {
+        } else if (_isValidFile(singleLocalPath)) {
           resolvedSource = singleLocalPath;
         } else {
           needsNetwork = true;
@@ -78,8 +111,8 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
         audioFiles.add(
           AudioFile(
             path: resolvedSource,
-            metasTitle: ayah.surahName,
-            metasArtist: quranReader.name,
+            metasTitle: ayah.surahName.isNotEmpty ? ayah.surahName.removeTashkil : 'القرآن الكريم',
+            metasArtist: readerLabel,
             metasAlbum: ayah.number.toString(),
             extra: ayah.toJson(),
           ),
@@ -101,6 +134,19 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
     } catch (e) {
       if (e is AudioException) rethrow;
       throw AudioException(e.toString());
+    }
+  }
+
+  bool _isValidFile(String path) {
+    final file = File(path);
+    return file.existsSync() && file.lengthSync() > 1024;
+  }
+
+  String _safeReaderLabel(QuranReader reader) {
+    try {
+      return reader.translatedName;
+    } catch (_) {
+      return reader.name;
     }
   }
 

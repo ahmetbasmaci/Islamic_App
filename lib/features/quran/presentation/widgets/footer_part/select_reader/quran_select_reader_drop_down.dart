@@ -13,45 +13,62 @@ class QuranSelectReaderDropDown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<QuranReaderCubit, QuranReaderState>(
-      builder: (context, state) {
-        return DropdownButton<QuranReader>(
-          value: context.read<QuranReaderCubit>().state.selectedQuranReader,
-          menuMaxHeight: context.height * .3,
-          onChanged: (newReader) {
-            context.read<QuranReaderCubit>().updateQuranReader(newReader!);
+    return BlocBuilder<MushafQiraatCubit, MushafQiraatState>(
+      buildWhen: (prev, curr) => prev.activeRiwayah != curr.activeRiwayah,
+      builder: (context, qiraatState) {
+        return BlocBuilder<QuranReaderCubit, QuranReaderState>(
+          builder: (context, readerState) {
+            final readerCubit = context.read<QuranReaderCubit>();
+            final readers = readerCubit.readersForRiwayah(qiraatState.activeRiwayah);
+            final currentValue = readers.contains(readerState.selectedQuranReader)
+                ? readerState.selectedQuranReader
+                : readers.first;
+
+            if (currentValue != readerState.selectedQuranReader) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (context.mounted) {
+                  readerCubit.syncForRiwayah(qiraatState.activeRiwayah);
+                }
+              });
+            }
+
+            return DropdownButton<QuranReader>(
+              value: currentValue,
+              menuMaxHeight: context.height * .35,
+              onChanged: (newReader) {
+                if (newReader != null) {
+                  readerCubit.updateQuranReader(newReader);
+                }
+              },
+              items: readers
+                  .map(
+                    (item) => DropdownMenuItem<QuranReader>(
+                      value: item,
+                      child: _dropDownItem(context, item, currentValue),
+                    ),
+                  )
+                  .toList(),
+            );
           },
-          items: context
-              .read<QuranReaderCubit>()
-              .sortedQuranReader
-              .map(
-                (item) => DropdownMenuItem(
-                  value: item,
-                  child: _dropDownItem(context, item),
-                ),
-              )
-              .toList(),
         );
       },
     );
   }
 
-  Widget _dropDownItem(BuildContext context, QuranReader item) {
+  Widget _dropDownItem(BuildContext context, QuranReader item, QuranReader selected) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _title(context, item),
-        infoButton(context, item),
+        _title(context, item, selected),
+        if (!item.isSurahLevelAudio) infoButton(context, item),
       ],
     );
   }
 
-  Widget _title(BuildContext context, QuranReader item) {
+  Widget _title(BuildContext context, QuranReader item, QuranReader selected) {
     return Text(
       item.translatedName,
-      style: context.read<QuranReaderCubit>().state.selectedQuranReader == item
-          ? AppStyles.bodyMediumBold(context)
-          : AppStyles.bodyMedium(context),
+      style: selected == item ? AppStyles.bodyMediumBold(context) : AppStyles.bodyMedium(context),
     );
   }
 

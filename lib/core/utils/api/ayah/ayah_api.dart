@@ -4,11 +4,14 @@ import 'package:zad_almumin/core/utils/enums/enums.dart';
 abstract class IAyahApi {
   String getAyahDownloadUrl(int surahNumber, int ayahNumber, QuranReader quranReader);
   String getSurahZipDownloadUrl(int surahNumber, QuranReader quranReader);
+  String getSurahStreamUrl(int surahNumber, QuranReader quranReader);
 }
 
 class AyahApi implements IAyahApi {
   final String _baseUrl = 'https://everyayah.com/data/';
-  Map<QuranReader, String> _readersUrls = {};
+  late final Map<QuranReader, String> _readersUrls;
+  late final Map<QuranReader, String> _surahStreamUrls;
+
   AyahApi() {
     _readersUrls = {
       QuranReader.yaserAlsalamah: "${_baseUrl}Yaser_Salamah_128kbps/",
@@ -35,11 +38,21 @@ class AyahApi implements IAyahApi {
       QuranReader.saoodAlShuraym: "${_baseUrl}Saood_ash-Shuraym_64kbps/",
       QuranReader.mahmoudAliAlBanna: "${_baseUrl}mahmoud_ali_al_banna_32kbps/",
     };
+
+    // Verified 114-surah Shu'bah 'an 'Asim streams from official MP3Quran CDN
+    _surahStreamUrls = {
+      QuranReader.shubahAlHudhaifi: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/',
+      QuranReader.shubahSaberAbdulhakam: 'https://cdn.mp3quran.net/audio/saber-abdulhakam/r7/',
+      QuranReader.shubahAhmadDeeban: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r2/',
+    };
   }
 
   @override
   String getAyahDownloadUrl(int surahNumber, int ayahNumber, QuranReader quranReader) {
-    String baseUrl = _readersUrls[quranReader] ?? '';
+    if (quranReader.isSurahLevelAudio) {
+      return getSurahStreamUrl(surahNumber, quranReader);
+    }
+    final String baseUrl = _readersUrls[quranReader] ?? '';
     if (baseUrl.isEmpty) {
       throw Exception('Reader url not found in everyayah.com');
     }
@@ -48,8 +61,17 @@ class AyahApi implements IAyahApi {
   }
 
   @override
+  String getSurahStreamUrl(int surahNumber, QuranReader quranReader) {
+    final String baseUrl = _surahStreamUrls[quranReader] ?? '';
+    if (baseUrl.isEmpty) {
+      throw Exception('Surah stream url not found for ${quranReader.name}');
+    }
+    return '$baseUrl${surahNumber.formated3}.mp3';
+  }
+
+  @override
   String getSurahZipDownloadUrl(int surahNumber, QuranReader quranReader) {
-    String baseUrl = _readersUrls[quranReader] ?? '';
+    final String baseUrl = _readersUrls[quranReader] ?? '';
     if (baseUrl.isEmpty) {
       throw Exception('Reader url not found in everyayah.com');
     }

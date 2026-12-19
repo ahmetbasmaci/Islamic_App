@@ -8,6 +8,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'core/helpers/printer_helper.dart';
+import 'core/packages/audio_manager/background_audio_bootstrap.dart';
 import 'src/app.dart';
 import 'src/bloc_observer.dart';
 import 'src/injection_container.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
 }
 
 Future<void> _initDeferredServices() async {
+  unawaited(BackgroundAudioBootstrap.ensureInitialized());
   unawaited(GetItManager.instance.warmUpBackgroundData());
 
   try {

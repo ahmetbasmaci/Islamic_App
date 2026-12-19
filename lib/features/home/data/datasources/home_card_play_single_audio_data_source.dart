@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -44,17 +45,19 @@ class HomeCardPlayPauseSingleAudioDataSource
       throw AudioException('تعذّر تحميل بيانات الآية؛ يرجى تحديث البطاقة.');
     }
 
+    final effectiveReader = quranReader.isSurahLevelAudio ? QuranReader.alafasi : quranReader;
+
     await fileService.ensureInitialized();
 
     final localAyahPath = fileService.ayahPath(
       quranCardModel.surahNumber,
       quranCardModel.ayahNumber,
-      quranReader,
+      effectiveReader,
     );
     final localSurahAyahPath = fileService.ayahFromSurahPath(
       quranCardModel.surahNumber,
       quranCardModel.ayahNumber,
-      quranReader,
+      effectiveReader,
     );
 
     // 1. Prefer valid non-empty cached local MP3 if already downloaded
@@ -85,7 +88,7 @@ class HomeCardPlayPauseSingleAudioDataSource
     final primaryUrl = ayahApi.getAyahDownloadUrl(
       quranCardModel.surahNumber,
       quranCardModel.ayahNumber,
-      quranReader,
+      effectiveReader,
     );
 
     try {
@@ -96,7 +99,7 @@ class HomeCardPlayPauseSingleAudioDataSource
       );
     } catch (_) {
       // 3. Automatic fallback to Alafasy mirror if selected reader URL failed
-      if (quranReader != QuranReader.alafasi) {
+      if (effectiveReader != QuranReader.alafasi) {
         try {
           final fallbackUrl = ayahApi.getAyahDownloadUrl(
             quranCardModel.surahNumber,

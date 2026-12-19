@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
+import 'package:zad_almumin/core/extentions/enum_extentions.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
@@ -193,6 +194,19 @@ void main() {
       expect(asim.primaryRiwayah, QiraahRiwayah.hafsAsim);
       expect(asim.secondaryRiwayah, QiraahRiwayah.shubahAsim);
       expect(rules.length, greaterThanOrEqualTo(6));
+    });
+
+    test('QuranReaders filter strictly by active Riwayah and build valid Shu\'bah URLs', () {
+      final shubahReaders = QuranReadersExtentions.readersForRiwayah(QiraahRiwayah.shubahAsim);
+      final hafsReaders = QuranReadersExtentions.readersForRiwayah(QiraahRiwayah.hafsAsim);
+
+      expect(shubahReaders.length, 3);
+      expect(shubahReaders.every((r) => r.isSurahLevelAudio), isTrue);
+      expect(hafsReaders.any((r) => r.isSurahLevelAudio), isFalse);
+
+      final api = AyahApi();
+      final url = api.getSurahStreamUrl(1, QuranReader.shubahAlHudhaifi);
+      expect(url, 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/001.mp3');
     });
   });
 }
