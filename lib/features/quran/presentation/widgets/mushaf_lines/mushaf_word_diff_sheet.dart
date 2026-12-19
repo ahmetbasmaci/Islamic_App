@@ -28,6 +28,7 @@ class MushafAyahActionSheet extends StatelessWidget {
     MushafWord? tappedWord,
   }) {
     final quranCubit = context.read<QuranCubit>();
+    final mushafQiraatCubit = context.read<MushafQiraatCubit>();
     final audioBtnCubit = context.read<QuranAudioButtonCubit>();
     final readerCubit = context.read<QuranReaderCubit>();
     final tafseerCubit = context.read<TafseerCubit>();
@@ -39,6 +40,7 @@ class MushafAyahActionSheet extends StatelessWidget {
       builder: (_) => MultiBlocProvider(
         providers: [
           BlocProvider.value(value: quranCubit),
+          BlocProvider.value(value: mushafQiraatCubit),
           BlocProvider.value(value: audioBtnCubit),
           BlocProvider.value(value: readerCubit),
           BlocProvider.value(value: tafseerCubit),
@@ -130,10 +132,24 @@ class MushafAyahActionSheet extends StatelessWidget {
                       const SizedBox(height: 12),
                     ],
                     _buildAyahTextCard(context),
-                    if (tafseerText.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      _buildTafseerCard(context, tafseerText),
-                    ],
+                    const SizedBox(height: 12),
+                    if (tafseerText.isNotEmpty)
+                      _buildTafseerCard(context, tafseerText, title: 'التفسير المختار')
+                    else
+                      FutureBuilder<String?>(
+                        future: context
+                            .read<MushafQiraatCubit>()
+                            .getOfflineMuyassarTafseer(ayah.surahNumber, ayah.number),
+                        builder: (context, snapshot) {
+                          final muyassar = snapshot.data ?? '';
+                          if (muyassar.isEmpty) return const SizedBox.shrink();
+                          return _buildTafseerCard(
+                            context,
+                            muyassar,
+                            title: 'التفسير الميسّر (أوفلاين)',
+                          );
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -416,7 +432,11 @@ class MushafAyahActionSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildTafseerCard(BuildContext context, String tafseerText) {
+  Widget _buildTafseerCard(
+    BuildContext context,
+    String tafseerText, {
+    String title = 'التفسير المختار',
+  }) {
     final primary = context.themeColors.primary;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -433,7 +453,7 @@ class MushafAyahActionSheet extends StatelessWidget {
               Icon(Icons.menu_book_rounded, size: 18, color: primary),
               const SizedBox(width: 6),
               Text(
-                'التفسير المختار',
+                title,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,

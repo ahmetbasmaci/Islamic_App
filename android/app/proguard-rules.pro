@@ -11,9 +11,13 @@
 -keep class com.google.gson.** { *; }
 -keepattributes Signature, *Annotation*
 
-# just_audio / Media3 ExoPlayer
+# just_audio / audio_service / Media3 ExoPlayer
 -keep class com.ryanheise.** { *; }
+-keep class androidx.media.** { *; }
 -keep class androidx.media3.** { *; }
+
+# Flutter optional deferred components (Play Core)
+-dontwarn com.google.android.play.core.**
 
 # Firebase & Google Play Services
 -keep class com.google.firebase.** { *; }

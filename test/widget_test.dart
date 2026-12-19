@@ -10,6 +10,7 @@ import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
 import 'package:zad_almumin/features/pray_times/data/models/praies_in_day_model.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
+import 'package:zad_almumin/features/quran/data/datasources/mushaf_qiraat_data_source.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
 import 'package:zad_almumin/features/quran/data/models/surah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
@@ -207,6 +208,18 @@ void main() {
       final api = AyahApi();
       final url = api.getSurahStreamUrl(1, QuranReader.shubahAlHudhaifi);
       expect(url, 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/001.mp3');
+    });
+
+    test('MushafQiraatDataSource.normalizeArabicQuery strips tashkil and normalizes letters', () {
+      expect(
+        MushafQiraatDataSource.normalizeArabicQuery('إِنَّ الصَّلَاةَ تَنْهَىٰ'),
+        'ان الصلاه تنهي',
+      );
+      expect(
+        MushafQiraatDataSource.normalizeArabicQuery('  الْحَمْدُ لِلَّهِ، رَبِّ الْعَالَمِينَ! '),
+        'الحمد لله رب العالمين',
+      );
+      expect(File('assets/database/quran/mushaf_qiraat.db').existsSync(), isTrue);
     });
   });
 }

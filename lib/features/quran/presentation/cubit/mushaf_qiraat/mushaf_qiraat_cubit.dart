@@ -109,4 +109,15 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
   Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber}) {
     return _dataSource.getAllDiffs(surahNumber: surahNumber);
   }
+
+  Future<String?> getOfflineMuyassarTafseer(int surahNumber, int ayahNumber) {
+    return _dataSource.getOfflineMuyassarTafseer(surahNumber, ayahNumber);
+  }
+
+  Future<List<OfflineTafseerSearchHit>> searchOfflineTafseerFts(
+    String query, {
+    bool tafseerOnly = false,
+  }) {
+    return _dataSource.searchQuranAndTafseerFts(query, tafseerOnly: tafseerOnly);
+  }
 }

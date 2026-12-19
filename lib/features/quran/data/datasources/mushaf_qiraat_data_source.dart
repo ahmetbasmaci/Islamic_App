@@ -11,6 +11,22 @@ import '../../../../core/utils/resources/app_storage_keys.dart';
 import '../../domain/entities/mushaf_page_layout.dart';
 import '../../domain/entities/qiraah_riwayah.dart';
 
+class OfflineTafseerSearchHit {
+  const OfflineTafseerSearchHit({
+    required this.surahNumber,
+    required this.surahNameAr,
+    required this.ayahNumber,
+    required this.page,
+    required this.tafseerText,
+  });
+
+  final int surahNumber;
+  final String surahNameAr;
+  final int ayahNumber;
+  final int page;
+  final String tafseerText;
+}
+
 abstract class IMushafQiraatDataSource {
   MushafPageLayout? getCachedPageLayout(int pageNumber);
   Future<MushafPageLayout> getPageLayout(int pageNumber);
@@ -19,6 +35,12 @@ abstract class IMushafQiraatDataSource {
   Future<List<SurahDiffGroup>> getSurahsWithDiffs();
   Future<List<WordDiffEntry>> getWordDiffsForSurah(int surahNumber);
   Future<List<WordDiffEntry>> getAllWordDiffs();
+  Future<String?> getOfflineMuyassarTafseer(int surahNumber, int ayahNumber);
+  Future<List<OfflineTafseerSearchHit>> searchQuranAndTafseerFts(
+    String query, {
+    bool tafseerOnly = false,
+    int limit = 60,
+  });
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber);
   QiraahRiwayah getSavedRiwayah();
   Future<void> saveRiwayah(QiraahRiwayah riwayah);
@@ -27,8 +49,12 @@ abstract class IMushafQiraatDataSource {
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v2.db';
+  static const String _dbFileName = 'mushaf_qiraat_v3.db';
+  static const String _legacyDbFileName = 'mushaf_qiraat_v2.db';
   static const int _maxCachedPages = 40;
+  static final RegExp _tashkilRegExp = RegExp(
+    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]',
+  );
 
   final ILocalStorage _localStorage;
   Database? _db;
@@ -58,6 +84,14 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
         final data = await rootBundle.load(AppJsonPaths.mushafQiraatDbPath);
         final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
         await file.writeAsBytes(bytes, flush: true);
+
+        // Clean up older DB version file to save device storage
+        final legacyFile = File(p.join(databasesDir, _legacyDbFileName));
+        if (await legacyFile.exists()) {
+          try {
+            await legacyFile.delete();
+          } catch (_) {}
+        }
       }
 
       _db = await openDatabase(dbPath, readOnly: true);
@@ -254,6 +288,100 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
       ''',
     );
     return rows.map(WordDiffEntry.fromMap).toList();
+  }
+
+  @override
+  Future<String?> getOfflineMuyassarTafseer(int surahNumber, int ayahNumber) async {
+    final db = await _getDatabase();
+    final rows = await db.query(
+      'tafseer_muyassar',
+      columns: ['tafseer_text'],
+      where: 'surah_number = ? AND ayah_number = ?',
+      whereArgs: [surahNumber, ayahNumber],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['tafseer_text'] as String?;
+  }
+
+  @override
+  Future<List<OfflineTafseerSearchHit>> searchQuranAndTafseerFts(
+    String query, {
+    bool tafseerOnly = false,
+    int limit = 60,
+  }) async {
+    final normalized = normalizeArabicQuery(query);
+    if (normalized.length < 2) return const [];
+
+    final db = await _getDatabase();
+    final surahNames = await _getSurahNames(db);
+    final tokens = normalized.split(' ').where((t) => t.isNotEmpty).toList();
+    if (tokens.isEmpty) return const [];
+
+    final matchExpr = tokens
+        .map((t) {
+          final safe = t.replaceAll('"', '');
+          return tafseerOnly ? 'tafseer_clean:"$safe"*' : '"$safe"*';
+        })
+        .join(' ');
+
+    List<Map<String, Object?>> rows;
+    try {
+      rows = await db.rawQuery(
+        '''
+        SELECT t.surah_number, t.ayah_number, t.page, t.tafseer_text
+        FROM quran_tafseer_fts f
+        JOIN tafseer_muyassar t ON t.id = f.rowid
+        WHERE quran_tafseer_fts MATCH ?
+        LIMIT ?
+        ''',
+        [matchExpr, limit],
+      );
+    } catch (_) {
+      final likePattern = '%$normalized%';
+      rows = await db.rawQuery(
+        tafseerOnly
+            ? '''
+              SELECT surah_number, ayah_number, page, tafseer_text
+              FROM tafseer_muyassar
+              WHERE tafseer_clean LIKE ?
+              LIMIT ?
+              '''
+            : '''
+              SELECT surah_number, ayah_number, page, tafseer_text
+              FROM tafseer_muyassar
+              WHERE ayah_clean LIKE ? OR tafseer_clean LIKE ?
+              LIMIT ?
+              ''',
+        tafseerOnly ? [likePattern, limit] : [likePattern, likePattern, limit],
+      );
+    }
+
+    return rows.map((row) {
+      final sNum = row['surah_number'] as int;
+      return OfflineTafseerSearchHit(
+        surahNumber: sNum,
+        surahNameAr: surahNames[sNum] ?? 'سورة $sNum',
+        ayahNumber: row['ayah_number'] as int,
+        page: row['page'] as int,
+        tafseerText: (row['tafseer_text'] as String?) ?? '',
+      );
+    }).toList();
+  }
+
+  static String normalizeArabicQuery(String raw) {
+    final stripped = raw
+        .replaceAll(_tashkilRegExp, '')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ٱ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ؤ', 'و')
+        .replaceAll('ئ', 'ي')
+        .replaceAll(RegExp(r'[^\u0621-\u064A0-9\s]'), ' ');
+    return stripped.trim().replaceAll(RegExp(r'\s+'), ' ');
   }
 
   @override
