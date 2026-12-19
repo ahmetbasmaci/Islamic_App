@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,9 +8,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../config/local/l10n.dart';
 import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
+import '../../../../core/helpers/navigator_helper.dart';
+import '../../../../core/services/device_power_helper.dart';
+import '../../../../core/utils/app_router.dart';
+import '../../../../src/injection_container.dart';
 import '../../../quran/quran.dart';
 
-class MainShellPage extends StatelessWidget {
+class MainShellPage extends StatefulWidget {
   const MainShellPage({
     super.key,
     required this.navigationShell,
@@ -18,17 +24,184 @@ class MainShellPage extends StatelessWidget {
 
   final StatefulNavigationShell navigationShell;
 
+  @override
+  State<MainShellPage> createState() => _MainShellPageState();
+}
+
+class _MainShellPageState extends State<MainShellPage> {
+  static bool _batteryDialogShownThisSession = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_checkBatteryOptimizationOnStartup());
+    });
+  }
+
+  Future<void> _checkBatteryOptimizationOnStartup() async {
+    if (_batteryDialogShownThisSession) return;
+    await Future<void>.delayed(const Duration(milliseconds: 900));
+    if (!mounted) return;
+
+    final notifStatus = await GetItManager.instance.alarmCubit.checkPermissions();
+    final readiness = await DevicePowerHelper.evaluateAdhanReadiness(
+      notificationsReady: notifStatus.allGranted,
+    );
+    if (!mounted || readiness.allCompleted || _batteryDialogShownThisSession) return;
+
+    _batteryDialogShownThisSession = true;
+    final primary = context.themeColors.primary;
+    final success = context.themeColors.success;
+    final warning = context.themeColors.warning;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          icon: Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.notifications_active_rounded, color: primary, size: 28),
+          ),
+          title: Column(
+            children: [
+              const Text(
+                'استكمال إعدادات الأذان',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                decoration: BoxDecoration(
+                  color: warning.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  'أنجزت ${readiness.completedCount.arabicNumber} من ${readiness.totalCount.arabicNumber}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: warning,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: readiness.completedCount / readiness.totalCount,
+                  minHeight: 6,
+                  backgroundColor: warning.withValues(alpha: 0.16),
+                  valueColor: AlwaysStoppedAnimation<Color>(warning),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _dialogStepRow(
+                done: readiness.notificationsReady,
+                label: 'الإشعارات والمنبهات الدقيقة',
+                doneColor: success,
+                pendingColor: warning,
+              ),
+              const SizedBox(height: 6),
+              _dialogStepRow(
+                done: readiness.batteryExempt,
+                label: 'إلغاء قيود البطارية',
+                doneColor: success,
+                pendingColor: warning,
+              ),
+              const SizedBox(height: 6),
+              _dialogStepRow(
+                done: readiness.autostartReady,
+                label: 'التشغيل التلقائي (شاومي)',
+                doneColor: success,
+                pendingColor: warning,
+              ),
+            ],
+          ),
+          actionsAlignment: MainAxisAlignment.center,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('لاحقاً'),
+            ),
+            ElevatedButton.icon(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                if (!readiness.batteryExempt) {
+                  await DevicePowerHelper.requestIgnoreBatteryOptimizations();
+                } else {
+                  await NavigatorHelper.pushNamed(AppRoutes.alarm);
+                }
+              },
+              icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
+              label: Text(!readiness.batteryExempt ? 'تفعيل البطارية' : 'استكمال الإذونات'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dialogStepRow({
+    required bool done,
+    required String label,
+    required Color doneColor,
+    required Color pendingColor,
+  }) {
+    return Row(
+      children: [
+        Icon(
+          done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+          size: 18,
+          color: done ? doneColor : pendingColor,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: done ? FontWeight.w500 : FontWeight.w700,
+            ),
+          ),
+        ),
+        Text(
+          done ? 'تم' : 'ناقص',
+          style: TextStyle(
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+            color: done ? doneColor : pendingColor,
+          ),
+        ),
+      ],
+    );
+  }
+
   void _onSelectTab(BuildContext context, int index) {
     HapticFeedback.selectionClick();
-    navigationShell.goBranch(
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == widget.navigationShell.currentIndex,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentIndex = navigationShell.currentIndex;
+    final currentIndex = widget.navigationShell.currentIndex;
     final isQuranTab = currentIndex == 0;
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
@@ -57,9 +230,9 @@ class MainShellPage extends StatelessWidget {
                 Positioned.fill(
                   child: Padding(
                     padding: EdgeInsets.only(
-                      bottom: isQuranTab ? 0 : (navBarHeight + bottomInset),
+                      bottom: isQuranTab ? 0 : (MainShellPage.navBarHeight + bottomInset),
                     ),
-                    child: navigationShell,
+                    child: widget.navigationShell,
                   ),
                 ),
                 Positioned(

@@ -1,3 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/adhan_madina,@raw/notification,@raw/hadith_alarm,@raw/subhan_allah,@raw/alhamdulillah,@raw/allah_akbar" />
+    tools:keep="@raw/adhan_madina,@raw/adhan_makkah,@raw/adhan_alafasy,@raw/adhan_abdulbasit,@raw/adhan_qatami,@raw/notification,@raw/hadith_alarm,@raw/subhan_allah,@raw/alhamdulillah,@raw/allah_akbar" />

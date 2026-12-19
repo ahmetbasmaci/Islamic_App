@@ -1,21 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:zad_almumin/core/utils/resources/app_sizes.dart';
-import 'package:zad_almumin/core/widget/space/space.dart';
-
 import '../../quran_questions.dart';
 
 class QuranQuestionsResultWidgets extends StatelessWidget {
   const QuranQuestionsResultWidgets({super.key});
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const QuranQuestionsQuestionCard(),
-        VerticalSpace(AppSizes.spaceBetweanParts),
-        const QuestionAnswerOptions(),
-        const Spacer(),
-        const QuestionsFooter(),
+        QuranQuestionsQuestionCard(),
+        SizedBox(height: 16),
+        Expanded(
+          child: SingleChildScrollView(
+            physics: BouncingScrollPhysics(),
+            child: QuestionAnswerOptions(),
+          ),
+        ),
+        SizedBox(height: 12),
+        QuestionsFooter(),
       ],
     );
   }

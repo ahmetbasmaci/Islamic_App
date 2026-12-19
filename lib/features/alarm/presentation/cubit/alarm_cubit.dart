@@ -54,6 +54,26 @@ class AlarmCubit extends Cubit<AlarmState> {
     await _notificationScheduler?.scheduleTestAdhanInSeconds(seconds);
   }
 
+  AdhanVoice get selectedAdhanVoice =>
+      _notificationScheduler?.getSelectedAdhanVoice() ?? AdhanVoice.makkah;
+
+  Future<void> selectAdhanVoice(
+    AdhanVoice voice, {
+    CurrentDayPrayDetailesModel? todayPrayers,
+  }) async {
+    await _notificationScheduler?.setSelectedAdhanVoice(voice);
+    if (todayPrayers != null) {
+      final prayPart = getAlarmPart(AlarmPart.pray);
+      final enabledMap = <AlarmType, bool>{
+        for (final model in prayPart.alarmModels) model.alarmType: model.isActive,
+      };
+      await _notificationScheduler?.scheduleDailyPrayerAlarms(
+        todayPrayers,
+        enabledMap: enabledMap,
+      );
+    }
+  }
+
   AlarmPartModel getAlarmPart(AlarmPart aLarmType) {
     final result = _getAlarmPartDataUseCase.call(
       GetAlarmDataPartParams(aLarmType: aLarmType),

@@ -8,8 +8,9 @@ class QuranQuestionOptionsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-          icon: AppIcons.optinosVertical,
+        return IconButton(
+          tooltip: 'إعدادات الاختبار',
+          icon: AppIcons.settings,
           onPressed: () => getBottomSheet(context),
         );
   }

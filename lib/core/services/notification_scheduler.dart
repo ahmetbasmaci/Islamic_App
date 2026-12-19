@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -7,8 +8,71 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../../features/alarm/data/models/alarm_model.dart';
 import '../../features/pray_times/data/models/current_day_pray_detailes_model.dart';
+import '../../src/injection_container.dart';
+import '../helpers/navigator_helper.dart';
 import '../helpers/printer_helper.dart';
+import '../utils/app_router.dart';
 import '../utils/enums/enums.dart';
+import '../utils/resources/app_storage_keys.dart';
+
+enum AdhanVoice {
+  madina(
+    storageKey: 'madina',
+    rawName: 'adhan_madina',
+    channelId: 'zad_almumin_adhan_v3_madina',
+    titleAr: 'أذان المدينة المنورة',
+    subtitleAr: 'المسجد النبوي الشريف',
+  ),
+  makkah(
+    storageKey: 'makkah',
+    rawName: 'adhan_makkah',
+    channelId: 'zad_almumin_adhan_v3_makkah',
+    titleAr: 'أذان مكة المكرمة',
+    subtitleAr: 'المسجد الحرام',
+  ),
+  alafasy(
+    storageKey: 'alafasy',
+    rawName: 'adhan_alafasy',
+    channelId: 'zad_almumin_adhan_v3_alafasy',
+    titleAr: 'الشيخ مشاري العفاسي',
+    subtitleAr: 'أذان عذب بصوت العفاسي',
+  ),
+  abdulbasit(
+    storageKey: 'abdulbasit',
+    rawName: 'adhan_abdulbasit',
+    channelId: 'zad_almumin_adhan_v3_abdulbasit',
+    titleAr: 'الشيخ عبد الباسط عبد الصمد',
+    subtitleAr: 'أذان خاشع بصوت عبد الباسط',
+  ),
+  qatami(
+    storageKey: 'qatami',
+    rawName: 'adhan_qatami',
+    channelId: 'zad_almumin_adhan_v3_qatami',
+    titleAr: 'الشيخ ناصر القطامي',
+    subtitleAr: 'أذان نديّ بصوت القطامي',
+  );
+
+  const AdhanVoice({
+    required this.storageKey,
+    required this.rawName,
+    required this.channelId,
+    required this.titleAr,
+    required this.subtitleAr,
+  });
+
+  final String storageKey;
+  final String rawName;
+  final String channelId;
+  final String titleAr;
+  final String subtitleAr;
+
+  static AdhanVoice fromStorageKey(String? key) {
+    return AdhanVoice.values.firstWhere(
+      (v) => v.storageKey == key,
+      orElse: () => AdhanVoice.makkah,
+    );
+  }
+}
 
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse response) {
@@ -41,19 +105,56 @@ abstract class INotificationScheduler {
   Future<void> cancelAlarm(AlarmType alarmType);
   Future<void> showTestAdhanNotification();
   Future<void> scheduleTestAdhanInSeconds(int seconds);
+  AdhanVoice getSelectedAdhanVoice();
+  Future<void> setSelectedAdhanVoice(AdhanVoice voice);
 }
 
 class LocalNotificationScheduler implements INotificationScheduler {
-  static const String _adhanChannelId = 'zad_almumin_adhan_v3';
-  static const String _adhanChannelName = 'تنبيهات الأذان';
-  static const String _adhanChannelDesc = 'إشعارات مواقيت الصلاة بصوت أذان المدينة المنورة';
+  static const String _adhanChannelDesc = 'إشعارات مواقيت الصلاة بصوت الأذان المختار';
   static const String _reminderChannelId = 'zad_almumin_reminders_v3';
   static const String _reminderChannelName = 'أذكار وتنبيهات زاد المؤمن';
   static const String _reminderChannelDesc = 'تنبيهات الأذكار والورد اليومي وسورة الكهف والصيام';
+  static const String _hadithChannelId = 'zad_almumin_hadith_v3';
+  static const String _hadithChannelName = 'أحاديث الرسول ﷺ';
+  static const String _hadithChannelDesc = 'إشعارات الأحاديث النبوية الشريفة بصوت التنبيه الخاص';
+  static const String _azkarChannelId = 'zad_almumin_azkar_v3';
+  static const String _azkarChannelName = 'أذكار متنوعة';
+  static const String _azkarChannelDesc = 'تنبيهات الأذكار المتنوعة والتسبيح';
   static const List<String> _legacyChannelIds = [
     'zad_almumin_adhan_channel',
     'zad_almumin_adhan_v2',
     'zad_almumin_reminders_v2',
+  ];
+
+  static const List<String> _authenticHadiths = [
+    'قال رسول الله ﷺ: «خَيرُكم مَن تعلَّمَ القرآنَ وعلَّمَه» — رواه البخاري.',
+    'قال رسول الله ﷺ: «كلمتانِ خفيفتانِ على اللسانِ، ثقيلتانِ في الميزانِ، حبيبتانِ إلى الرحمنِ: سبحانَ اللهِ وبحمدِه، سبحانَ اللهِ العظيمِ» — رواه البخاري.',
+    'قال رسول الله ﷺ: «إنَّما الأعمالُ بالنيَّاتِ، وإنَّما لكلِّ امرئٍ ما نوى» — متفق عليه.',
+    'قال رسول الله ﷺ: «لا يُؤمِنُ أحدُكم حتَّى يُحِبَّ لأخيه ما يُحِبُّ لنفسِه» — رواه البخاري.',
+    'قال رسول الله ﷺ: «مَن كان يُؤمِنُ باللهِ واليومِ الآخِرِ فليَقُلْ خَيرًا أو ليَصمُتْ» — رواه البخاري.',
+    'قال رسول الله ﷺ: «المُسلِمُ مَن سَلِمَ المُسلِمونَ مِن لِسانِه ويَدِه» — رواه البخاري.',
+    'قال رسول الله ﷺ: «اتَّقوا النارَ ولو بشِقِّ تمرةٍ، فمَن لم يجدْ فبكلمةٍ طيِّبةٍ» — رواه البخاري.',
+    'قال رسول الله ﷺ: «مَثَلُ الذي يذكُرُ ربَّه والذي لا يذكُرُ ربَّه، مَثَلُ الحَيِّ والمَيِّتِ» — رواه البخاري.',
+    'قال رسول الله ﷺ: «أحَبُّ الأعمالِ إلى اللهِ أدومُها وإنْ قَلَّ» — رواه البخاري.',
+    'قال رسول الله ﷺ: «مَن صلَّى البَردَينِ دخلَ الجنَّةَ» (الفجر والعصر) — رواه البخاري.',
+    'قال رسول الله ﷺ: «تَبَسُّمُكَ في وجْهِ أخيكَ لكَ صَدَقَةٌ» — رواه الترمذي وصححه الألباني.',
+    'قال رسول الله ﷺ: «مَن يَضمَنْ لي ما بينَ لَحيَيهِ وما بينَ رِجلَيهِ أضمَنْ له الجنَّةَ» — رواه البخاري.',
+  ];
+
+  static const List<String> _palestineDuas = [
+    'اللهم انصر إخواننا المستضعفين في فلسطين، واحفظهم بحفظك، وفرّج كربهم، وتقبّل شهداءهم.',
+    'اللهم كن لأهلنا في فلسطين عوناً ونصيراً، واشفِ جرحاهم، وآمن روعاتهم، وردّ إليهم أرضهم.',
+    'اللهم اربط على قلوب أهل فلسطين، وأنزل عليهم السكينة والثبات، وفرّج عنهم فرجاً عاجلاً غير آجل.',
+  ];
+
+  static const int _maxSlotsPerRepeatedAlarm = 6;
+  static const List<String> _rotatingAzkar = [
+    'سبحان الله وبحمده، سبحان الله العظيم.',
+    'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد، وهو على كل شيء قدير.',
+    'أستغفر الله العظيم الذي لا إله إلا هو الحي القيوم وأتوب إليه.',
+    'اللهم صلِّ وسلِّم على نبينا محمد وعلى آله وصحبه أجمعين.',
+    'لا حول ولا قوة إلا بالله العلي العظيم.',
+    'سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.',
   ];
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
@@ -86,7 +187,9 @@ class LocalNotificationScheduler implements INotificationScheduler {
         onDidReceiveNotificationResponse: (response) {
           if (response.actionId == 'stop_adhan' && response.id != null) {
             _plugin.cancel(response.id!);
+            return;
           }
+          _handleNotificationPayload(response.payload);
         },
         onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
       );
@@ -99,16 +202,40 @@ class LocalNotificationScheduler implements INotificationScheduler {
             await androidImpl?.deleteNotificationChannel(legacyId);
           } catch (_) {}
         }
+        for (final voice in AdhanVoice.values) {
+          await androidImpl?.createNotificationChannel(
+            AndroidNotificationChannel(
+              voice.channelId,
+              'الأذان • ${voice.titleAr}',
+              description: _adhanChannelDesc,
+              importance: Importance.max,
+              sound: RawResourceAndroidNotificationSound(voice.rawName),
+              playSound: true,
+              enableVibration: true,
+              audioAttributesUsage: AudioAttributesUsage.alarm,
+            ),
+          );
+        }
         await androidImpl?.createNotificationChannel(
           const AndroidNotificationChannel(
-            _adhanChannelId,
-            _adhanChannelName,
-            description: _adhanChannelDesc,
-            importance: Importance.max,
-            sound: RawResourceAndroidNotificationSound('adhan_madina'),
+            _hadithChannelId,
+            _hadithChannelName,
+            description: _hadithChannelDesc,
+            importance: Importance.high,
+            sound: RawResourceAndroidNotificationSound('hadith_alarm'),
             playSound: true,
             enableVibration: true,
-            audioAttributesUsage: AudioAttributesUsage.alarm,
+          ),
+        );
+        await androidImpl?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _azkarChannelId,
+            _azkarChannelName,
+            description: _azkarChannelDesc,
+            importance: Importance.high,
+            sound: RawResourceAndroidNotificationSound('subhan_allah'),
+            playSound: true,
+            enableVibration: true,
           ),
         );
         await androidImpl?.createNotificationChannel(
@@ -205,14 +332,39 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   @override
+  AdhanVoice getSelectedAdhanVoice() {
+    try {
+      final raw = GetItManager.instance.localStorage
+          .read<String>(AppStorageKeys.selectedAdhanVoice);
+      return AdhanVoice.fromStorageKey(raw);
+    } catch (_) {
+      return AdhanVoice.makkah;
+    }
+  }
+
+  @override
+  Future<void> setSelectedAdhanVoice(AdhanVoice voice) async {
+    try {
+      await GetItManager.instance.localStorage.write(
+        AppStorageKeys.selectedAdhanVoice,
+        voice.storageKey,
+      );
+    } catch (_) {}
+  }
+
+  @override
   Future<void> showTestAdhanNotification() async {
     await init();
     if (!_initialized) return;
+    final voice = getSelectedAdhanVoice();
     await _plugin.show(
       9999,
-      'زاد المؤمن • تجربة الأذان',
+      'تجربة الأذان • ${voice.titleAr}',
       'الإشعارات وصوت الأذان يعملان بنجاح على جهازك',
-      _adhanNotificationDetails(),
+      _adhanNotificationDetails(
+        body: 'الإشعارات وصوت الأذان يعملان بنجاح على جهازك',
+        voice: voice,
+      ),
     );
   }
 
@@ -220,14 +372,18 @@ class LocalNotificationScheduler implements INotificationScheduler {
   Future<void> scheduleTestAdhanInSeconds(int seconds) async {
     await init();
     if (!_initialized) return;
+    final voice = getSelectedAdhanVoice();
     final scheduleMode = await _preferredScheduleMode(forAdhan: true);
     final when = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
     await _plugin.zonedSchedule(
       9998,
-      'زاد المؤمن • اختبار الأذان المجدول',
+      'اختبار الأذان المجدول • ${voice.titleAr}',
       'نجحت جدولة الأذان في الخلفية بدقة على جهازك',
       when,
-      _adhanNotificationDetails(),
+      _adhanNotificationDetails(
+        body: 'نجحت جدولة الأذان في الخلفية بدقة على جهازك',
+        voice: voice,
+      ),
       androidScheduleMode: scheduleMode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
@@ -240,6 +396,9 @@ class LocalNotificationScheduler implements INotificationScheduler {
     if (!_initialized) return;
     try {
       await _plugin.cancel(_notificationId(alarmType));
+      for (int slot = 0; slot < _maxSlotsPerRepeatedAlarm; slot++) {
+        await _plugin.cancel(_repeatedSlotId(alarmType, slot));
+      }
     } catch (e) {
       PrinterHelper.printError('Cancel alarm failed: $e');
     }
@@ -252,7 +411,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
     final id = _notificationId(alarmModel.alarmType);
     if (!alarmModel.isActive) {
-      await _plugin.cancel(id);
+      await cancelAlarm(alarmModel.alarmType);
       return;
     }
 
@@ -285,14 +444,39 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final scheduleMode = await _preferredScheduleMode(forAdhan: true);
 
     final prayers = [
-      (AlarmType.fajrAdhan, 'حان الآن موعد أذان الفجر', dayModel.fajrTimeModel.time),
-      (AlarmType.duhrAdhan, 'حان الآن موعد أذان الظهر', dayModel.duhrTimeModel.time),
-      (AlarmType.asrAdhan, 'حان الآن موعد أذان العصر', dayModel.asrTimeModel.time),
-      (AlarmType.maghribAdhan, 'حان الآن موعد أذان المغرب', dayModel.maghripTimeModel.time),
-      (AlarmType.ishaAdhan, 'حان الآن موعد أذان العشاء', dayModel.ishaTimeModel.time),
+      (
+        AlarmType.fajrAdhan,
+        'أذان الفجر',
+        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة الفجر',
+        dayModel.fajrTimeModel.time,
+      ),
+      (
+        AlarmType.duhrAdhan,
+        'أذان الظهر',
+        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة الظهر',
+        dayModel.duhrTimeModel.time,
+      ),
+      (
+        AlarmType.asrAdhan,
+        'أذان العصر',
+        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة العصر',
+        dayModel.asrTimeModel.time,
+      ),
+      (
+        AlarmType.maghribAdhan,
+        'أذان المغرب',
+        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة المغرب',
+        dayModel.maghripTimeModel.time,
+      ),
+      (
+        AlarmType.ishaAdhan,
+        'أذان العشاء',
+        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة العشاء',
+        dayModel.ishaTimeModel.time,
+      ),
     ];
 
-    for (final (type, title, time) in prayers) {
+    for (final (type, title, body, time) in prayers) {
       final isEnabled = enabledMap?[type] ?? true;
       final id = _notificationId(type);
       if (!isEnabled) {
@@ -305,14 +489,15 @@ class LocalNotificationScheduler implements INotificationScheduler {
       try {
         await _plugin.zonedSchedule(
           id,
-          'زاد المؤمن',
           title,
+          body,
           scheduled,
-          _adhanNotificationDetails(),
+          _adhanNotificationDetails(body: body),
           androidScheduleMode: scheduleMode,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: DateTimeComponents.time,
+          payload: 'open_pray_times',
         );
       } catch (e) {
         PrinterHelper.printError('Prayer alarm schedule error ($type): $e');
@@ -337,7 +522,11 @@ class LocalNotificationScheduler implements INotificationScheduler {
     AndroidScheduleMode scheduleMode,
   ) async {
     final isAdhan = _isAdhanType(model.alarmType);
-    final details = isAdhan ? _adhanNotificationDetails() : _reminderNotificationDetails();
+    final title = _defaultTitleFor(model.alarmType, fallback: model.title);
+    final body = _defaultBodyFor(model.alarmType);
+    final details = isAdhan
+        ? _adhanNotificationDetails(body: body)
+        : _reminderNotificationDetails(body: body);
 
     final weekday = _weekdayForAlarm(model.alarmType);
     final scheduled = weekday != null
@@ -346,8 +535,8 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
     await _plugin.zonedSchedule(
       id,
-      'زاد المؤمن',
-      model.title.isNotEmpty ? model.title : _defaultBodyFor(model.alarmType),
+      title,
+      body,
       scheduled,
       details,
       androidScheduleMode: scheduleMode,
@@ -356,6 +545,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
       matchDateTimeComponents: weekday != null
           ? DateTimeComponents.dayOfWeekAndTime
           : DateTimeComponents.time,
+      payload: _payloadFor(model.alarmType),
     );
   }
 
@@ -364,64 +554,220 @@ class LocalNotificationScheduler implements INotificationScheduler {
     RepeatedAlarmModel model,
     AndroidScheduleMode scheduleMode,
   ) async {
-    if (model.repeatAlarmType == RepeatAlarmType.none) {
-      await _plugin.cancel(id);
-      return;
+    // Clear legacy single periodic notification + previous slots first
+    await _plugin.cancel(id);
+    for (int slot = 0; slot < _maxSlotsPerRepeatedAlarm; slot++) {
+      await _plugin.cancel(_repeatedSlotId(model.alarmType, slot));
     }
 
-    final interval = model.repeatAlarmType == RepeatAlarmType.rare
-        ? RepeatInterval.daily
-        : RepeatInterval.hourly;
+    if (model.repeatAlarmType == RepeatAlarmType.none) return;
 
-    await _plugin.periodicallyShow(
-      id,
-      'زاد المؤمن',
-      model.title.isNotEmpty ? model.title : 'ألا بذكر الله تطمئن القلوب',
-      interval,
-      _reminderNotificationDetails(),
-      androidScheduleMode: scheduleMode,
-    );
+    final slots = _harmoniousDaytimeSlots(model.alarmType, model.repeatAlarmType);
+    final rng = Random();
+
+    for (int i = 0; i < slots.length; i++) {
+      final (hour, minute) = slots[i];
+      final slotId = _repeatedSlotId(model.alarmType, i);
+      final scheduled = _nextInstanceOfTime(hour, minute);
+
+      final String title;
+      final String body;
+      final NotificationDetails details;
+      final String payload;
+
+      switch (model.alarmType) {
+        case AlarmType.hadith:
+          title = 'حديث الرسول ﷺ';
+          body = _authenticHadiths[(rng.nextInt(_authenticHadiths.length) + i) % _authenticHadiths.length];
+          details = _hadithNotificationDetails(body);
+          payload = 'open_hadith';
+          break;
+        case AlarmType.diferentAzkar:
+          title = 'أذكار متنوعة';
+          body = _rotatingAzkar[(rng.nextInt(_rotatingAzkar.length) + i) % _rotatingAzkar.length];
+          details = _azkarNotificationDetails(body);
+          payload = 'open_azkar';
+          break;
+        case AlarmType.duaPhalastine:
+          title = 'الدعاء لأهل فلسطين';
+          body = _palestineDuas[i % _palestineDuas.length];
+          details = _reminderNotificationDetails(body: body);
+          payload = 'open_home';
+          break;
+        default:
+          title = _defaultTitleFor(model.alarmType, fallback: model.title);
+          body = _defaultBodyFor(model.alarmType);
+          details = _reminderNotificationDetails(body: body);
+          payload = 'open_home';
+          break;
+      }
+
+      await _plugin.zonedSchedule(
+        slotId,
+        title,
+        body,
+        scheduled,
+        details,
+        androidScheduleMode: scheduleMode,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: DateTimeComponents.time,
+        payload: payload,
+      );
+    }
   }
 
-  NotificationDetails _adhanNotificationDetails() {
-    return const NotificationDetails(
+  /// Harmonious staggered daytime times (never firing overnight and never
+  /// colliding between Hadith, Azkar, and Dua).
+  List<(int, int)> _harmoniousDaytimeSlots(
+    AlarmType type,
+    RepeatAlarmType frequency,
+  ) {
+    switch (type) {
+      case AlarmType.hadith:
+        switch (frequency) {
+          case RepeatAlarmType.high:
+            return const [(9, 30), (13, 30), (17, 15), (21, 0)];
+          case RepeatAlarmType.medium:
+            return const [(10, 0), (16, 30), (21, 0)];
+          case RepeatAlarmType.low:
+            return const [(10, 0), (20, 30)];
+          case RepeatAlarmType.rare:
+            return const [(11, 0)];
+          case RepeatAlarmType.none:
+            return const [];
+        }
+      case AlarmType.diferentAzkar:
+        switch (frequency) {
+          case RepeatAlarmType.high:
+            return const [(8, 15), (11, 30), (14, 45), (18, 30), (21, 45)];
+          case RepeatAlarmType.medium:
+            return const [(8, 30), (14, 30), (21, 15)];
+          case RepeatAlarmType.low:
+            return const [(9, 0), (20, 0)];
+          case RepeatAlarmType.rare:
+            return const [(14, 30)];
+          case RepeatAlarmType.none:
+            return const [];
+        }
+      case AlarmType.duaPhalastine:
+        switch (frequency) {
+          case RepeatAlarmType.high:
+            return const [(10, 30), (16, 0), (22, 0)];
+          case RepeatAlarmType.medium:
+            return const [(16, 0), (22, 0)];
+          case RepeatAlarmType.low:
+            return const [(16, 0)];
+          case RepeatAlarmType.rare:
+            return const [(21, 30)];
+          case RepeatAlarmType.none:
+            return const [];
+        }
+      default:
+        return const [(12, 0)];
+    }
+  }
+
+  int _repeatedSlotId(AlarmType type, int slot) => 2000 + (type.index * 20) + slot;
+
+  void _handleNotificationPayload(String? payload) {
+    switch (payload) {
+      case 'open_hadith':
+      case 'open_home':
+        NavigatorHelper.pushReplacementNamed(AppRoutes.home);
+        break;
+      case 'open_azkar':
+        NavigatorHelper.pushReplacementNamed(AppRoutes.allAzkars);
+        break;
+      case 'open_quran':
+        NavigatorHelper.pushReplacementNamed(AppRoutes.quran);
+        break;
+      case 'open_pray_times':
+        NavigatorHelper.pushReplacementNamed(AppRoutes.prayTimes);
+        break;
+      default:
+        break;
+    }
+  }
+
+  NotificationDetails _adhanNotificationDetails({String? body, AdhanVoice? voice}) {
+    final activeVoice = voice ?? getSelectedAdhanVoice();
+    return NotificationDetails(
       android: AndroidNotificationDetails(
-        _adhanChannelId,
-        _adhanChannelName,
+        activeVoice.channelId,
+        'الأذان • ${activeVoice.titleAr}',
         channelDescription: _adhanChannelDesc,
         importance: Importance.max,
         priority: Priority.max,
-        sound: RawResourceAndroidNotificationSound('adhan_madina'),
+        sound: RawResourceAndroidNotificationSound(activeVoice.rawName),
         playSound: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
         fullScreenIntent: true,
-        actions: <AndroidNotificationAction>[
+        autoCancel: true,
+        styleInformation: body != null ? BigTextStyleInformation(body) : null,
+        actions: const <AndroidNotificationAction>[
           AndroidNotificationAction(
             'stop_adhan',
             'إيقاف الأذان',
             cancelNotification: true,
+            showsUserInterface: false,
           ),
         ],
       ),
-      iOS: DarwinNotificationDetails(presentSound: true),
+      iOS: const DarwinNotificationDetails(presentSound: true),
     );
   }
 
-  NotificationDetails _reminderNotificationDetails() {
-    return const NotificationDetails(
+  NotificationDetails _hadithNotificationDetails(String body) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _hadithChannelId,
+        _hadithChannelName,
+        channelDescription: _hadithChannelDesc,
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: const RawResourceAndroidNotificationSound('hadith_alarm'),
+        playSound: true,
+        visibility: NotificationVisibility.public,
+        styleInformation: BigTextStyleInformation(body),
+      ),
+      iOS: const DarwinNotificationDetails(presentSound: true),
+    );
+  }
+
+  NotificationDetails _azkarNotificationDetails(String body) {
+    return NotificationDetails(
+      android: AndroidNotificationDetails(
+        _azkarChannelId,
+        _azkarChannelName,
+        channelDescription: _azkarChannelDesc,
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: const RawResourceAndroidNotificationSound('subhan_allah'),
+        playSound: true,
+        visibility: NotificationVisibility.public,
+        styleInformation: BigTextStyleInformation(body),
+      ),
+      iOS: const DarwinNotificationDetails(presentSound: true),
+    );
+  }
+
+  NotificationDetails _reminderNotificationDetails({String? body}) {
+    return NotificationDetails(
       android: AndroidNotificationDetails(
         _reminderChannelId,
         _reminderChannelName,
         channelDescription: _reminderChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
-        sound: RawResourceAndroidNotificationSound('notification'),
+        sound: const RawResourceAndroidNotificationSound('notification'),
         playSound: true,
         visibility: NotificationVisibility.public,
+        styleInformation: body != null ? BigTextStyleInformation(body) : null,
       ),
-      iOS: DarwinNotificationDetails(presentSound: true),
+      iOS: const DarwinNotificationDetails(presentSound: true),
     );
   }
 
@@ -447,26 +793,91 @@ class LocalNotificationScheduler implements INotificationScheduler {
     }
   }
 
+  String _defaultTitleFor(AlarmType type, {String fallback = ''}) {
+    switch (type) {
+      case AlarmType.fajrAdhan:
+        return 'أذان الفجر';
+      case AlarmType.duhrAdhan:
+        return 'أذان الظهر';
+      case AlarmType.asrAdhan:
+        return 'أذان العصر';
+      case AlarmType.maghribAdhan:
+        return 'أذان المغرب';
+      case AlarmType.ishaAdhan:
+        return 'أذان العشاء';
+      case AlarmType.morningAzkar:
+        return 'أذكار الصباح';
+      case AlarmType.eveningAzkar:
+        return 'أذكار المساء';
+      case AlarmType.diferentAzkar:
+        return 'أذكار متنوعة';
+      case AlarmType.quranPageEveryDay:
+        return 'الورد القرآني اليومي';
+      case AlarmType.quranKahfSure:
+        return 'سورة الكهف • يوم الجمعة';
+      case AlarmType.mondayFasting:
+        return 'تذكير صيام يوم الإثنين';
+      case AlarmType.thursdayFasting:
+        return 'تذكير صيام يوم الخميس';
+      case AlarmType.hadith:
+        return 'حديث الرسول ﷺ';
+      case AlarmType.duaPhalastine:
+        return 'الدعاء لأهل فلسطين';
+    }
+  }
+
   String _defaultBodyFor(AlarmType type) {
     switch (type) {
+      case AlarmType.fajrAdhan:
+        return 'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة الفجر';
+      case AlarmType.duhrAdhan:
+        return 'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة الظهر';
+      case AlarmType.asrAdhan:
+        return 'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة العصر';
+      case AlarmType.maghribAdhan:
+        return 'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة المغرب';
+      case AlarmType.ishaAdhan:
+        return 'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة العشاء';
       case AlarmType.morningAzkar:
-        return 'حان وقت أذكار الصباح';
+        return 'أصبحنا وأصبح الملك لله • حان وقت قراءة أذكار الصباح لتحصين يومك.';
       case AlarmType.eveningAzkar:
-        return 'حان وقت أذكار المساء';
+        return 'أمسينا وأمسى الملك لله • حان وقت قراءة أذكار المساء.';
+      case AlarmType.diferentAzkar:
+        return 'سبحان الله وبحمده، سبحان الله العظيم.';
       case AlarmType.quranPageEveryDay:
-        return 'وِردك اليومي من القرآن الكريم';
+        return 'لا تهجر القرآن اليوم • افتح المصحف واقرأ وردك اليومي الآن.';
       case AlarmType.quranKahfSure:
-        return 'لا تنسَ قراءة سورة الكهف يوم الجمعة';
+        return 'نور ما بين الجمعتين • لا تنسَ قراءة سورة الكهف يوم الجمعة.';
       case AlarmType.mondayFasting:
-        return 'تذكير بصيام يوم الإثنين';
+        return 'تُعرض الأعمال يوم الإثنين والخميس؛ اغتنم أجر صيام الإثنين.';
       case AlarmType.thursdayFasting:
-        return 'تذكير بصيام يوم الخميس';
+        return 'تُعرض الأعمال يوم الإثنين والخميس؛ اغتنم أجر صيام الخميس.';
       case AlarmType.hadith:
-        return 'حديث شريف اليوم في زاد المؤمن';
+        return _authenticHadiths.first;
       case AlarmType.duaPhalastine:
-        return 'اللهم انصر إخواننا وفرّج كربهم';
+        return 'اللهم انصر إخواننا المستضعفين في فلسطين، واحفظهم بحفظك، وفرّج كربهم.';
+    }
+  }
+
+  String _payloadFor(AlarmType type) {
+    switch (type) {
+      case AlarmType.fajrAdhan:
+      case AlarmType.duhrAdhan:
+      case AlarmType.asrAdhan:
+      case AlarmType.maghribAdhan:
+      case AlarmType.ishaAdhan:
+        return 'open_pray_times';
+      case AlarmType.morningAzkar:
+      case AlarmType.eveningAzkar:
+      case AlarmType.diferentAzkar:
+        return 'open_azkar';
+      case AlarmType.quranPageEveryDay:
+      case AlarmType.quranKahfSure:
+        return 'open_quran';
+      case AlarmType.hadith:
+        return 'open_hadith';
       default:
-        return 'تنبيه من تطبيق زاد المؤمن';
+        return 'open_home';
     }
   }
 
