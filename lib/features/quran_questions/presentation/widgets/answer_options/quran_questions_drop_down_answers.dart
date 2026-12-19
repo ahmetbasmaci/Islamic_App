@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/core/extentions/dart_extention.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
-import 'package:zad_almumin/core/utils/resources/app_sizes.dart';
-import 'package:zad_almumin/core/utils/resources/app_styles.dart';
 
 import '../../../../../core/utils/enums/enums.dart';
 import '../../../quran_questions.dart';
@@ -13,113 +13,171 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final success = context.themeColors.success;
+    final error = context.themeColors.error;
+
     return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
       builder: (context, state) {
-        Offset distance = context.read<QuranQuestionsCubit>().state.isPressed ? const Offset(1, 1) : const Offset(2, 2);
-        double blure = context.read<QuranQuestionsCubit>().state.isPressed ? 5 : 10;
-        return Column(
-          children: <Widget>[
-            SizedBox(height: AppSizes.spaceBetweanWidgets),
-            _selectOption(
-              context: context,
-              title: "اختر الجزء:",
-              currectValue: context.read<QuranQuestionsCubit>().state.successQuestionAyah.juz,
-              valueSelected: context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerJuz,
-              onChanged: (val) => context.read<QuranQuestionsCubit>().updateSelectedDropDownAnswerJuz(val!),
-              items: _getSelectJuzOptions(context),
-            ),
-            SizedBox(height: AppSizes.spaceBetweanWidgets),
-            _selectOption(
-              context: context,
-              title: "اختر الصفحة:",
-              currectValue: context.read<QuranQuestionsCubit>().state.successQuestionAyah.page,
-              valueSelected: context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerPage,
-              onChanged: (val) => context.read<QuranQuestionsCubit>().updateSelectedDropDownAnswerPage(val!),
-              items: _getSelectPageOptions(context),
-            ),
-            SizedBox(height: AppSizes.spaceBetweanWidgets * 2),
-            _confirmButton(context, distance, blure),
-          ],
+        final cubit = context.read<QuranQuestionsCubit>();
+        final showPagePicker = state.questionType == QuestionType.ayahInJuzAndPage;
+        final juzOptions = _buildRange(state.juzFrom, state.juzTo);
+        final pageOptions = _buildRange(state.pageFrom, state.pageTo);
+
+        final selectedJuz = juzOptions.contains(state.selectedDropDownAnswerJuz)
+            ? state.selectedDropDownAnswerJuz
+            : juzOptions.first;
+        final selectedPage = pageOptions.contains(state.selectedDropDownAnswerPage)
+            ? state.selectedDropDownAnswerPage
+            : pageOptions.first;
+
+        final Color confirmBg;
+        if (state.ayahsAnswerStates == AyahsAnswerStates.currect) {
+          confirmBg = success;
+        } else if (state.ayahsAnswerStates == AyahsAnswerStates.wrong) {
+          confirmBg = error;
+        } else {
+          confirmBg = primary;
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _selectOptionRow(
+                context: context,
+                title: 'اختر الجزء',
+                correctValue: state.successQuestionAyah.juz,
+                selectedValue: selectedJuz,
+                showCorrectHint: state.ayahsAnswerStates == AyahsAnswerStates.wrong,
+                disabled: state.isPressed,
+                options: juzOptions,
+                itemLabelBuilder: (v) => 'الجزء ${v.arabicNumber}',
+                onChanged: cubit.updateSelectedDropDownAnswerJuz,
+              ),
+              if (showPagePicker) ...[
+                const SizedBox(height: 12),
+                _selectOptionRow(
+                  context: context,
+                  title: 'اختر الصفحة في الجزء',
+                  correctValue: state.successQuestionAyah.page,
+                  selectedValue: selectedPage,
+                  showCorrectHint: state.ayahsAnswerStates == AyahsAnswerStates.wrong,
+                  disabled: state.isPressed,
+                  options: pageOptions,
+                  itemLabelBuilder: (v) => 'صفحة ${v.arabicNumber}',
+                  onChanged: cubit.updateSelectedDropDownAnswerPage,
+                ),
+              ],
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: state.isPressed
+                      ? null
+                      : () {
+                          HapticFeedback.lightImpact();
+                          cubit.dropDownAnswerPressed();
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: confirmBg,
+                    disabledBackgroundColor: confirmBg.withValues(alpha: 0.72),
+                    foregroundColor: Colors.white,
+                    disabledForegroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: Icon(
+                    state.ayahsAnswerStates == AyahsAnswerStates.currect
+                        ? Icons.check_circle_rounded
+                        : (state.ayahsAnswerStates == AyahsAnswerStates.wrong
+                            ? Icons.cancel_rounded
+                            : Icons.check_rounded),
+                    size: 20,
+                  ),
+                  label: Text(
+                    state.ayahsAnswerStates == AyahsAnswerStates.currect
+                        ? 'إجابة صحيحة'
+                        : (state.ayahsAnswerStates == AyahsAnswerStates.wrong
+                            ? 'إجابة غير صحيحة'
+                            : 'تأكيد الإجابة'),
+                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
   }
 
-  Widget _confirmButton(BuildContext context, Offset distance, double blure) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-      onTap: () => context.read<QuranQuestionsCubit>().dropDownAnswerPressed(),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: context.width * .4,
-        decoration: BoxDecoration(
-          color: context.read<QuranQuestionsCubit>().state.ayahsAnswerStates == AyahsAnswerStates.none
-              ? context.themeColors.background
-              : context.read<QuranQuestionsCubit>().state.ayahsAnswerStates == AyahsAnswerStates.currect
-                  ? context.themeColors.success
-                  : context.themeColors.error,
-          // borderRadius: BorderRadius.circular(AppSizes.cardRadius),
-          boxShadow: [
-            BoxShadow(
-              offset: -distance,
-              color: context.themeColors.background,
-              blurRadius: blure,
-              // inset: context.read<QuranQuestionsCubit>().state.isPressed,
-            ),
-            BoxShadow(
-              offset: distance,
-              color: context.isDark ? const Color(0xff23262a) : const Color(0xffa7a9af),
-              blurRadius: blure,
-              spreadRadius: 1,
-              // inset: context.read<QuranQuestionsCubit>().state.isPressed,
-            ),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: const Text("تأكيد"),
-      ),
-    );
-  }
-
-  Widget _selectOption({
+  Widget _selectOptionRow({
     required BuildContext context,
     required String title,
-    required int currectValue,
-    required int valueSelected,
-    required Function(int?) onChanged,
-    required List<DropdownMenuItem<int>> items,
+    required int correctValue,
+    required int selectedValue,
+    required bool showCorrectHint,
+    required bool disabled,
+    required List<int> options,
+    required String Function(int) itemLabelBuilder,
+    required ValueChanged<int> onChanged,
   }) {
-    if (!items.any((element) => element.value == valueSelected)) {
-      valueSelected = items.first.value ?? 0;
-    }
+    final success = context.themeColors.success;
+    final onBg = context.themeColors.onBackground;
+
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: <Widget>[
-        Text(title),
-        AnimatedOpacity(
-          opacity: context.read<QuranQuestionsCubit>().state.ayahsAnswerStates == AyahsAnswerStates.wrong ? 1 : 0,
-          duration: Duration(milliseconds: context.read<QuranQuestionsCubit>().state.isPressed ? 200 : 0),
-          child: Text(
-            currectValue.toString(),
-            style: AppStyles.bodyMediumBold(context).copyWith(color: context.themeColors.success),
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: onBg,
+                ),
+              ),
+              if (showCorrectHint)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(
+                    'الصحيح: ${itemLabelBuilder(correctValue)}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: success,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
+        const SizedBox(width: 10),
         SizedBox(
-          width: 96,
+          width: 132,
           child: AppModernDropdown<int>(
-            value: valueSelected,
+            value: selectedValue,
             compact: true,
-            minMenuWidth: 130,
+            minMenuWidth: 150,
             menuTitle: title,
-            onChanged: context.read<QuranQuestionsCubit>().state.isPressed
-                ? null
-                : (val) => onChanged(val),
-            items: items
-                .where((item) => item.value != null)
+            onChanged: disabled ? null : onChanged,
+            items: options
                 .map(
-                  (item) => AppModernDropdownItem<int>(
-                    value: item.value!,
-                    label: '${item.value}',
+                  (v) => AppModernDropdownItem<int>(
+                    value: v,
+                    label: itemLabelBuilder(v),
                   ),
                 )
                 .toList(),
@@ -129,40 +187,9 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
     );
   }
 
-  List<DropdownMenuItem<int>> _getSelectPageOptions(BuildContext context) {
-    List<DropdownMenuItem<int>> result = [];
-    for (var index = 0;
-        index <
-            (context.read<QuranQuestionsCubit>().state.pageTo - context.read<QuranQuestionsCubit>().state.pageFrom) + 1;
-        index++) {
-      result.add(DropdownMenuItem(
-        value: index + context.read<QuranQuestionsCubit>().state.pageFrom,
-        child: Text('${index + context.read<QuranQuestionsCubit>().state.pageFrom}'),
-      ));
-    }
-    // bool inRange = false;
-    // for (var element in result) {
-    //   if (element.value == context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerPage) {
-    //     inRange = true;
-    //     break;
-    //   }
-    // }
-    // if (!inRange)
-    //   context.read<QuranQuestionsCubit>().state.answerPageDropDown = context.read<QuranQuestionsCubit>().state.pageFrom;
-    return result;
-  }
-
-  List<DropdownMenuItem<int>> _getSelectJuzOptions(BuildContext context) {
-    List<DropdownMenuItem<int>> result = [];
-    for (var index = 0;
-        index <
-            (context.read<QuranQuestionsCubit>().state.juzTo - context.read<QuranQuestionsCubit>().state.juzFrom) + 1;
-        index++) {
-      result.add(DropdownMenuItem(
-        value: index + context.read<QuranQuestionsCubit>().state.juzFrom,
-        child: Text('${index + context.read<QuranQuestionsCubit>().state.juzFrom}'),
-      ));
-    }
-    return result;
+  List<int> _buildRange(int start, int end) {
+    final s = start <= end ? start : end;
+    final e = end >= start ? end : start;
+    return List<int>.generate((e - s) + 1, (i) => s + i);
   }
 }

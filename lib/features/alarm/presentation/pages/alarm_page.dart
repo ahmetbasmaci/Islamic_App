@@ -438,7 +438,7 @@ class _PersistentPrayerBarToggleCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'شريط المواقيت الدائم (البرداية)',
+                  'شريط المواقيت الدائم في الإشعارات',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

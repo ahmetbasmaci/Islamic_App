@@ -25,7 +25,9 @@ class FavoriteButton extends StatelessWidget {
             onPressed: () async {
               await context.read<FavoriteButtonCubit>().changeFavoriteStatus(item);
               if (state is FavoriteButtonInitialState) {
-                ToatsHelper.showSuccess(state.isFavorite ? 'Removed from favorite' : 'Added to favorite');
+                ToatsHelper.showSuccess(
+          state.isFavorite ? 'تمت الإزالة من المفضلة' : 'تمت الإضافة إلى المفضلة',
+        );
               }
             },
             icon: AnimatedSwitcher(

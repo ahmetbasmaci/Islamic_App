@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/extentions/enum_extentions.dart';
 import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
+import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -344,6 +345,21 @@ void main() {
         revealedMemorizationKeys: {hideAyahs.memorizationKeyForWord(w2)},
       );
       expect(revealed.isWordMasked(w2), isFalse);
+    });
+
+    test('LocalNotificationScheduler exposes rich unique rotating pools for Quran, Fasting & Palestine Duas', () {
+      expect(LocalNotificationScheduler.dailyQuranVirtueHadiths.length, greaterThanOrEqualTo(15));
+      expect(
+        LocalNotificationScheduler.dailyQuranVirtueHadiths.toSet().length,
+        LocalNotificationScheduler.dailyQuranVirtueHadiths.length,
+      );
+      expect(LocalNotificationScheduler.palestineDuas.length, greaterThanOrEqualTo(15));
+      expect(
+        LocalNotificationScheduler.palestineDuas.toSet().length,
+        LocalNotificationScheduler.palestineDuas.length,
+      );
+      expect(LocalNotificationScheduler.mondayThursdayFastingHadiths.length, greaterThanOrEqualTo(10));
+      expect(LocalNotificationScheduler.whiteDaysFastingHadiths.length, greaterThanOrEqualTo(8));
     });
   });
 }

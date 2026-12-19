@@ -9,7 +9,13 @@ class QuranQuestionsButtonAnswers extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
       builder: (context, state) {
-        final models = context.read<QuranQuestionsCubit>().quranQuestionButtonModels;
+        final models = state.buttonModels;
+        if (models.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+          );
+        }
         return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
