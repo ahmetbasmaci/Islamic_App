@@ -32,6 +32,7 @@ class AppStorageKeys {
   static const String prayerMinuteOffsets = 'prayerMinuteOffsets';
   static const String xiaomiAutostartConfirmed = 'xiaomiAutostartConfirmed';
   static const String selectedAdhanVoice = 'selectedAdhanVoice';
+  static const String tasbihState = 'tasbihState';
   static String downloadedReaderSurah(int surahNumber, QuranReader reader) =>
       '${reader.translatedName}-${surahNumber.formated3}';
 }

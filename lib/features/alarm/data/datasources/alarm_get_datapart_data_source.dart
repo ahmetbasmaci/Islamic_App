@@ -135,6 +135,14 @@ class AlarmGetDatapartDataSource implements IAlarmGetDatapartDataSource {
             time: alarmActiveMap[AlarmType.thursdayFasting.name]?['time']?.toString().apiTimeStringToTimeModel ??
                 Time(hour: 20, minute: 0),
           ),
+          PeriodicAlarmModel(
+            title: 'صيام الأيام البيض (١٣-١٤-١٥ هجري)',
+            alarmPeriod: AlarmPeriod.monthly,
+            isActive: alarmActiveMap[AlarmType.whiteDaysFasting.name]?['isActive'] ?? true,
+            alarmType: AlarmType.whiteDaysFasting,
+            time: alarmActiveMap[AlarmType.whiteDaysFasting.name]?['time']?.toString().apiTimeStringToTimeModel ??
+                Time(hour: 20, minute: 0),
+          ),
         ],
       ),
       AlarmPartModel(

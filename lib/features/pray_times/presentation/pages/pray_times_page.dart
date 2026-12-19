@@ -312,6 +312,11 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
           onPressed: () => NavigatorHelper.pushNamed(AppRoutes.qibla),
         ),
         IconButton(
+          tooltip: 'التقويم الهجري والأيام البيض',
+          icon: const Icon(Icons.calendar_month_rounded),
+          onPressed: () => NavigatorHelper.pushNamed(AppRoutes.hijriCalendar),
+        ),
+        IconButton(
           tooltip: 'طريقة الحساب والمذهب',
           icon: const Icon(Icons.tune_rounded),
           onPressed: () => _showCalculationSettingsSheet(context),

@@ -27,6 +27,13 @@ class _AllAzkarsPageState extends State<AllAzkarsPage> {
       title: AppStrings.of(context).muslimZikrs,
       usePadding: false,
       isRootTab: true,
+      actions: [
+        IconButton(
+          tooltip: isAr ? 'المسبحة الذكية' : 'Smart Tasbih',
+          icon: const Icon(Icons.touch_app_rounded),
+          onPressed: () => NavigatorHelper.pushNamed(AppRoutes.tasbih),
+        ),
+      ],
       body: BlocBuilder<AzkarCubit, AzkarState>(
         builder: (context, state) {
           final cubit = context.read<AzkarCubit>();

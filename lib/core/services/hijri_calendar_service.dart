@@ -1,0 +1,234 @@
+/// Pure-Dart offline Hijri calendar engine (Kuwaiti tabular algorithm) with
+/// bidirectional Gregorian conversion, Islamic occasions, and White Days
+/// (الأيام البيض: 13, 14, 15 Hijri) fasting reminder schedule calculation.
+class HijriDate {
+  final int year;
+  final int month;
+  final int day;
+
+  const HijriDate({
+    required this.year,
+    required this.month,
+    required this.day,
+  });
+
+  bool get isWhiteDay => day == 13 || day == 14 || day == 15;
+
+  String get monthNameAr => HijriCalendarService.monthNamesAr[(month - 1).clamp(0, 11)];
+
+  @override
+  bool operator ==(Object other) =>
+      other is HijriDate && year == other.year && month == other.month && day == other.day;
+
+  @override
+  int get hashCode => Object.hash(year, month, day);
+
+  @override
+  String toString() => '$day $monthNameAr $year هـ';
+}
+
+class IslamicOccasion {
+  final int hijriMonth;
+  final int hijriDay;
+  final String titleAr;
+  final String subtitleAr;
+
+  const IslamicOccasion({
+    required this.hijriMonth,
+    required this.hijriDay,
+    required this.titleAr,
+    required this.subtitleAr,
+  });
+}
+
+class HijriCalendarService {
+  HijriCalendarService._();
+
+  static const List<String> monthNamesAr = [
+    'محرّم',
+    'صفر',
+    'ربيع الأول',
+    'ربيع الآخر',
+    'جمادى الأولى',
+    'جمادى الآخرة',
+    'رجب',
+    'شعبان',
+    'رمضان',
+    'شوّال',
+    'ذو القعدة',
+    'ذو الحجة',
+  ];
+
+  static const List<String> weekdayShortAr = [
+    'أحد',
+    'إثنين',
+    'ثلاثاء',
+    'أربعاء',
+    'خميس',
+    'جمعة',
+    'سبت',
+  ];
+
+  static const List<IslamicOccasion> occasions = [
+    IslamicOccasion(
+      hijriMonth: 1,
+      hijriDay: 1,
+      titleAr: 'رأس السنة الهجرية',
+      subtitleAr: 'بداية العام الهجري الجديد',
+    ),
+    IslamicOccasion(
+      hijriMonth: 1,
+      hijriDay: 9,
+      titleAr: 'يوم تاسوعاء',
+      subtitleAr: 'يُستحب صيامه مع عاشوراء',
+    ),
+    IslamicOccasion(
+      hijriMonth: 1,
+      hijriDay: 10,
+      titleAr: 'يوم عاشوراء',
+      subtitleAr: 'صيامه يكفّر السنة الماضية',
+    ),
+    IslamicOccasion(
+      hijriMonth: 8,
+      hijriDay: 15,
+      titleAr: 'ليلة النصف من شعبان',
+      subtitleAr: 'ثالث الأيام البيض في شعبان',
+    ),
+    IslamicOccasion(
+      hijriMonth: 9,
+      hijriDay: 1,
+      titleAr: 'بداية شهر رمضان المبارك',
+      subtitleAr: 'شهر الصيام والقرآن',
+    ),
+    IslamicOccasion(
+      hijriMonth: 9,
+      hijriDay: 27,
+      titleAr: 'ليلة ٢٧ رمضان (أرجى ليالي القدر)',
+      subtitleAr: 'خير من ألف شهر',
+    ),
+    IslamicOccasion(
+      hijriMonth: 10,
+      hijriDay: 1,
+      titleAr: 'عيد الفطر المبارك',
+      subtitleAr: 'تقبّل الله طاعاتكم',
+    ),
+    IslamicOccasion(
+      hijriMonth: 12,
+      hijriDay: 9,
+      titleAr: 'يوم عرفة',
+      subtitleAr: 'صيامه يكفّر سنتين لغير الحاج',
+    ),
+    IslamicOccasion(
+      hijriMonth: 12,
+      hijriDay: 10,
+      titleAr: 'عيد الأضحى المبارك',
+      subtitleAr: 'أيام التشريق والتكبير',
+    ),
+  ];
+
+  /// Converts a Gregorian [DateTime] into a [HijriDate] using the standard
+  /// Kuwaiti tabular Julian Day algorithm (consistent with native Android PrayerBarService).
+  static HijriDate gregorianToHijri(DateTime date) {
+    final gYear = date.year;
+    final gMonth = date.month;
+    final gDay = date.day;
+
+    final jd = ((1461 * (gYear + 4800 + ((gMonth - 14) ~/ 12))) ~/ 4) +
+        ((367 * (gMonth - 2 - 12 * ((gMonth - 14) ~/ 12))) ~/ 12) -
+        ((3 * ((gYear + 4900 + ((gMonth - 14) ~/ 12)) ~/ 100)) ~/ 4) +
+        gDay -
+        32075;
+
+    var l = jd - 1948440 + 10632;
+    final n = (l - 1) ~/ 10631;
+    l = l - 10631 * n + 354;
+    final j = (((10985 - l) ~/ 5316) * ((50 * l) ~/ 17719)) +
+        ((l ~/ 5670) * ((43 * l) ~/ 15238));
+    l = l - (((30 - j) ~/ 15) * ((17719 * j) ~/ 50)) - ((j ~/ 16) * ((15238 * j) ~/ 43)) + 29;
+    final month = (24 * l) ~/ 709;
+    final day = l - (709 * month) ~/ 24;
+    final year = 30 * n + j - 30;
+
+    return HijriDate(
+      year: year,
+      month: month.clamp(1, 12),
+      day: day.clamp(1, 30),
+    );
+  }
+
+  /// Converts a [HijriDate] back into a Gregorian local [DateTime] (midnight).
+  static DateTime hijriToGregorian(int hYear, int hMonth, int hDay) {
+    final jd = ((11 * hYear + 3) ~/ 30) +
+        354 * hYear +
+        30 * hMonth -
+        ((hMonth - 1) ~/ 2) +
+        hDay +
+        1948440 -
+        385;
+
+    var l = jd + 68569;
+    final n = (4 * l) ~/ 146097;
+    l = l - (146097 * n + 3) ~/ 4;
+    final i = (4000 * (l + 1)) ~/ 1461001;
+    l = l - (1461 * i) ~/ 4 + 31;
+    final j = (80 * l) ~/ 2447;
+    final day = l - (2447 * j) ~/ 80;
+    l = j ~/ 11;
+    final month = j + 2 - 12 * l;
+    final year = 100 * (n - 49) + i + l;
+
+    return DateTime(year, month, day);
+  }
+
+  /// Computes exact number of days (29 or 30) in the given Hijri month.
+  static int daysInHijriMonth(int hYear, int hMonth) {
+    final start = hijriToGregorian(hYear, hMonth, 1);
+    final nextYear = hMonth == 12 ? hYear + 1 : hYear;
+    final nextMonth = hMonth == 12 ? 1 : hMonth + 1;
+    final nextStart = hijriToGregorian(nextYear, nextMonth, 1);
+    final diff = nextStart.difference(start).inDays;
+    return diff == 30 ? 30 : 29;
+  }
+
+  static List<IslamicOccasion> occasionsForMonth(int hMonth) {
+    return occasions.where((o) => o.hijriMonth == hMonth).toList(growable: false);
+  }
+
+  static IslamicOccasion? occasionOn(int hMonth, int hDay) {
+    for (final o in occasions) {
+      if (o.hijriMonth == hMonth && o.hijriDay == hDay) return o;
+    }
+    return null;
+  }
+
+  /// Returns the next [count] evening reminder timestamps (on Hijri days 12, 13, 14
+  /// at [hour]:[minute], i.e. the evening before each White Day 13, 14, 15)
+  /// strictly after [from].
+  static List<({DateTime fireAt, HijriDate fastingHijriDay})> upcomingWhiteDaysReminders(
+    DateTime from, {
+    int hour = 20,
+    int minute = 0,
+    int count = 3,
+  }) {
+    final results = <({DateTime fireAt, HijriDate fastingHijriDay})>[];
+    final today = DateTime(from.year, from.month, from.day);
+
+    for (int offset = 0; offset <= 70 && results.length < count; offset++) {
+      final candidateDay = today.add(Duration(days: offset));
+      final hijriTomorrow = gregorianToHijri(candidateDay.add(const Duration(days: 1)));
+      if (!hijriTomorrow.isWhiteDay) continue;
+
+      final fireAt = DateTime(
+        candidateDay.year,
+        candidateDay.month,
+        candidateDay.day,
+        hour,
+        minute,
+      );
+      if (fireAt.isAfter(from)) {
+        results.add((fireAt: fireAt, fastingHijriDay: hijriTomorrow));
+      }
+    }
+    return results;
+  }
+}

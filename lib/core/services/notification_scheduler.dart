@@ -11,6 +11,7 @@ import '../../features/pray_times/data/models/current_day_pray_detailes_model.da
 import '../../src/injection_container.dart';
 import '../helpers/navigator_helper.dart';
 import '../helpers/printer_helper.dart';
+import 'hijri_calendar_service.dart';
 import '../utils/app_router.dart';
 import '../utils/enums/enums.dart';
 import '../utils/resources/app_storage_keys.dart';
@@ -396,6 +397,11 @@ class LocalNotificationScheduler implements INotificationScheduler {
     if (!_initialized) return;
     try {
       await _plugin.cancel(_notificationId(alarmType));
+      if (alarmType == AlarmType.whiteDaysFasting) {
+        for (int i = 0; i < 3; i++) {
+          await _plugin.cancel(1900 + i);
+        }
+      }
       for (int slot = 0; slot < _maxSlotsPerRepeatedAlarm; slot++) {
         await _plugin.cancel(_repeatedSlotId(alarmType, slot));
       }
@@ -528,6 +534,11 @@ class LocalNotificationScheduler implements INotificationScheduler {
         ? _adhanNotificationDetails(body: body)
         : _reminderNotificationDetails(body: body);
 
+    if (model.alarmType == AlarmType.whiteDaysFasting) {
+      await _scheduleWhiteDaysReminders(model, scheduleMode);
+      return;
+    }
+
     final weekday = _weekdayForAlarm(model.alarmType);
     final scheduled = weekday != null
         ? _nextInstanceOfWeekdayTime(weekday, model.time.hour, model.time.minute)
@@ -547,6 +558,39 @@ class LocalNotificationScheduler implements INotificationScheduler {
           : DateTimeComponents.time,
       payload: _payloadFor(model.alarmType),
     );
+  }
+
+  Future<void> _scheduleWhiteDaysReminders(
+    PeriodicAlarmModel model,
+    AndroidScheduleMode scheduleMode,
+  ) async {
+    for (int i = 0; i < 3; i++) {
+      await _plugin.cancel(1900 + i);
+    }
+    final upcoming = HijriCalendarService.upcomingWhiteDaysReminders(
+      DateTime.now(),
+      hour: model.time.hour,
+      minute: model.time.minute,
+      count: 3,
+    );
+    for (int i = 0; i < upcoming.length; i++) {
+      final item = upcoming[i];
+      final tzTime = tz.TZDateTime.from(item.fireAt, tz.local);
+      final dayLabel = '${item.fastingHijriDay.day} ${item.fastingHijriDay.monthNameAr}';
+      final body =
+          'غداً ($dayLabel) من الأيام البيض المباركة — صيام ثلاثة أيام من كل شهر كصيام الدهر.';
+      await _plugin.zonedSchedule(
+        1900 + i,
+        'تذكير صيام الأيام البيض',
+        body,
+        tzTime,
+        _reminderNotificationDetails(body: body),
+        androidScheduleMode: scheduleMode,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'open_hijri_calendar',
+      );
+    }
   }
 
   Future<void> _scheduleRepeatedAlarm(
@@ -819,6 +863,8 @@ class LocalNotificationScheduler implements INotificationScheduler {
         return 'تذكير صيام يوم الإثنين';
       case AlarmType.thursdayFasting:
         return 'تذكير صيام يوم الخميس';
+      case AlarmType.whiteDaysFasting:
+        return 'تذكير صيام الأيام البيض';
       case AlarmType.hadith:
         return 'حديث الرسول ﷺ';
       case AlarmType.duaPhalastine:
@@ -852,6 +898,8 @@ class LocalNotificationScheduler implements INotificationScheduler {
         return 'تُعرض الأعمال يوم الإثنين والخميس؛ اغتنم أجر صيام الإثنين.';
       case AlarmType.thursdayFasting:
         return 'تُعرض الأعمال يوم الإثنين والخميس؛ اغتنم أجر صيام الخميس.';
+      case AlarmType.whiteDaysFasting:
+        return 'غداً يوم من الأيام البيض (١٣، ١٤، ١٥ هجري)؛ صيام ثلاثة أيام من كل شهر كصيام الدهر.';
       case AlarmType.hadith:
         return _authenticHadiths.first;
       case AlarmType.duaPhalastine:
@@ -876,6 +924,8 @@ class LocalNotificationScheduler implements INotificationScheduler {
         return 'open_quran';
       case AlarmType.hadith:
         return 'open_hadith';
+      case AlarmType.whiteDaysFasting:
+        return 'open_hijri_calendar';
       default:
         return 'open_home';
     }
