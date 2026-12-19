@@ -55,7 +55,6 @@ class QuranReaderSurahDownloadScreen extends StatelessWidget {
           return FutureBuilder<DownloadState>(
             future: downoloadStateFuture,
             builder: (_, snapShot) {
-              print("build");
               surah = surah.copyWith(downloadState: snapShot.data ?? DownloadState.notDownloaded);
 
               return ListTile(
@@ -91,7 +90,6 @@ class QuranReaderSurahDownloadScreen extends StatelessWidget {
     if (surah.downloadState == DownloadState.downloaded) {
       return AppIcons.downlaodDone;
     } else if (state is QuranReaderSurhDownloadItemDownloadingState) {
-      print(state.downloadValue);
       return DownloadCircularProgressIndicator(
         downloadValue: state.downloadValue,
       );

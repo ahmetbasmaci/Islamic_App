@@ -1,4 +1,9 @@
+import 'dart:convert';
 import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
 import '../../../../core/services/json_service.dart';
 import '../../../../core/utils/resources/app_json_paths.dart';
 import '../../home.dart';
@@ -8,41 +13,59 @@ abstract class IHomeCardGetRandomHadithDataSource {
 }
 
 class HomeCardGetRandomHadithDataSource implements IHomeCardGetRandomHadithDataSource {
-  IJsonService jsonService;
+  final IJsonService jsonService;
 
   HomeCardGetRandomHadithDataSource({required this.jsonService});
+
   List<HadithData> allHadithData = [];
+  Future<void>? _loadFuture;
+
   @override
   Future<HadithCardModel> getRandomHadith() async {
-    if (allHadithData.isEmpty) await _loadHadithData();
+    if (allHadithData.isEmpty) {
+      _loadFuture ??= _loadHadithData();
+      await _loadFuture;
+    }
 
-    int randomBook = Random().nextInt(allHadithData.length) + 1;
+    if (allHadithData.isEmpty) {
+      throw Exception('تعذّر تحميل بيانات الأحاديث');
+    }
 
-    HadithData hadithData = allHadithData.elementAt(randomBook - 1);
+    final rng = Random();
+    for (int attempt = 0; attempt < 10; attempt++) {
+      final hadithData = allHadithData[rng.nextInt(allHadithData.length)];
+      if (hadithData.chapeters.isEmpty) continue;
 
-    int randomChapter = Random().nextInt(hadithData.chapeters.length);
+      final chapter = hadithData.chapeters[rng.nextInt(hadithData.chapeters.length)];
+      if (chapter.hadiths.isEmpty) continue;
 
-    HadithBookChapeters chapter = hadithData.chapeters.elementAt(randomChapter);
+      final hadith = chapter.hadiths[rng.nextInt(chapter.hadiths.length)];
+      return HadithCardModel(
+        hadithBookName: 'صحيح البخاري',
+        chapterBookname: hadithData.bookName,
+        chapterName: chapter.chapterName,
+        hadithId: hadith.hadithId,
+        hadithSanad: hadith.sanad,
+        hadithText: hadith.text,
+      );
+    }
 
-    List<Hadith> hadiths = chapter.hadiths;
-    if (hadiths.isEmpty) return getRandomHadith();
-
-    int randomHadith = Random().nextInt(hadiths.length);
-    Hadith hadith = hadiths.elementAt(randomHadith);
-    return HadithCardModel(
-
-      hadithBookName: 'Albukhari book',
-      chapterBookname: hadithData.bookName,
-      chapterName: chapter.chapterName,
-      hadithId: hadith.hadithId,
-      hadithSanad: hadith.sanad,
-      hadithText: hadith.text,
-    );
+    throw Exception('تعذّر اختيار حديث عشوائي');
   }
 
-  _loadHadithData() async {
-    List<dynamic> data = await jsonService.readJson(AppJsonPaths.hadithBookPath);
-    if (data.isEmpty) return;
-    allHadithData = data.map((e) => HadithData.fromJson(e)).toList();
+  Future<void> _loadHadithData() async {
+    try {
+      final rawJson = await rootBundle.loadString(AppJsonPaths.hadithBookPath);
+      allHadithData = await compute(_parseHadithInIsolate, rawJson);
+    } catch (_) {
+      final List<dynamic> data = await jsonService.readJson(AppJsonPaths.hadithBookPath);
+      if (data.isEmpty) return;
+      allHadithData = data.map((e) => HadithData.fromJson(e)).toList();
+    }
   }
+}
+
+List<HadithData> _parseHadithInIsolate(String rawJson) {
+  final List<dynamic> data = json.decode(rawJson) as List<dynamic>;
+  return data.map((e) => HadithData.fromJson(e)).toList();
 }

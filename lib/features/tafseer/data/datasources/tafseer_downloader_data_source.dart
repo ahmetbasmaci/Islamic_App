@@ -14,6 +14,7 @@ class TafseerDownloaderDataSource implements ITafseerDownloaderDataSource {
   final IFirebaseStorageConsumer firebaseStorageConsumer;
   final ApiConsumer apiConsumer;
   final IFilesService filesService;
+
   TafseerDownloaderDataSource({
     required this.firebaseStorageConsumer,
     required this.apiConsumer,
@@ -21,35 +22,48 @@ class TafseerDownloaderDataSource implements ITafseerDownloaderDataSource {
   });
 
   List<TafseerManagerModel> allTafseerData = [];
+
   @override
-  Stream<double> downloadTafseerStream(int tafseerId)  async* {
-    String downloadUrl = await firebaseStorageConsumer.getUrl(FireBaseStorageFileName.tafseers, tafseerId);
+  Stream<double> downloadTafseerStream(int tafseerId) async* {
+    final String downloadUrl =
+        await firebaseStorageConsumer.getUrl(FireBaseStorageFileName.tafseers, tafseerId);
 
-    StreamedResponse response = await apiConsumer.getStream(downloadUrl);
-
-    if (response.statusCode != 200) throw Exception("Failed to download tafseer");
-
-    int totalDataLength = response.contentLength ?? 0;
-    int downloadedDataLength = 0;
-    double progress = 0;
-
-    await for (var element in response.stream) {
-      await filesService.writeDataIntoTafseerFileAsBytes(tafseerId,  element);
-      downloadedDataLength += element.length;
-      progress = double.parse((downloadedDataLength / totalDataLength * 100).toStringAsFixed(1));
-      yield progress / 100;
+    final StreamedResponse response = await apiConsumer.getStream(downloadUrl);
+    if (response.statusCode != 200) {
+      throw Exception('فشل تحميل التفسير (رمز الحالة: ${response.statusCode})');
     }
+
+    // Clear any stale/partial file from a previous failed attempt before writing chunks
+    await filesService.deleteTafseerFileIfExists(tafseerId);
+
+    final int totalDataLength = response.contentLength ?? 0;
+    int downloadedDataLength = 0;
+
+    await for (final element in response.stream) {
+      await filesService.writeDataIntoTafseerFileAsBytes(tafseerId, element);
+      downloadedDataLength += element.length;
+      if (totalDataLength > 0) {
+        final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
+        yield double.parse(rawProgress.toStringAsFixed(2));
+      } else {
+        yield 0.5;
+      }
+    }
+    yield 1.0;
   }
 
   @override
   Future<bool> downloadTafseer(int tafseerId) async {
-    String downloadUrl = await firebaseStorageConsumer.getUrl(FireBaseStorageFileName.tafseers, tafseerId);
+    final String downloadUrl =
+        await firebaseStorageConsumer.getUrl(FireBaseStorageFileName.tafseers, tafseerId);
 
-    Response response = await apiConsumer.get(downloadUrl);
-    if (response.statusCode != 200) throw Exception("Failed to download tafseer");
+    final Response response = await apiConsumer.get(downloadUrl);
+    if (response.statusCode != 200) {
+      throw Exception('فشل تحميل التفسير (رمز الحالة: ${response.statusCode})');
+    }
 
-    filesService.writeDataIntoTafseerFileAsBytes(tafseerId, response.bodyBytes);
-
+    await filesService.deleteTafseerFileIfExists(tafseerId);
+    await filesService.writeDataIntoTafseerFileAsBytes(tafseerId, response.bodyBytes);
     return true;
   }
 }

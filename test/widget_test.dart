@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
@@ -117,6 +118,24 @@ void main() {
       expect(model.duhrTime, matches(RegExp(r'^\d{2}:\d{2}$')));
       expect(model.ishaTime, matches(RegExp(r'^\d{2}:\d{2}$')));
       expect(model.hijriDate, isNotEmpty);
+    });
+
+    test('PraiesInDayModel.fromOfflineCalculation honors custom CalculationMethod and Madhab', () {
+      final shafi = PraiesInDayModel.fromOfflineCalculation(
+        latitude: 41.0082,
+        longitude: 28.9784,
+        date: DateTime(2026, 6, 15),
+        method: CalculationMethod.turkey,
+        madhab: Madhab.shafi,
+      );
+      final hanafi = PraiesInDayModel.fromOfflineCalculation(
+        latitude: 41.0082,
+        longitude: 28.9784,
+        date: DateTime(2026, 6, 15),
+        method: CalculationMethod.turkey,
+        madhab: Madhab.hanafi,
+      );
+      expect(shafi.asrTime, isNot(equals(hanafi.asrTime)));
     });
   });
 
