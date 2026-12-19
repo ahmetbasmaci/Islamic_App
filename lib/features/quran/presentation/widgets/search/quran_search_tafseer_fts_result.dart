@@ -18,7 +18,19 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final trimmed = query.trim();
-    if (trimmed.length < 2) return const SizedBox.shrink();
+    if (trimmed.length < 2) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+        child: Text(
+          'اكتب حرفين على الأقل للبحث في التفسير الميسّر',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.5,
+            color: context.themeColors.onBackground.withValues(alpha: 0.6),
+          ),
+        ),
+      );
+    }
 
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
@@ -39,7 +51,19 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
         }
 
         final hits = snapshot.data ?? const <OfflineTafseerSearchHit>[];
-        if (hits.isEmpty) return const SizedBox.shrink();
+        if (hits.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+            child: Text(
+              'لا توجد نتائج مطابقة في التفسير الميسّر',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 13.5,
+                color: context.themeColors.onBackground.withValues(alpha: 0.6),
+              ),
+            ),
+          );
+        }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -124,6 +124,15 @@ class MorePage extends StatelessWidget {
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.settings),
                 ),
                 _MoreMenuItem(
+                  title: isAr ? 'المراجع والمصادر' : 'Sources & References',
+                  subtitle: isAr
+                      ? 'مصادر المصحف، التفاسير، الروايات، والقراء'
+                      : 'Quran, Tafseer, Qira\'at & reciters sources',
+                  icon: Icons.verified_outlined,
+                  accent: context.themeColors.secondary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.sources),
+                ),
+                _MoreMenuItem(
                   title: strings.appDeveloper,
                   subtitle: isAr ? 'أرسل ملاحظاتك واقتراحاتك لتحسين التطبيق' : 'Send feedback to developer',
                   icon: Icons.mail_outline_rounded,

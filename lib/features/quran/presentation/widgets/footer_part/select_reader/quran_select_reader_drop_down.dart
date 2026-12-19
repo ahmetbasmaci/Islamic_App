@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../../../../core/utils/enums/enums.dart';
 import '../../../../../../core/utils/resources/resources.dart';
@@ -32,79 +33,56 @@ class QuranSelectReaderDropDown extends StatelessWidget {
               });
             }
 
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: context.themeColors.primary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: context.themeColors.primary.withValues(alpha: 0.14),
-                ),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<QuranReader>(
-                  isExpanded: true,
-                  isDense: true,
-                  value: currentValue,
-                  menuMaxHeight: context.height * .35,
-                  onChanged: (newReader) {
-                    if (newReader != null) {
-                      readerCubit.updateQuranReader(newReader);
-                    }
-                  },
-                  selectedItemBuilder: (context) => readers
-                      .map(
-                        (item) => Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            item.translatedName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: AppStyles.bodyMediumBold(context).copyWith(fontSize: 13),
-                          ),
+            final primary = context.themeColors.primary;
+            return AppModernDropdown<QuranReader>(
+              value: currentValue,
+              preferOpenUpward: true,
+              compact: true,
+              leadingIcon: Icons.record_voice_over_rounded,
+              menuTitle: 'قراء ${qiraatState.activeProfile.nameAr}',
+              minMenuWidth: 250,
+              maxMenuHeight: context.height * 0.42,
+              onChanged: (newReader) => readerCubit.updateQuranReader(newReader),
+              items: readers
+                  .map(
+                    (item) => AppModernDropdownItem<QuranReader>(
+                      value: item,
+                      label: item.translatedName,
+                      subtitle: item.isSurahLevelAudio ? 'تلاوة كاملة للسورة' : null,
+                      leading: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: primary.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
                         ),
-                      )
-                      .toList(),
-                  items: readers
-                      .map(
-                        (item) => DropdownMenuItem<QuranReader>(
-                          value: item,
-                          child: _dropDownItem(context, item, currentValue),
+                        child: Icon(
+                          Icons.graphic_eq_rounded,
+                          size: 15,
+                          color: primary,
                         ),
-                      )
-                      .toList(),
-                ),
-              ),
+                      ),
+                      trailingAction: !item.isSurahLevelAudio
+                          ? IconButton(
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+                              icon: AppIcons.info,
+                              onPressed: () {
+                                Navigator.of(context, rootNavigator: true).pop();
+                                NavigatorHelper.pushNamed(
+                                  AppRoutes.quranReaderSurahDownloadScreen,
+                                  extra: item,
+                                );
+                              },
+                            )
+                          : null,
+                    ),
+                  )
+                  .toList(),
             );
           },
         );
-      },
-    );
-  }
-
-  Widget _dropDownItem(BuildContext context, QuranReader item, QuranReader selected) {
-    return Row(
-      children: [
-        Expanded(child: _title(context, item, selected)),
-        if (!item.isSurahLevelAudio) infoButton(context, item),
-      ],
-    );
-  }
-
-  Widget _title(BuildContext context, QuranReader item, QuranReader selected) {
-    return Text(
-      item.translatedName,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: selected == item ? AppStyles.bodyMediumBold(context) : AppStyles.bodyMedium(context),
-    );
-  }
-
-  Widget infoButton(BuildContext context, QuranReader item) {
-    return IconButton(
-      icon: AppIcons.info,
-      onPressed: () {
-        NavigatorHelper.pushNamed(AppRoutes.quranReaderSurahDownloadScreen, extra: item);
       },
     );
   }

@@ -11,6 +11,7 @@ import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/presentation/pages/quran_questions_page.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/main_shell_page.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/more_page.dart';
+import 'package:zad_almumin/features/shell/presentation/pages/sources_page.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 import '../../features/alarm/alarm.dart';
 import '../../features/home/home.dart';
@@ -42,6 +43,7 @@ enum AppRoutes {
   quranQuestions("/quranQuestions"),
   appDeveloper("/appDeveloper"),
   favorite("/favorite"),
+  sources("/sources"),
   ;
 
   const AppRoutes(this.path);
@@ -259,6 +261,15 @@ GoRouter appRouter = GoRouter(
           create: (context) => GetItManager.instance.favoriteCubit,
           child: const FavoritePage(),
         ),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.sources.path,
+      name: AppRoutes.sources.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const SourcesPage(),
       ),
     ),
   ],

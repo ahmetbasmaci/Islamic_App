@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../quran/quran.dart';
 import '../cubit/qiraat_guide_cubit.dart';
@@ -198,26 +199,25 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
             children: [
               Expanded(
                 flex: 3,
-                child: DropdownButtonFormField<int?>(
-                  key: ValueKey(state.selectedSurahNumber),
-                  initialValue: state.selectedSurahNumber,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'السورة',
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
+                child: AppModernDropdown<int?>(
+                  value: state.selectedSurahNumber,
+                  searchable: true,
+                  searchHint: 'ابحث عن سورة...',
+                  leadingIcon: Icons.menu_book_rounded,
+                  menuTitle: 'اختر السورة',
+                  minMenuWidth: 240,
+                  maxMenuHeight: context.height * 0.5,
                   items: [
-                    const DropdownMenuItem<int?>(
+                    const AppModernDropdownItem<int?>(
                       value: null,
-                      child: Text('جميع السور (٦٨٣ كلمة)'),
+                      label: 'جميع السور (٦٨٣ كلمة)',
                     ),
                     ...state.surahsWithDiffs.map(
-                      (s) => DropdownMenuItem<int?>(
+                      (s) => AppModernDropdownItem<int?>(
                         value: s.surahNumber,
-                        child: Text(
-                          'سورة ${s.surahNameAr} (${s.diffWordsCount.arabicNumber})',
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        label: 'سورة ${s.surahNameAr}',
+                        subtitle: '${s.diffWordsCount.arabicNumber} كلمة مختلفة',
+                        searchKeywords: '${s.surahNumber} ${s.surahNameAr}',
                       ),
                     ),
                   ],

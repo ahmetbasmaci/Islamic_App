@@ -10,6 +10,7 @@ import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/packages/location_detector/location_detector.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../../core/widget/app_scaffold.dart';
@@ -205,17 +206,23 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
                       ),
                     ),
                     const SizedBox(height: 8),
-                    DropdownButtonFormField<CalculationMethod>(
-                      initialValue: methodLabels.containsKey(selectedMethod)
+                    AppModernDropdown<CalculationMethod>(
+                      value: methodLabels.containsKey(selectedMethod)
                           ? selectedMethod
                           : CalculationMethod.muslim_world_league,
-                      isExpanded: true,
+                      preferOpenUpward: true,
+                      leadingIcon: Icons.public_rounded,
+                      menuTitle: 'طريقة حساب المواقيت',
+                      maxMenuHeight: context.height * 0.45,
                       items: methodLabels.entries
-                          .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                          .map(
+                            (e) => AppModernDropdownItem<CalculationMethod>(
+                              value: e.key,
+                              label: e.value,
+                            ),
+                          )
                           .toList(),
-                      onChanged: (val) {
-                        if (val != null) setModalState(() => selectedMethod = val);
-                      },
+                      onChanged: (val) => setModalState(() => selectedMethod = val),
                     ),
                     const SizedBox(height: 16),
                     Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/features/shell/presentation/pages/main_shell_page.dart';
 import '../../../quran.dart';
 
 class QuranTafseerPart extends StatelessWidget {
@@ -7,8 +8,10 @@ class QuranTafseerPart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).padding.bottom;
     return Scrollbar(
       child: ListView.builder(
+        padding: EdgeInsets.only(bottom: MainShellPage.navBarHeight + bottomInset + 24),
         itemCount: ayahs.length,
         scrollDirection: Axis.vertical,
         itemBuilder: (context, index) {
