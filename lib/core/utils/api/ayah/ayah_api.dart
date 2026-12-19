@@ -40,11 +40,11 @@ class AyahApi implements IAyahApi {
       QuranReader.mahmoudAliAlBanna: "${_baseUrl}mahmoud_ali_al_banna_32kbps/",
     };
 
-    // Verified 114-surah Shu'bah 'an 'Asim streams from official MP3Quran CDN
+    // Verified millisecond-timed Shu'bah 'an 'Asim streams
     _surahStreamUrls = {
       QuranReader.shubahAlHudhaifi: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/',
-      QuranReader.shubahSaberAbdulhakam: 'https://cdn.mp3quran.net/audio/saber-abdulhakam/r7/',
       QuranReader.shubahAhmadDeeban: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r2/',
+      QuranReader.shubahMuftahAlSaltani: 'https://media.way2quran.com/muftah-al-saltani/shubah-an-asim/',
     };
   }
 

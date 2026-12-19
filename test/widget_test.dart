@@ -234,22 +234,20 @@ void main() {
       expect(rules.length, greaterThanOrEqualTo(6));
     });
 
-    test('QuranReaders filter strictly by active Riwayah and build valid Shu\'bah URLs', () {
+    test('QuranReaders filter strictly by active Riwayah and all have exact millisecond ayah timing', () {
       final shubahReaders = QuranReadersExtentions.readersForRiwayah(QiraahRiwayah.shubahAsim);
       final hafsReaders = QuranReadersExtentions.readersForRiwayah(QiraahRiwayah.hafsAsim);
 
-      expect(shubahReaders.length, 13);
+      expect(shubahReaders.length, 3);
       expect(shubahReaders.every((r) => r.isSurahLevelAudio), isTrue);
+      expect(shubahReaders.every(Mp3QuranTimingService.hasExactAyahTiming), isTrue);
       expect(hafsReaders.any((r) => r.isSurahLevelAudio), isFalse);
+      expect(hafsReaders.every(Mp3QuranTimingService.hasExactAyahTiming), isTrue);
 
       final api = AyahApi();
       expect(
         api.getSurahStreamUrl(1, QuranReader.shubahAlHudhaifi),
         'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/001.mp3',
-      );
-      expect(
-        api.getSurahStreamUrl(1, QuranReader.shubahAbdulRashidSufi),
-        'https://media.way2quran.com/abdul-rashid-soufi/shubah-an-asim/1.mp3',
       );
       for (final reader in shubahReaders) {
         final u1 = api.getSurahStreamUrl(1, reader);
