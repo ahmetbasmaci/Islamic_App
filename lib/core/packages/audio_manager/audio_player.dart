@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import '../../../features/quran/quran.dart';
 import 'audio_manager.dart';
@@ -15,7 +16,10 @@ abstract class IAudioPlayer {
     Function(Ayah complatedAyah, bool partEnded) onComplate, {
     bool loopPlaylist = false,
     bool loopSingleAyah = false,
+    Duration? initialPosition,
     double? initialSeekRatio,
+    List<AyahTimingSegment>? ayahTimings,
+    List<Ayah>? timingAyahs,
   });
   Future<void> pause();
   Future<bool> togglePlayPauseCurrent();
@@ -37,7 +41,11 @@ class AudioPlayer implements IAudioPlayer {
   List<AudioFile> _currentPlaylistFiles = [];
   StreamSubscription<just_audio.PlayerState>? _playerStateSub;
   StreamSubscription<int?>? _currentIndexSub;
+  StreamSubscription<Duration>? _timingPosSub;
   int? _lastTrackedIndex;
+  List<AyahTimingSegment> _activeTimings = const [];
+  Map<int, Ayah> _activeTimingAyahByNum = const {};
+  int? _lastTimedAyahNum;
 
   Future<just_audio.AudioPlayer> _ensurePlayer() async {
     if (_playerInstance != null) return _playerInstance!;
@@ -101,12 +109,15 @@ class AudioPlayer implements IAudioPlayer {
     Function(Ayah complatedAyah, bool partEnded) onComplate, {
     bool loopPlaylist = false,
     bool loopSingleAyah = false,
+    Duration? initialPosition,
     double? initialSeekRatio,
+    List<AyahTimingSegment>? ayahTimings,
+    List<Ayah>? timingAyahs,
   }) async {
-    // Only pause if the user toggled play/pause on the EXACT SAME playlist without requesting a jump.
+    final hasExplicitJump = initialPosition != null || initialSeekRatio != null;
     if (audioPlayerType == AudioPlayerType.playingMultible &&
         _isSamePlaylist(audioFiles) &&
-        initialSeekRatio == null) {
+        !hasExplicitJump) {
       await pause();
       return false;
     }
@@ -116,7 +127,10 @@ class AudioPlayer implements IAudioPlayer {
       onComplate,
       loopPlaylist: loopPlaylist,
       loopSingleAyah: loopSingleAyah,
+      initialPosition: initialPosition,
       initialSeekRatio: initialSeekRatio,
+      ayahTimings: ayahTimings,
+      timingAyahs: timingAyahs,
     );
   }
 
@@ -126,17 +140,37 @@ class AudioPlayer implements IAudioPlayer {
     Function(Ayah complatedAyah, bool partEnded) onComplate, {
     bool loopPlaylist = false,
     bool loopSingleAyah = false,
+    Duration? initialPosition,
     double? initialSeekRatio,
+    List<AyahTimingSegment>? ayahTimings,
+    List<Ayah>? timingAyahs,
   }) async {
     if (audioFiles.isEmpty) {
       throw Exception('Audio files list is empty');
     }
 
     final player = await _ensurePlayer();
+    final hasExplicitJump = initialPosition != null || initialSeekRatio != null;
+
+    // Fast in-place seek if the exact same full-surah track is already loaded!
+    if ((audioPlayerType == AudioPlayerType.playingMultible ||
+            audioPlayerType == AudioPlayerType.multiblePaused) &&
+        _isSamePlaylist(audioFiles) &&
+        audioFiles.length == 1 &&
+        initialPosition != null) {
+      _lastTimedAyahNum = Mp3QuranTimingService.findAyahAtPositionMs(
+        _activeTimings,
+        initialPosition.inMilliseconds,
+      );
+      await player.seek(initialPosition);
+      audioPlayerType = AudioPlayerType.playingMultible;
+      unawaited(player.play());
+      return true;
+    }
 
     if (audioPlayerType == AudioPlayerType.multiblePaused &&
         _isSamePlaylist(audioFiles) &&
-        initialSeekRatio == null) {
+        !hasExplicitJump) {
       audioPlayerType = AudioPlayerType.playingMultible;
       unawaited(player.play());
       return true;
@@ -144,6 +178,12 @@ class AudioPlayer implements IAudioPlayer {
 
     await stopAudio();
     _currentPlaylistFiles = List<AudioFile>.from(audioFiles);
+    _activeTimings = ayahTimings ?? const [];
+    _activeTimingAyahByNum = {
+      if (timingAyahs != null)
+        for (final a in timingAyahs) a.number: a,
+    };
+
     final safeStartIndex = startIndex.clamp(0, _currentPlaylistFiles.length - 1);
     _lastTrackedIndex = safeStartIndex;
     audioPlayerType = AudioPlayerType.playingMultible;
@@ -160,9 +200,15 @@ class AudioPlayer implements IAudioPlayer {
     await player.setAudioSources(
       sources,
       initialIndex: safeStartIndex,
+      initialPosition: initialPosition ?? Duration.zero,
     );
 
-    if (initialSeekRatio != null && initialSeekRatio > 0.01 && initialSeekRatio < 0.98) {
+    if (initialPosition != null && initialPosition > Duration.zero) {
+      _lastTimedAyahNum = Mp3QuranTimingService.findAyahAtPositionMs(
+        _activeTimings,
+        initialPosition.inMilliseconds,
+      );
+    } else if (initialSeekRatio != null && initialSeekRatio > 0.01 && initialSeekRatio < 0.98) {
       final duration = player.duration ??
           await player.durationStream
               .firstWhere((d) => d != null && d > Duration.zero)
@@ -171,6 +217,27 @@ class AudioPlayer implements IAudioPlayer {
         final targetMs = (duration.inMilliseconds * initialSeekRatio).round();
         await player.seek(Duration(milliseconds: targetMs));
       }
+    }
+
+    // Live exact-millisecond ayah tracking for unified full-surah MP3 playback
+    if (_activeTimings.isNotEmpty && _activeTimingAyahByNum.isNotEmpty) {
+      _lastTimedAyahNum ??= _activeTimings.first.ayahNumber;
+      _timingPosSub = player.positionStream.listen((pos) {
+        if (audioPlayerType != AudioPlayerType.playingMultible) return;
+        final currentAyahNum = Mp3QuranTimingService.findAyahAtPositionMs(
+          _activeTimings,
+          pos.inMilliseconds,
+        );
+        if (currentAyahNum != null &&
+            _lastTimedAyahNum != null &&
+            currentAyahNum != _lastTimedAyahNum) {
+          final prevAyah = _activeTimingAyahByNum[_lastTimedAyahNum!];
+          _lastTimedAyahNum = currentAyahNum;
+          if (prevAyah != null) {
+            onComplate(prevAyah, false);
+          }
+        }
+      });
     }
 
     _currentIndexSub = player.currentIndexStream.listen((newIndex) {
@@ -252,6 +319,15 @@ class AudioPlayer implements IAudioPlayer {
   Future<void> skipToNext() async {
     final player = _playerInstance;
     if (player == null) return;
+    if (_activeTimings.isNotEmpty) {
+      final posMs = player.position.inMilliseconds;
+      final currentNum = Mp3QuranTimingService.findAyahAtPositionMs(_activeTimings, posMs) ?? 1;
+      final nextStart = Mp3QuranTimingService.findStartMsForAyah(_activeTimings, currentNum + 1);
+      if (nextStart != null) {
+        await player.seek(Duration(milliseconds: nextStart));
+        return;
+      }
+    }
     if (player.hasNext) {
       await player.seekToNext();
     } else {
@@ -263,6 +339,16 @@ class AudioPlayer implements IAudioPlayer {
   Future<void> skipToPrevious() async {
     final player = _playerInstance;
     if (player == null) return;
+    if (_activeTimings.isNotEmpty) {
+      final posMs = player.position.inMilliseconds;
+      final currentNum = Mp3QuranTimingService.findAyahAtPositionMs(_activeTimings, posMs) ?? 1;
+      final prevNum = (currentNum - 1).clamp(1, currentNum);
+      final prevStart = Mp3QuranTimingService.findStartMsForAyah(_activeTimings, prevNum);
+      if (prevStart != null) {
+        await player.seek(Duration(milliseconds: prevStart));
+        return;
+      }
+    }
     if (player.hasPrevious) {
       await player.seekToPrevious();
     } else {
@@ -302,6 +388,9 @@ class AudioPlayer implements IAudioPlayer {
     _currentSinglePath = null;
     _currentPlaylistFiles = [];
     _lastTrackedIndex = null;
+    _activeTimings = const [];
+    _activeTimingAyahByNum = const {};
+    _lastTimedAyahNum = null;
   }
 
   @override
@@ -330,7 +419,7 @@ class AudioPlayer implements IAudioPlayer {
       id: '${file.path}#$index',
       title: file.metasTitle.isNotEmpty ? file.metasTitle : 'القرآن الكريم',
       artist: file.metasArtist.isNotEmpty ? file.metasArtist : 'زاد المؤمن',
-      album: file.metasAlbum.isNotEmpty ? 'الآية ${file.metasAlbum}' : 'زاد المؤمن',
+      album: file.metasAlbum.isNotEmpty ? file.metasAlbum : 'زاد المؤمن',
     );
     if (file.path.startsWith('http://') || file.path.startsWith('https://')) {
       return just_audio.AudioSource.uri(Uri.parse(file.path), tag: mediaTag);
@@ -343,6 +432,8 @@ class AudioPlayer implements IAudioPlayer {
     _playerStateSub = null;
     await _currentIndexSub?.cancel();
     _currentIndexSub = null;
+    await _timingPosSub?.cancel();
+    _timingPosSub = null;
   }
 
   Future<void> dispose() async {

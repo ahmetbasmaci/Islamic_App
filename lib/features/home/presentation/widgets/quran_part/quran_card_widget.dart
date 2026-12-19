@@ -1,80 +1,194 @@
 import 'package:flutter/material.dart';
-
-import '../../../../../config/local/l10n.dart';
-import '../../../../../core/utils/resources/resources.dart';
-import '../../../../../core/widget/app_card_widgets/app_card_widgets.dart';
-import '../../../../../core/widget/space/space.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/helpers/toats_helper.dart';
+import 'package:zad_almumin/core/utils/resources/resources.dart';
+import 'package:zad_almumin/core/widget/buttons/copy_button.dart';
+import 'package:zad_almumin/core/widget/buttons/share_button.dart';
+import 'package:zad_almumin/features/favorite_button/presentation/widgets/favorite_button.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 import '../../../home.dart';
 
 class QuranCardWidget extends StatelessWidget {
   final QuranCardModel quranCardModel;
   final bool fromFavoritePage;
-  final Function? onReferesh;
+  final VoidCallback? onReferesh;
 
-  const QuranCardWidget({super.key, required this.quranCardModel, required this.onReferesh}) : fromFavoritePage = false;
-  const QuranCardWidget.fromFavorite({super.key, required this.quranCardModel})
-      : fromFavoritePage = true,
+  const QuranCardWidget({
+    super.key,
+    required this.quranCardModel,
+    required this.onReferesh,
+  }) : fromFavoritePage = false;
+
+  const QuranCardWidget.fromFavorite({
+    super.key,
+    required this.quranCardModel,
+  })  : fromFavoritePage = true,
         onReferesh = null;
+
   @override
   Widget build(BuildContext context) {
-    return AppCardContent(
-      topPartWidget: _toppartWidget(context),
-      centerPartWidget: _centerPartWidget(context),
-      footerPartWidget: _footerPartWidget(),
-    );
-  }
+    final isDark = context.isDark;
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final onBg = context.themeColors.onBackground;
 
-  Widget _toppartWidget(BuildContext context) {
-    return fromFavoritePage
-        ? AppCardTopPartQuran.fromFavotire(title: AppStrings.of(context).quranTitle)
-        : AppCardTopPartQuran(
-            title: AppStrings.of(context).quranTitle,
-            onReferesh: fromFavoritePage ? () {} : () => onReferesh?.call(),
+    final cleanSurah = quranCardModel.surahName.removeTashkil.trim();
+    final surahLabel = cleanSurah.startsWith('سورة') ? cleanSurah : 'سورة $cleanSurah';
+
+    return BlocProvider(
+      create: (context) => GetItManager.instance.homeQuranAudioProgressCubit,
+      child: BlocConsumer<HomeQuranAudioProgressCubit, HomeQuranAudioProgressState>(
+        listener: (context, state) {
+          if (state is HomeQuranAudioProgressErrorState) {
+            ToatsHelper.showError(state.message);
+          }
+        },
+        builder: (context, progressState) {
+          final hasDuration = progressState.duration.inMilliseconds > 0;
+          final progress = hasDuration
+              ? (progressState.position.inMilliseconds / progressState.duration.inMilliseconds)
+                  .clamp(0.0, 1.0)
+              : 0.0;
+
+          return Container(
+            margin: fromFavoritePage
+                ? EdgeInsets.zero
+                : const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.045),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(19),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Compact Header Row: Ayah badge + Surah info + Single-Ayah Audio Play + Refresh
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 10, 14, 0),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: primary.withValues(alpha: isDark ? 0.2 : 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.menu_book_rounded, size: 14, color: primary),
+                              const SizedBox(width: 5),
+                              Text(
+                                'آية اليوم',
+                                style: TextStyle(
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w800,
+                                  color: primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            '$surahLabel • ${quranCardModel.ayahNumber.arabicNumber}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.2,
+                              fontWeight: FontWeight.w600,
+                              color: onBg.withValues(alpha: 0.64),
+                            ),
+                          ),
+                        ),
+                        const AudioBtnHomeQuranCard(),
+                        if (!fromFavoritePage && onReferesh != null)
+                          IconButton(
+                            tooltip: 'آية أخرى',
+                            visualDensity: VisualDensity.compact,
+                            icon: Icon(Icons.refresh_rounded, size: 20, color: primary),
+                            onPressed: () {
+                              HapticFeedback.selectionClick();
+                              onReferesh!();
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Crisp KFGQPC Ayah Body (tight spacing, zero wasted vertical voids)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Text(
+                      quranCardModel.content.trim(),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: AppFonts.kfgqpcHafs.name,
+                        fontSize: 22,
+                        height: 1.9,
+                        color: onBg.withValues(alpha: 0.94),
+                      ),
+                    ),
+                  ),
+
+                  // Slim Single-Ayah Audio Progress Bar (only visible when playing)
+                  if (hasDuration && progress > 0)
+                    LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 3,
+                      backgroundColor: border,
+                      valueColor: AlwaysStoppedAnimation<Color>(primary),
+                    ),
+
+                  // Slim Integrated Footer Bar
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: onBg.withValues(alpha: isDark ? 0.03 : 0.02),
+                      border: Border(top: BorderSide(color: border.withValues(alpha: 0.65))),
+                    ),
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '$surahLabel • آية ${quranCardModel.ayahNumber.arabicNumber} • الجزء ${quranCardModel.juz.arabicNumber}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: onBg.withValues(alpha: 0.58),
+                            ),
+                          ),
+                        ),
+                        CopyButton(content: quranCardModel.content),
+                        ShareButton(content: quranCardModel.content),
+                        FavoriteButton(item: quranCardModel),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           );
-  }
-
-  Widget _centerPartWidget(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        AppCardCenterPartWidget(
-          content: quranCardModel.content,
-          isLoading: false,
-        ),
-        _ayahProps(context, quranCardModel),
-      ],
-    );
-  }
-
-  Widget _ayahProps(BuildContext context, QuranCardModel quranCardModel) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const Divider(
-          height: 50,
-          indent: 50,
-          endIndent: 50,
-        ),
-        _ayahPropItem(context, AppStrings.of(context).surahName, quranCardModel.surahName),
-        _ayahPropItem(context, AppStrings.of(context).ayahNumber, quranCardModel.ayahNumber.toString()),
-        _ayahPropItem(context, AppStrings.of(context).juz, quranCardModel.juz.toString()),
-      ],
-    );
-  }
-
-  Widget _ayahPropItem(BuildContext context, String title, String value) {
-    return Wrap(
-      children: <Widget>[
-        Text('$title:', style: AppStyles.bodyMediumBold(context)),
-        HorizontalSpace(AppSizes.spaceBetweanParts),
-        Text(value, style: AppStyles.bodyMediumBold(context)),
-      ],
-    );
-  }
-
-  Widget _footerPartWidget() {
-    return AppCardContentFooterPartButtons(
-      content: quranCardModel.content,
-      item: quranCardModel,
+        },
+      ),
     );
   }
 }

@@ -1,9 +1,17 @@
 part of 'quran_questions_cubit.dart';
 
+enum QuizAnswerStep {
+  selectJuz,
+  selectPage,
+  completed,
+}
+
 class QuranQuestionsState extends Equatable {
   final QuestionType questionType;
   final AyahsAnswersType answersType;
   final AyahsAnswerStates ayahsAnswerStates;
+  final QuizAnswerStep answerStep;
+  final bool juzAnsweredCorrectly;
   final Ayah successQuestionAyah;
   final List<QuranQuestionBottonModel> buttonModels;
   final String errorMessage;
@@ -14,6 +22,8 @@ class QuranQuestionsState extends Equatable {
   final int wrongAnwersCounter;
   final int selectedDropDownAnswerPage;
   final int selectedDropDownAnswerJuz;
+  final int? wrongPickedJuz;
+  final int? wrongPickedPage;
   final int pageFrom;
   final int pageTo;
   final int juzFrom;
@@ -23,6 +33,8 @@ class QuranQuestionsState extends Equatable {
     required this.questionType,
     required this.answersType,
     required this.ayahsAnswerStates,
+    required this.answerStep,
+    required this.juzAnsweredCorrectly,
     required this.successQuestionAyah,
     required this.buttonModels,
     required this.errorMessage,
@@ -33,6 +45,8 @@ class QuranQuestionsState extends Equatable {
     required this.wrongAnwersCounter,
     required this.selectedDropDownAnswerPage,
     required this.selectedDropDownAnswerJuz,
+    this.wrongPickedJuz,
+    this.wrongPickedPage,
     required this.pageFrom,
     required this.pageTo,
     required this.juzFrom,
@@ -41,8 +55,10 @@ class QuranQuestionsState extends Equatable {
 
   QuranQuestionsState.init()
       : questionType = QuestionType.ayahInJuzAndPage,
-        answersType = AyahsAnswersType.buttons,
+        answersType = AyahsAnswersType.dropDownMenu,
         ayahsAnswerStates = AyahsAnswerStates.none,
+        answerStep = QuizAnswerStep.selectJuz,
+        juzAnsweredCorrectly = false,
         successQuestionAyah = Ayah.empty(),
         buttonModels = const [],
         errorMessage = '',
@@ -53,6 +69,8 @@ class QuranQuestionsState extends Equatable {
         wrongAnwersCounter = 0,
         selectedDropDownAnswerPage = 1,
         selectedDropDownAnswerJuz = 1,
+        wrongPickedJuz = null,
+        wrongPickedPage = null,
         pageFrom = 1,
         pageTo = 20,
         juzFrom = 1,
@@ -62,6 +80,8 @@ class QuranQuestionsState extends Equatable {
     QuestionType? questionType,
     AyahsAnswersType? answersType,
     AyahsAnswerStates? ayahsAnswerStates,
+    QuizAnswerStep? answerStep,
+    bool? juzAnsweredCorrectly,
     Ayah? successQuestionAyah,
     List<QuranQuestionBottonModel>? buttonModels,
     String? errorMessage,
@@ -72,6 +92,10 @@ class QuranQuestionsState extends Equatable {
     int? wrongAnwersCounter,
     int? selectedDropDownAnswerPage,
     int? selectedDropDownAnswerJuz,
+    int? wrongPickedJuz,
+    bool clearWrongPickedJuz = false,
+    int? wrongPickedPage,
+    bool clearWrongPickedPage = false,
     int? pageFrom,
     int? pageTo,
     int? juzFrom,
@@ -81,6 +105,8 @@ class QuranQuestionsState extends Equatable {
       questionType: questionType ?? this.questionType,
       answersType: answersType ?? this.answersType,
       ayahsAnswerStates: ayahsAnswerStates ?? this.ayahsAnswerStates,
+      answerStep: answerStep ?? this.answerStep,
+      juzAnsweredCorrectly: juzAnsweredCorrectly ?? this.juzAnsweredCorrectly,
       successQuestionAyah: successQuestionAyah ?? this.successQuestionAyah,
       buttonModels: buttonModels ?? this.buttonModels,
       errorMessage: errorMessage ?? '',
@@ -91,6 +117,8 @@ class QuranQuestionsState extends Equatable {
       wrongAnwersCounter: wrongAnwersCounter ?? this.wrongAnwersCounter,
       selectedDropDownAnswerPage: selectedDropDownAnswerPage ?? this.selectedDropDownAnswerPage,
       selectedDropDownAnswerJuz: selectedDropDownAnswerJuz ?? this.selectedDropDownAnswerJuz,
+      wrongPickedJuz: clearWrongPickedJuz ? null : (wrongPickedJuz ?? this.wrongPickedJuz),
+      wrongPickedPage: clearWrongPickedPage ? null : (wrongPickedPage ?? this.wrongPickedPage),
       pageFrom: pageFrom ?? this.pageFrom,
       pageTo: pageTo ?? this.pageTo,
       juzFrom: juzFrom ?? this.juzFrom,
@@ -99,10 +127,12 @@ class QuranQuestionsState extends Equatable {
   }
 
   @override
-  List<Object> get props => [
+  List<Object?> get props => [
         questionType,
         answersType,
         ayahsAnswerStates,
+        answerStep,
+        juzAnsweredCorrectly,
         successQuestionAyah,
         buttonModels,
         errorMessage,
@@ -113,6 +143,8 @@ class QuranQuestionsState extends Equatable {
         wrongAnwersCounter,
         selectedDropDownAnswerPage,
         selectedDropDownAnswerJuz,
+        wrongPickedJuz,
+        wrongPickedPage,
         pageFrom,
         pageTo,
         juzFrom,

@@ -25,16 +25,16 @@ class _FakeQuranQuestionRepository implements IQuranQuestionRepository {
   int _pageFrom = 1;
   int _pageTo = 20;
   QuestionType _questionType = QuestionType.ayahInJuzAndPage;
-  AyahsAnswersType _answerType = AyahsAnswersType.buttons;
+  AyahsAnswersType _answerType = AyahsAnswersType.dropDownMenu;
   int _callCount = 0;
 
   static final List<Ayah> _sampleAyahs = [
     Ayah(
-      number: 1,
-      numberInQuran: 8,
-      text: 'الٓمٓ ۝ ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدٗى لِّلۡمُتَّقِينَ',
+      number: 25,
+      numberInQuran: 32,
+      text: 'وَبَشِّرِ ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّٰلِحَٰتِ',
       juz: 1,
-      page: 2,
+      page: 5,
       surahNumber: 2,
       surahName: 'سورة البقرة',
       haveSajda: false,
@@ -42,13 +42,13 @@ class _FakeQuranQuestionRepository implements IQuranQuestionRepository {
       isMarked: false,
     ),
     Ayah(
-      number: 255,
-      numberInQuran: 262,
-      text: 'ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُ',
-      juz: 3,
-      page: 1,
-      surahNumber: 2,
-      surahName: 'سورة البقرة',
+      number: 38,
+      numberInQuran: 531,
+      text: 'وَٱلَّذِينَ يُنفِقُونَ أَمۡوَٰلَهُمۡ رِئَآءَ ٱلنَّاسِ',
+      juz: 5,
+      page: 4,
+      surahNumber: 4,
+      surahName: 'سورة النساء',
       haveSajda: false,
       isBasmalah: false,
       isMarked: false,
@@ -167,17 +167,23 @@ Widget _wrapForWidgetTest(Widget child) {
   );
 }
 
-/// Fails immediately if ANY ErrorWidget was rendered in the tree
-/// (in Release builds an ErrorWidget turns into a blank/grey box!).
 void _expectNoErrorWidgets(WidgetTester tester) {
   expect(find.byType(ErrorWidget), findsNothing, reason: 'No widget should fail to build');
   expect(tester.takeException(), isNull, reason: 'No uncaught exception during widget build');
 }
 
+void _usePhoneViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(1170, 2532);
+  tester.view.devicePixelRatio = 3.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void main() {
-  group('QuranQuestionsPage Widget Tests (regression for blank answers bug)', () {
-    testWidgets('shows loading indicator safely before async data finishes (no LateInitializationError)',
+  group('QuranQuestionsPage 2-Step Quiz Widget Tests', () {
+    testWidgets('shows loading indicator before async data finishes with zero LateInitializationError',
         (tester) async {
+      _usePhoneViewport(tester);
       final completer = Completer<void>();
       final cubit = _createTestQuestionsCubit(loadCompleter: completer);
 
@@ -193,32 +199,21 @@ void main() {
       _expectNoErrorWidgets(tester);
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
-      // Complete loading and settle animations
       completer.complete();
       await tester.pumpAndSettle();
       _expectNoErrorWidgets(tester);
 
-      // Verify question text AND all 4 answer buttons are rendered with non-zero dimensions
+      // Default free-selection mode renders Juz 1..30 grid (Step 1)
       expect(find.byType(QuranQuestionsQuestionCard), findsOneWidget);
-      expect(find.byType(QuranQuestionsButtonAnswers), findsOneWidget);
-      expect(find.byType(QuranQuestionsButtonAnswerItem), findsNWidgets(4));
-
-      for (int i = 0; i < 4; i++) {
-        final size = tester.getSize(find.byType(QuranQuestionsButtonAnswerItem).at(i));
-        expect(size.width, greaterThan(40));
-        expect(size.height, greaterThan(40));
-      }
+      expect(find.byType(QuranQuestionsDropDownAnswers), findsOneWidget);
+      expect(find.text('اختر رقم الجزء'), findsOneWidget);
 
       await cubit.close();
     });
 
-    testWidgets('tapping the correct answer updates score and enables Next Question',
+    testWidgets('Free 2-Step flow: correct Juz reveals Page grid, then correct Page increments score',
         (tester) async {
-      tester.view.physicalSize = const Size(1170, 2532);
-      tester.view.devicePixelRatio = 3.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
+      _usePhoneViewport(tester);
       final cubit = _createTestQuestionsCubit();
       await tester.pumpWidget(
         _wrapForWidgetTest(
@@ -231,68 +226,71 @@ void main() {
       await tester.pumpAndSettle();
       _expectNoErrorWidgets(tester);
 
-      final correctAyah = cubit.state.successQuestionAyah;
-      final correctIdx = cubit.state.buttonModels.indexWhere(
-        (m) => m.juz == correctAyah.juz && m.page == correctAyah.page,
-      );
-      expect(correctIdx, isNot(-1), reason: 'Correct option must exist in the 4 choices');
+      // Sample Ayah 1 is Juz 1, Page 5
+      expect(cubit.state.answerStep, QuizAnswerStep.selectJuz);
+      cubit.submitJuzAnswer(1);
+      await tester.pumpAndSettle();
+      _expectNoErrorWidgets(tester);
 
-      await tester.tap(find.byType(QuranQuestionsButtonAnswerItem).at(correctIdx));
+      // Should advance to Step 2 (selectPage) without marking quiz finished yet!
+      expect(cubit.state.answerStep, QuizAnswerStep.selectPage);
+      expect(cubit.state.juzAnsweredCorrectly, isTrue);
+      expect(find.text('اختر رقم الصفحة في الجزء ١'), findsOneWidget);
+
+      // Submit exact Page 5
+      cubit.submitPageAnswer(5);
+      await tester.pumpAndSettle();
+      _expectNoErrorWidgets(tester);
+
+      expect(cubit.state.answerStep, QuizAnswerStep.completed);
+      expect(cubit.state.ayahsAnswerStates, AyahsAnswerStates.currect);
+      expect(cubit.state.trueAnswersCounter, 1);
+      expect(find.text('السؤال التالي'), findsOneWidget);
+
+      await cubit.close();
+    });
+
+    testWidgets('4-Choice buttons mode also follows 2-Step Juz then Page cleanly', (tester) async {
+      _usePhoneViewport(tester);
+      final cubit = _createTestQuestionsCubit();
+      await tester.pumpWidget(
+        _wrapForWidgetTest(
+          BlocProvider<QuranQuestionsCubit>.value(
+            value: cubit,
+            child: const QuranQuestionsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      cubit.changeAnswerType(AyahsAnswersType.buttons);
+      await tester.pumpAndSettle();
+      _expectNoErrorWidgets(tester);
+
+      expect(find.byType(QuranQuestionsButtonAnswerItem), findsNWidgets(4));
+      // Step 1: pick correct Juz (1)
+      final juzOpt = cubit.state.buttonModels.firstWhere((m) => m.juz == 1);
+      cubit.buttonAnswerPressed(juzOpt);
+      await tester.pumpAndSettle();
+      _expectNoErrorWidgets(tester);
+
+      // Step 2: 4 unique Page choices containing Page 5
+      expect(cubit.state.answerStep, QuizAnswerStep.selectPage);
+      expect(find.byType(QuranQuestionsButtonAnswerItem), findsNWidgets(4));
+      final pageOpt = cubit.state.buttonModels.firstWhere((m) => m.page == 5);
+      cubit.buttonAnswerPressed(pageOpt);
       await tester.pumpAndSettle();
       _expectNoErrorWidgets(tester);
 
       expect(cubit.state.trueAnswersCounter, 1);
       expect(cubit.state.ayahsAnswerStates, AyahsAnswerStates.currect);
-      expect(find.text('السؤال التالي'), findsOneWidget);
-
-      // Tap Next Question and ensure 4 fresh non-blank options render
-      await tester.tap(find.text('السؤال التالي'));
-      await tester.pumpAndSettle();
-      _expectNoErrorWidgets(tester);
-
-      expect(cubit.state.quastionNumber, 2);
-      expect(find.byType(QuranQuestionsButtonAnswerItem), findsNWidgets(4));
-
-      await cubit.close();
-    });
-
-    testWidgets('renders DropDown answer mode cleanly with confirm button and feedback',
-        (tester) async {
-      tester.view.physicalSize = const Size(1170, 2532);
-      tester.view.devicePixelRatio = 3.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      final cubit = _createTestQuestionsCubit();
-      await tester.pumpWidget(
-        _wrapForWidgetTest(
-          BlocProvider<QuranQuestionsCubit>.value(
-            value: cubit,
-            child: const QuranQuestionsPage(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      cubit.changeAnswerType(AyahsAnswersType.dropDownMenu);
-      await tester.pumpAndSettle();
-      _expectNoErrorWidgets(tester);
-
-      expect(find.byType(QuranQuestionsDropDownAnswers), findsOneWidget);
-      expect(find.text('اختر الجزء'), findsOneWidget);
-      expect(find.text('اختر الصفحة في الجزء'), findsOneWidget);
-      expect(find.text('تأكيد الإجابة'), findsOneWidget);
-
-      await tester.tap(find.text('تأكيد الإجابة'));
-      await tester.pumpAndSettle();
-      _expectNoErrorWidgets(tester);
-      expect(cubit.state.isPressed, isTrue);
 
       await cubit.close();
     });
 
     testWidgets('renders QuranQuestionsSettingsBottomSheetWidget cleanly without errors',
         (tester) async {
+      _usePhoneViewport(tester);
       final cubit = _createTestQuestionsCubit();
       await tester.pumpWidget(
         _wrapForWidgetTest(

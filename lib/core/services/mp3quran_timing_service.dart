@@ -1,0 +1,284 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/features/quran/data/models/ayah.dart';
+
+class AyahTimingSegment {
+  final int ayahNumber;
+  final int startMs;
+  final int endMs;
+
+  const AyahTimingSegment({
+    required this.ayahNumber,
+    required this.startMs,
+    required this.endMs,
+  });
+
+  factory AyahTimingSegment.fromJson(Map<String, dynamic> json) {
+    return AyahTimingSegment(
+      ayahNumber: int.tryParse('${json['ayah'] ?? 0}') ?? 0,
+      startMs: int.tryParse('${json['start_time'] ?? 0}') ?? 0,
+      endMs: int.tryParse('${json['end_time'] ?? 0}') ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'ayah': ayahNumber,
+        'start_time': startMs,
+        'end_time': endMs,
+      };
+}
+
+class Mp3QuranReciterSource {
+  final int? timingReadId;
+  final String folderUrl;
+
+  const Mp3QuranReciterSource({
+    required this.timingReadId,
+    required this.folderUrl,
+  });
+
+  String surahUrl(int surahNumber) {
+    final code = surahNumber.toString().padLeft(3, '0');
+    return '$folderUrl$code.mp3';
+  }
+}
+
+/// Unified MP3Quran v3 full-surah audio & exact millisecond ayah-timing service
+/// supporting both Hafs and Shu'bah reciters (and any future Riwayah).
+class Mp3QuranTimingService {
+  Mp3QuranTimingService._();
+
+  static final Map<String, List<AyahTimingSegment>> _memoryCache = {};
+
+  static const Map<QuranReader, Mp3QuranReciterSource> _sources = {
+    // --- Shu'bah 'an 'Asim ---
+    QuranReader.shubahAlHudhaifi: Mp3QuranReciterSource(
+      timingReadId: 305,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/',
+    ),
+    QuranReader.shubahAhmadDeeban: Mp3QuranReciterSource(
+      timingReadId: 276,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r2/',
+    ),
+    QuranReader.shubahSaberAbdulhakam: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://cdn.mp3quran.net/audio/saber-abdulhakam/r7/',
+    ),
+
+    // --- Hafs 'an 'Asim (all 114-surah verified MP3Quran timed reads) ---
+    QuranReader.yaserAldosary: Mp3QuranReciterSource(
+      timingReadId: 92,
+      folderUrl: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/',
+    ),
+    QuranReader.ibrahimAldosary: Mp3QuranReciterSource(
+      timingReadId: 232,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/',
+    ),
+    QuranReader.aymanSwaid: Mp3QuranReciterSource(
+      timingReadId: 10925,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ayman-rushdi-swaid/r1/',
+    ),
+    QuranReader.alhasri: Mp3QuranReciterSource(
+      timingReadId: 118,
+      folderUrl: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r1/',
+    ),
+    QuranReader.almenshawi: Mp3QuranReciterSource(
+      timingReadId: 112,
+      folderUrl: 'https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/',
+    ),
+    QuranReader.abdulBased: Mp3QuranReciterSource(
+      timingReadId: 51,
+      folderUrl: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/',
+    ),
+    QuranReader.alafasi: Mp3QuranReciterSource(
+      timingReadId: 123,
+      folderUrl: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/',
+    ),
+    QuranReader.abdullahBasfar: Mp3QuranReciterSource(
+      timingReadId: 60,
+      folderUrl: 'https://cdn.mp3quran.net/audio/abdullah-basfar/r1/',
+    ),
+    QuranReader.abdullahMatroud: Mp3QuranReciterSource(
+      timingReadId: 59,
+      folderUrl: 'https://cdn.mp3quran.net/audio/abdullah-matrood/r1/',
+    ),
+    QuranReader.abuBakrAlshatiri: Mp3QuranReciterSource(
+      timingReadId: 4,
+      folderUrl: 'https://cdn.mp3quran.net/audio/abubakr-shatri/r1/',
+    ),
+    QuranReader.ahmedAlajamy: Mp3QuranReciterSource(
+      timingReadId: 5,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/',
+    ),
+    QuranReader.haniRifai: Mp3QuranReciterSource(
+      timingReadId: 89,
+      folderUrl: 'https://cdn.mp3quran.net/audio/hani-rifai/r1/',
+    ),
+    QuranReader.abdullaahAwwaad: Mp3QuranReciterSource(
+      timingReadId: 62,
+      folderUrl: 'https://cdn.mp3quran.net/audio/abdullah-juhani/r1/',
+    ),
+    QuranReader.ahmedNeana: Mp3QuranReciterSource(
+      timingReadId: 9,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-naina/r1/',
+    ),
+    QuranReader.akramAlALqimy: Mp3QuranReciterSource(
+      timingReadId: 10,
+      folderUrl: 'https://cdn.mp3quran.net/audio/akram-alaqmi/r1/',
+    ),
+    QuranReader.faresAbbad: Mp3QuranReciterSource(
+      timingReadId: 81,
+      folderUrl: 'https://cdn.mp3quran.net/audio/fares-abbad/r1/',
+    ),
+    QuranReader.maherAlmuaqly: Mp3QuranReciterSource(
+      timingReadId: 102,
+      folderUrl: 'https://cdn.mp3quran.net/audio/maher-muaiqly/r1/',
+    ),
+    QuranReader.nabilRifa3i: Mp3QuranReciterSource(
+      timingReadId: 87,
+      folderUrl: 'https://cdn.mp3quran.net/audio/nabil-rifai/r1/',
+    ),
+    QuranReader.naserAlqatami: Mp3QuranReciterSource(
+      timingReadId: 86,
+      folderUrl: 'https://cdn.mp3quran.net/audio/nasser-qatami/r1/',
+    ),
+    QuranReader.saoodAlShuraym: Mp3QuranReciterSource(
+      timingReadId: 31,
+      folderUrl: 'https://cdn.mp3quran.net/audio/saud-shuraim/r1/',
+    ),
+    QuranReader.mahmoudAliAlBanna: Mp3QuranReciterSource(
+      timingReadId: 121,
+      folderUrl: 'https://cdn.mp3quran.net/audio/mahmoud-banna/r1/',
+    ),
+    QuranReader.warshAbdulBasit: Mp3QuranReciterSource(
+      timingReadId: 52,
+      folderUrl: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r2/',
+    ),
+  };
+
+  static bool supportsFullSurahStream(QuranReader reader) => _sources.containsKey(reader);
+
+  static String? surahMp3Url(QuranReader reader, int surahNumber) {
+    return _sources[reader]?.surahUrl(surahNumber);
+  }
+
+  static int? timingReadId(QuranReader reader) => _sources[reader]?.timingReadId;
+
+  /// Loads exact millisecond ayah timing segments from memory -> disk cache -> MP3Quran v3 API.
+  static Future<List<AyahTimingSegment>> getSurahTimings(
+    QuranReader reader,
+    int surahNumber,
+  ) async {
+    final readId = timingReadId(reader);
+    if (readId == null) return const [];
+
+    final cacheKey = '${readId}_$surahNumber';
+    final cachedMem = _memoryCache[cacheKey];
+    if (cachedMem != null) return cachedMem;
+
+    File? diskFile;
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      diskFile = File('${dir.path}/audio_timings/$cacheKey.json');
+      if (await diskFile.exists()) {
+        final raw = await diskFile.readAsString();
+        final list = (json.decode(raw) as List<dynamic>)
+            .map((e) => AyahTimingSegment.fromJson(Map<String, dynamic>.from(e as Map)))
+            .where((s) => s.ayahNumber > 0)
+            .toList(growable: false);
+        if (list.isNotEmpty) {
+          _memoryCache[cacheKey] = list;
+          return list;
+        }
+      }
+    } catch (_) {}
+
+    // Fetch tiny JSON (~3KB) from official MP3Quran v3 timing endpoint
+    try {
+      final uri = Uri.parse(
+        'https://www.mp3quran.net/api/v3/ayat_timing?surah=$surahNumber&read=$readId',
+      );
+      final resp = await http.get(uri).timeout(const Duration(seconds: 6));
+      if (resp.statusCode == 200) {
+        final decoded = json.decode(resp.body);
+        if (decoded is List) {
+          final segments = decoded
+              .whereType<Map>()
+              .map((e) => AyahTimingSegment.fromJson(Map<String, dynamic>.from(e)))
+              .where((s) => s.ayahNumber > 0)
+              .toList(growable: false);
+          if (segments.isNotEmpty) {
+            _memoryCache[cacheKey] = segments;
+            if (diskFile != null) {
+              try {
+                await diskFile.parent.create(recursive: true);
+                await diskFile.writeAsString(
+                  json.encode(segments.map((s) => s.toJson()).toList()),
+                );
+              } catch (_) {}
+            }
+            return segments;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return const [];
+  }
+
+  /// Returns exact millisecond start time for [ayahNumber], or null if unavailable.
+  static int? findStartMsForAyah(List<AyahTimingSegment> segments, int ayahNumber) {
+    if (segments.isEmpty) return null;
+    for (final s in segments) {
+      if (s.ayahNumber == ayahNumber) return s.startMs;
+    }
+    return null;
+  }
+
+  /// Resolves which ayah number is currently being recited at [positionMs].
+  static int? findAyahAtPositionMs(List<AyahTimingSegment> segments, int positionMs) {
+    if (segments.isEmpty) return null;
+    AyahTimingSegment? best;
+    for (final s in segments) {
+      if (positionMs >= s.startMs && positionMs < s.endMs) {
+        return s.ayahNumber;
+      }
+      if (s.startMs <= positionMs) {
+        best = s;
+      }
+    }
+    return best?.ayahNumber ?? segments.first.ayahNumber;
+  }
+
+  /// Character-weighted fallback ratio for reciters without server millisecond timestamps.
+  /// Accounts for real Arabic character length of every ayah (plus Basmalah overhead).
+  static double estimateCharWeightedRatio(List<Ayah> fullSurahAyahs, int targetAyahNumber) {
+    if (targetAyahNumber <= 1 || fullSurahAyahs.isEmpty) return 0.0;
+
+    final realAyahs = fullSurahAyahs
+        .where((a) => !a.isBasmalah || a.surahNumber == 1)
+        .toList(growable: false);
+    if (realAyahs.isEmpty) return 0.0;
+
+    final surahNum = realAyahs.first.surahNumber;
+    // Non-Fatihah, non-Tawbah surahs start with spoken Basmalah (~24 chars)
+    final basmalahWeight = (surahNum != 1 && surahNum != 9) ? 26.0 : 0.0;
+    double beforeWeight = basmalahWeight;
+    double totalWeight = basmalahWeight;
+
+    for (final a in realAyahs) {
+      final w = a.text.replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED\s]'), '').length + 4.0;
+      if (a.number < targetAyahNumber) {
+        beforeWeight += w;
+      }
+      totalWeight += w;
+    }
+
+    if (totalWeight <= 0) return 0.0;
+    return (beforeWeight / totalWeight).clamp(0.01, 0.97);
+  }
+}

@@ -5,6 +5,7 @@ import '../../../../core/extentions/extentions.dart';
 import '../../../../core/packages/app_internet_connection/app_internet_connection.dart';
 import '../../../../core/packages/audio_manager/audio_manager.dart';
 import '../../../../core/services/files_service.dart';
+import '../../../../core/services/mp3quran_timing_service.dart';
 import '../../../../core/utils/api/ayah/ayah_api.dart';
 import '../../../../core/utils/api/consumer/consumer.dart';
 import '../../../../core/utils/enums/enums.dart';
@@ -59,10 +60,15 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
 
       await _fileService.ensureInitialized();
       final readerLabel = _safeReaderLabel(quranReader);
+      final firstAyah = ayahs[startAyahIndex.clamp(0, ayahs.length - 1)];
 
-      // Surah-level streaming (e.g., official MP3Quran Shu'bah 'an 'Asim reciters)
-      if (quranReader.isSurahLevelAudio) {
-        final firstAyah = ayahs[startAyahIndex.clamp(0, ayahs.length - 1)];
+      // Detect if the user requested custom per-ayah repeat (e.g., ayahRepeat > 1)
+      final hasAyahRepetition = ayahs.length >= 2 && ayahs[0].number == ayahs[1].number;
+
+      // Unified Full-Surah MP3 + Exact Millisecond Ayah Timing Engine
+      // Works identically across BOTH Hafs and Shu'bah so the system media widget &
+      // floating mini player ALWAYS show the full surah duration while starting at the exact ayah!
+      if (!hasAyahRepetition && Mp3QuranTimingService.supportsFullSurahStream(quranReader)) {
         final localFullPath =
             _fileService.surahFullMp3Path(firstAyah.surahNumber, quranReader);
         final String resolvedSource;
@@ -71,38 +77,57 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
         } else {
           final conn = await _internetConnection.checkAppConnectivity();
           if (conn == AppConnectivityResult.none) {
-            throw AudioException('لا يوجد اتصال بالإنترنت لتشغيل تلاوة شعبة');
+            throw AudioException('لا يوجد اتصال بالإنترنت والسورة غير محمّلة محلياً');
           }
           resolvedSource = _ayahApi.getSurahStreamUrl(firstAyah.surahNumber, quranReader);
         }
 
-        // Estimate seek ratio when starting mid-surah so Shu'bah starts near the chosen ayah
-        double? seekRatio;
-        if (firstAyah.number > 1 && ayahs.length > 1) {
-          final totalAyahsInList = ayahs.last.number;
-          if (totalAyahsInList > 1) {
-            seekRatio = ((firstAyah.number - 1) / totalAyahsInList).clamp(0.02, 0.96);
+        // Load exact millisecond ayah timings (cached locally for offline & instant reuse)
+        final timings = await Mp3QuranTimingService.getSurahTimings(
+          quranReader,
+          firstAyah.surahNumber,
+        );
+
+        Duration? initialPosition;
+        double? fallbackSeekRatio;
+
+        final exactStartMs = Mp3QuranTimingService.findStartMsForAyah(timings, firstAyah.number);
+        if (exactStartMs != null) {
+          initialPosition = Duration(milliseconds: exactStartMs);
+        } else if (firstAyah.number > 1) {
+          fallbackSeekRatio = Mp3QuranTimingService.estimateCharWeightedRatio(
+            ayahs,
+            firstAyah.number,
+          );
+          if (fallbackSeekRatio <= 0.01 && ayahs.last.number > 1) {
+            fallbackSeekRatio = ((firstAyah.number - 1) / ayahs.last.number).clamp(0.02, 0.96);
           }
         }
 
+        final riwayahAlbum = quranReader.isSurahLevelAudio
+            ? 'رواية شعبة عن عاصم'
+            : 'رواية حفص عن عاصم';
         final surahFile = AudioFile(
           path: resolvedSource,
           metasTitle: firstAyah.surahName.isNotEmpty
               ? firstAyah.surahName.removeTashkil
               : 'سورة ${firstAyah.surahNumber}',
           metasArtist: readerLabel,
-          metasAlbum: 'رواية شعبة عن عاصم',
+          metasAlbum: riwayahAlbum,
           extra: firstAyah.toJson(),
         );
         return await _audioService.playPauseMultibleAudio(
           [surahFile],
           0,
           onComplate,
-          initialSeekRatio: seekRatio,
+          initialPosition: initialPosition,
+          initialSeekRatio: fallbackSeekRatio,
+          ayahTimings: timings,
+          timingAyahs: ayahs,
         );
       }
 
-      // Ayah-by-ayah playback (prefers local cached MP3s, streams via HTTPS otherwise)
+      // Ayah-by-ayah fallback (for per-ayah memorization repetition or EveryAyah-only reciters)
       final List<AudioFile> audioFiles = [];
       bool needsNetwork = false;
 
@@ -131,7 +156,7 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
             path: resolvedSource,
             metasTitle: ayah.surahName.isNotEmpty ? ayah.surahName.removeTashkil : 'القرآن الكريم',
             metasArtist: readerLabel,
-            metasAlbum: ayah.number.toString(),
+            metasAlbum: 'آية ${ayah.number}',
             extra: ayah.toJson(),
           ),
         );
