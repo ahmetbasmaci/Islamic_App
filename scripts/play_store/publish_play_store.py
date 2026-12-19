@@ -14,6 +14,7 @@ import glob
 import json
 import os
 import sys
+import time
 from typing import Dict, List
 
 from google.oauth2 import service_account
@@ -21,6 +22,18 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
 SCOPES = ['https://www.googleapis.com/auth/androidpublisher']
+
+
+def exec_retry(request_factory, attempts: int = 4):
+    last_err = None
+    for i in range(attempts):
+        try:
+            return request_factory().execute(num_retries=3)
+        except (ConnectionResetError, TimeoutError, OSError) as err:
+            last_err = err
+            if i + 1 < attempts:
+                time.sleep(2 * (i + 1))
+    raise last_err
 
 
 def load_dotenv(path: str = '.env') -> None:
@@ -87,44 +100,52 @@ def upload_listings(service, package_name: str, edit_id: str, metadata_dir: str)
             if not os.path.exists(icon_path):
                 icon_path = os.path.join(metadata_dir, 'icon.png')
             if os.path.exists(icon_path):
-                service.edits().images().upload(
-                    packageName=package_name,
-                    editId=edit_id,
-                    language=lang,
-                    imageType='icon',
-                    media_body=MediaFileUpload(icon_path, mimetype='image/png', resumable=True),
-                ).execute()
+                exec_retry(
+                    lambda p=icon_path, l=lang: service.edits().images().upload(
+                        packageName=package_name,
+                        editId=edit_id,
+                        language=l,
+                        imageType='icon',
+                        media_body=MediaFileUpload(p, mimetype='image/png', resumable=False),
+                    )
+                )
                 print(f'Uploaded icon for {lang}')
 
             fg_path = os.path.join(lang_dir, 'featureGraphic.png')
             if not os.path.exists(fg_path):
                 fg_path = os.path.join(metadata_dir, 'featureGraphic.png')
             if os.path.exists(fg_path):
-                service.edits().images().upload(
-                    packageName=package_name,
-                    editId=edit_id,
-                    language=lang,
-                    imageType='featureGraphic',
-                    media_body=MediaFileUpload(fg_path, mimetype='image/png', resumable=True),
-                ).execute()
+                exec_retry(
+                    lambda p=fg_path, l=lang: service.edits().images().upload(
+                        packageName=package_name,
+                        editId=edit_id,
+                        language=l,
+                        imageType='featureGraphic',
+                        media_body=MediaFileUpload(p, mimetype='image/png', resumable=False),
+                    )
+                )
                 print(f'Uploaded featureGraphic for {lang}')
 
             shots = sorted(glob.glob(os.path.join(lang_dir, 'phoneScreenshots', '*.png')))
             if shots:
-                service.edits().images().deleteall(
-                    packageName=package_name,
-                    editId=edit_id,
-                    language=lang,
-                    imageType='phoneScreenshots',
-                ).execute()
-                for sp in shots[:8]:
-                    service.edits().images().upload(
+                exec_retry(
+                    lambda l=lang: service.edits().images().deleteall(
                         packageName=package_name,
                         editId=edit_id,
-                        language=lang,
+                        language=l,
                         imageType='phoneScreenshots',
-                        media_body=MediaFileUpload(sp, mimetype='image/png', resumable=True),
-                    ).execute()
+                    )
+                )
+                for sp in shots[:8]:
+                    exec_retry(
+                        lambda p=sp, l=lang: service.edits().images().upload(
+                            packageName=package_name,
+                            editId=edit_id,
+                            language=l,
+                            imageType='phoneScreenshots',
+                            media_body=MediaFileUpload(p, mimetype='image/png', resumable=False),
+                        )
+                    )
                 print(f'Uploaded {min(len(shots), 8)} phoneScreenshots for {lang}')
 
 
