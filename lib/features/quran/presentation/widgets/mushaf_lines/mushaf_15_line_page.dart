@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
@@ -53,7 +54,9 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       buildWhen: (prev, curr) =>
           prev.loadedPages[widget.page] != curr.loadedPages[widget.page] ||
           prev.activeRiwayah != curr.activeRiwayah ||
-          prev.showDiffsWithCounterpart != curr.showDiffsWithCounterpart,
+          prev.showDiffsWithCounterpart != curr.showDiffsWithCounterpart ||
+          prev.memorizationMode != curr.memorizationMode ||
+          prev.revealedMemorizationKeys != curr.revealedMemorizationKeys,
       builder: (context, qiraatState) {
         final layout = qiraatState.loadedPages[widget.page] ??
             context.read<MushafQiraatCubit>().getCachedPageSync(widget.page);
@@ -286,8 +289,9 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           selectedAyah.number == word.ayahNumber;
       final isMarkedAyah =
           hasMarked && markedKeys.contains('${word.surahNumber}:${word.ayahNumber}');
+      final isMasked = qiraatState.isWordMasked(word);
       final showDiffHighlight =
-          qiraatState.showDiffsWithCounterpart && word.hasDiffBetweenHafsAndShubah;
+          !isMasked && qiraatState.showDiffsWithCounterpart && word.hasDiffBetweenHafsAndShubah;
 
       final displayText = word.textFor(qiraatState.activeRiwayah);
       final TextStyle style = word.isAyahEnd
@@ -300,7 +304,25 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
         style: style,
       );
 
-      if (showDiffHighlight) {
+      if (isMasked) {
+        final maskFill = context.themeColors.primary.withValues(
+          alpha: context.isDark ? 0.22 : 0.13,
+        );
+        wordWidget = DecoratedBox(
+          decoration: BoxDecoration(
+            color: maskFill,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(
+              color: context.themeColors.primary.withValues(alpha: 0.25),
+              width: 0.7,
+            ),
+          ),
+          child: Opacity(
+            opacity: 0.0,
+            child: wordWidget,
+          ),
+        );
+      } else if (showDiffHighlight) {
         wordWidget = DecoratedBox(
           decoration: BoxDecoration(
             color: diffBg,
@@ -462,6 +484,12 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required MushafQiraatState qiraatState,
     required bool isDiffHighlight,
   }) {
+    if (qiraatState.isMemorizationActive && !word.isAyahEnd) {
+      HapticFeedback.selectionClick();
+      context.read<MushafQiraatCubit>().toggleRevealMemorizationWord(word);
+      return;
+    }
+
     if (isDiffHighlight) {
       _openAyahSheet(
         context: context,

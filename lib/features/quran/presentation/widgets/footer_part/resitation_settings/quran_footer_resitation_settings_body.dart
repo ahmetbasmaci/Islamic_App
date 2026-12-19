@@ -13,8 +13,8 @@ class QuranFooterResitationSettingsBody extends StatelessWidget {
         QuranFooterResitationSettingsSelectReader(),
         AppHorizontalDivider(),
         QuranFooterResitationSettingsSelectAyahsLimits(),
-        // AppHorizontalDivider(),
-        //QuranFooterResitationSettingsSelectRepeat(),
+        AppHorizontalDivider(),
+        QuranFooterResitationSettingsSelectRepeat(),
       ],
     );
   }
