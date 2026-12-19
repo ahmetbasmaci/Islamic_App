@@ -24,6 +24,7 @@ class MainShellPage extends StatefulWidget {
   });
 
   static const double navBarHeight = 66.0;
+  static const int quranTabIndex = 2;
 
   final StatefulNavigationShell navigationShell;
 
@@ -218,7 +219,7 @@ class _MainShellPageState extends State<MainShellPage> {
   @override
   Widget build(BuildContext context) {
     final currentIndex = widget.navigationShell.currentIndex;
-    final isQuranTab = currentIndex == 0;
+    final isQuranTab = currentIndex == MainShellPage.quranTabIndex;
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return BlocBuilder<QuranCubit, QuranState>(
@@ -236,7 +237,7 @@ class _MainShellPageState extends State<MainShellPage> {
             if (isInPageTafseer) {
               context.read<QuranCubit>().changeShowTafseerPage();
             } else if (!isQuranTab) {
-              _onSelectTab(context, 0);
+              _onSelectTab(context, MainShellPage.quranTabIndex);
             }
           },
           child: Scaffold(
@@ -313,11 +314,6 @@ class _ModernBottomNavBar extends StatelessWidget {
 
     final items = [
       (
-        label: strings.quran,
-        icon: Icons.menu_book_outlined,
-        activeIcon: Icons.menu_book_rounded,
-      ),
-      (
         label: strings.home,
         icon: Icons.auto_awesome_outlined,
         activeIcon: Icons.auto_awesome_rounded,
@@ -326,6 +322,11 @@ class _ModernBottomNavBar extends StatelessWidget {
         label: strings.muslimZikrs,
         icon: Icons.spa_outlined,
         activeIcon: Icons.spa_rounded,
+      ),
+      (
+        label: strings.quran,
+        icon: Icons.menu_book_outlined,
+        activeIcon: Icons.menu_book_rounded,
       ),
       (
         label: strings.prayTimes,

@@ -76,21 +76,7 @@ GoRouter appRouter = GoRouter(
         navigationShell: navigationShell,
       ),
       branches: [
-        // Tab 0: Mushaf (Default Screen)
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.quran.path,
-              name: AppRoutes.quran.name,
-              builder: (context, state) => BlocProvider(
-                create: (context) => GetItManager.instance.quranReaderSurahDownloadCubit,
-                child: const QuranPage(),
-              ),
-            ),
-          ],
-        ),
-
-        // Tab 1: Daily Feed ("زاد اليوم" - formerly Home)
+        // Tab 0: Daily Feed ("زاد اليوم")
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -104,7 +90,7 @@ GoRouter appRouter = GoRouter(
           ],
         ),
 
-        // Tab 2: Azkar Hub
+        // Tab 1: Azkar Hub
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -113,6 +99,20 @@ GoRouter appRouter = GoRouter(
               builder: (context, state) => BlocProvider(
                 create: (context) => GetItManager.instance.azkarCubit,
                 child: const AllAzkarsPage(),
+              ),
+            ),
+          ],
+        ),
+
+        // Tab 2 (Center): Mushaf (Default Screen via initialLocation)
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: AppRoutes.quran.path,
+              name: AppRoutes.quran.name,
+              builder: (context, state) => BlocProvider(
+                create: (context) => GetItManager.instance.quranReaderSurahDownloadCubit,
+                child: const QuranPage(),
               ),
             ),
           ],
