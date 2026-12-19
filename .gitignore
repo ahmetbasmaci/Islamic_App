@@ -48,3 +48,7 @@ app.*.map.json
 /android/app/release
 **/android/key.properties
 **/android/app/upload-keystore.jks
+*.jks
+*.keystore
+.env
+*service-account*.json
