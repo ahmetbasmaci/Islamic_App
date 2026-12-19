@@ -90,6 +90,24 @@ class MorePage extends StatelessWidget {
               title: isAr ? 'العبادات والمحفوظات' : 'Worship & Saved',
               items: [
                 _MoreMenuItem(
+                  title: isAr ? 'المسبحة الذكية' : 'Smart Tasbih',
+                  subtitle: isAr
+                      ? 'عداد تسبيح تفاعلي بالأذكار المأثورة والاهتزاز الهادئ'
+                      : 'Interactive digital tasbih counter',
+                  icon: Icons.touch_app_rounded,
+                  accent: context.themeColors.primary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.tasbih),
+                ),
+                _MoreMenuItem(
+                  title: isAr ? 'التقويم الهجري والأيام البيض' : 'Hijri Calendar',
+                  subtitle: isAr
+                      ? 'التاريخ الهجري، الأيام البيض (١٣-١٤-١٥)، والمناسبات الإسلامية'
+                      : 'Hijri calendar, White Days & Islamic occasions',
+                  icon: Icons.calendar_month_rounded,
+                  accent: context.themeColors.secondary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.hijriCalendar),
+                ),
+                _MoreMenuItem(
                   title: isAr ? 'بوصلة القبلة' : 'Qibla Compass',
                   subtitle: isAr
                       ? 'تحديد اتجاه الكعبة المشرفة بدقة وبدون إنترنت'

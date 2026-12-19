@@ -6,6 +6,7 @@ import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/pages/favorite_page.dart';
+import 'package:zad_almumin/features/hijri_calendar/presentation/pages/hijri_calendar_page.dart';
 import 'package:zad_almumin/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/presentation/pages/quran_questions_page.dart';
@@ -13,6 +14,7 @@ import 'package:zad_almumin/features/shell/presentation/pages/main_shell_page.da
 import 'package:zad_almumin/features/shell/presentation/pages/more_page.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/sources_page.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
+import 'package:zad_almumin/features/tasbih/presentation/pages/tasbih_page.dart';
 import '../../features/alarm/alarm.dart';
 import '../../features/home/home.dart';
 import '../../features/pray_times/pray_times.dart';
@@ -45,6 +47,8 @@ enum AppRoutes {
   appDeveloper("/appDeveloper"),
   favorite("/favorite"),
   sources("/sources"),
+  tasbih("/tasbih"),
+  hijriCalendar("/hijriCalendar"),
   ;
 
   const AppRoutes(this.path);
@@ -280,6 +284,24 @@ GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) => buildAppTransitionPage(
         state: state,
         child: const SourcesPage(),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.tasbih.path,
+      name: AppRoutes.tasbih.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const TasbihPage(),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.hijriCalendar.path,
+      name: AppRoutes.hijriCalendar.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const HijriCalendarPage(),
       ),
     ),
   ],

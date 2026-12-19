@@ -51,6 +51,7 @@ enum AlarmType {
   quranKahfSure,
   mondayFasting,
   thursdayFasting,
+  whiteDaysFasting,
   fajrAdhan,
   duhrAdhan,
   asrAdhan,

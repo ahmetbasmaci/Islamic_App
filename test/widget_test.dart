@@ -5,6 +5,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/extentions/enum_extentions.dart';
+import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -16,6 +17,7 @@ import 'package:zad_almumin/features/quran/data/models/ayah.dart';
 import 'package:zad_almumin/features/quran/data/models/surah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
+import 'package:zad_almumin/features/quran/presentation/cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import 'package:zad_almumin/features/quran/presentation/widgets/mushaf_lines/qiraat_diff_highlighter.dart';
 
 void main() {
@@ -270,6 +272,78 @@ void main() {
       expect(indices.firstDiffIndices, {4});
       expect(indices.secondDiffIndices, {4});
       expect(tokensA[5], '٨٥');
+    });
+
+    test('HijriCalendarService converts dates round-trip and schedules White Days reminders', () {
+      final sample = DateTime(2026, 3, 1);
+      final hijri = HijriCalendarService.gregorianToHijri(sample);
+      expect(hijri.year, greaterThanOrEqualTo(1447));
+      expect(hijri.month, inInclusiveRange(1, 12));
+      expect(hijri.day, inInclusiveRange(1, 30));
+
+      final back = HijriCalendarService.hijriToGregorian(hijri.year, hijri.month, hijri.day);
+      expect((back.difference(sample).inDays).abs(), lessThanOrEqualTo(1));
+
+      final reminders = HijriCalendarService.upcomingWhiteDaysReminders(
+        DateTime(2026, 3, 1, 10, 0),
+        hour: 20,
+        minute: 0,
+        count: 3,
+      );
+      expect(reminders.length, 3);
+      for (final r in reminders) {
+        expect(r.fastingHijriDay.isWhiteDay, isTrue);
+        expect(r.fireAt.hour, 20);
+        expect(r.fireAt.isAfter(DateTime(2026, 3, 1, 10, 0)), isTrue);
+      }
+    });
+
+    test('MushafQiraatState memorization mode masks words cleanly and honors reveal keys', () {
+      const w1 = MushafWord(
+        id: 1,
+        page: 1,
+        lineNumber: 2,
+        positionInLine: 1,
+        surahNumber: 1,
+        ayahNumber: 2,
+        wordIndexInAyah: 1,
+        isAyahEnd: false,
+        hafsText: 'ٱلۡحَمۡدُ',
+      );
+      const w2 = MushafWord(
+        id: 2,
+        page: 1,
+        lineNumber: 2,
+        positionInLine: 2,
+        surahNumber: 1,
+        ayahNumber: 2,
+        wordIndexInAyah: 2,
+        isAyahEnd: false,
+        hafsText: 'لِلَّهِ',
+      );
+      const endMarker = MushafWord(
+        id: 3,
+        page: 1,
+        lineNumber: 2,
+        positionInLine: 3,
+        surahNumber: 1,
+        ayahNumber: 2,
+        wordIndexInAyah: 3,
+        isAyahEnd: true,
+        hafsText: '٢',
+      );
+
+      final hideAyahs = MushafQiraatState.initial().copyWith(
+        memorizationMode: MemorizationMaskMode.hideAyahs,
+      );
+      expect(hideAyahs.isWordMasked(w1), isFalse); // first cue word stays visible
+      expect(hideAyahs.isWordMasked(w2), isTrue);
+      expect(hideAyahs.isWordMasked(endMarker), isFalse);
+
+      final revealed = hideAyahs.copyWith(
+        revealedMemorizationKeys: {hideAyahs.memorizationKeyForWord(w2)},
+      );
+      expect(revealed.isWordMasked(w2), isFalse);
     });
   });
 }
