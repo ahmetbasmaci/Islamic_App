@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/core/extentions/dart_extention.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../../../core/utils/enums/enums.dart';
 import '../../../quran_questions.dart';
@@ -11,28 +11,31 @@ class QuranQuestionsSelectDifferentTestType extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         const Text('نوع الاختبار:'),
-        BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
-          builder: (context, state) {
-            return DropdownButton<QuestionType>(
-              value: context.read<QuranQuestionsCubit>().state.questionType,
-              iconEnabledColor: context.themeColors.primary,
-              onChanged: (QuestionType? val) {
-                if (context.read<QuranQuestionsCubit>().state.questionType != val) {
-                  context.read<QuranQuestionsCubit>().changeQuestionType(val!);
-                  {
-                    // getNextQuestion(context);
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 150,
+          child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+            builder: (context, state) {
+              return AppModernDropdown<QuestionType>(
+                value: state.questionType,
+                compact: true,
+                minMenuWidth: 165,
+                menuTitle: 'نوع الاختبار',
+                onChanged: (val) {
+                  if (state.questionType != val) {
+                    context.read<QuranQuestionsCubit>().changeQuestionType(val);
                   }
-                }
-              },
-              items: [
-                const DropdownMenuItem(value: QuestionType.ayahInJuzAndPage, child: Text('الايات')),
-                const DropdownMenuItem(value: QuestionType.surahInJuz, child: Text('السور')),
-              ],
-            );
-          },
+                },
+                items: const [
+                  AppModernDropdownItem(value: QuestionType.ayahInJuzAndPage, label: 'الآيات'),
+                  AppModernDropdownItem(value: QuestionType.surahInJuz, label: 'السور'),
+                ],
+              );
+            },
+          ),
         ),
       ],
     );

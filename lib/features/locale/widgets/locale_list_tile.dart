@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import '../cubit/locale_cubit.dart';
 import '../../../config/local/l10n.dart';
 import '../../../core/utils/resources/app_icons.dart';
@@ -35,21 +36,22 @@ class LocaleListTile extends StatelessWidget {
           title: Text(AppStrings.of(context).language),
           subtitle: Text(AppStrings.of(context).changeLanguage),
           leading: AppIcons.language,
-          trailing: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
+          trailing: SizedBox(
+            width: 122,
+            child: AppModernDropdown<String>(
               value: current,
-              borderRadius: BorderRadius.circular(12),
-              onChanged: (String? newValue) {
-                if (newValue != null) {
-                  context.read<LocaleCubit>().changeLocale(newValue);
-                }
-              },
-              items: supported.map<DropdownMenuItem<String>>((code) {
-                return DropdownMenuItem<String>(
-                  value: code,
-                  child: Text(_displayNameForLocale(code)),
-                );
-              }).toList(),
+              compact: true,
+              minMenuWidth: 165,
+              menuTitle: AppStrings.of(context).language,
+              onChanged: (newValue) => context.read<LocaleCubit>().changeLocale(newValue),
+              items: supported
+                  .map(
+                    (code) => AppModernDropdownItem<String>(
+                      value: code,
+                      label: _displayNameForLocale(code),
+                    ),
+                  )
+                  .toList(),
             ),
           ),
         );

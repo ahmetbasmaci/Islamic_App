@@ -1,56 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/core/extentions/dart_extention.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../quran_questions.dart';
 
 class QuranQuestionsSelectToOption extends StatelessWidget {
   const QuranQuestionsSelectToOption({super.key, required this.isPage});
   final bool isPage;
+
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(isPage ? 'الى الصفحة    ' : 'الى الجزء    '),
-        BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
-          builder: (context, state) {
-            return DropdownButton<int>(
-              value: isPage
-                  ? context.read<QuranQuestionsCubit>().state.pageTo
-                  : context.read<QuranQuestionsCubit>().state.juzTo,
-              iconEnabledColor: context.themeColors.primary,
-              onChanged: (val) {
-                if (isPage) {
-                  context.read<QuranQuestionsCubit>().changePageTo(val!);
-                  if (context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerPage >
-                      context.read<QuranQuestionsCubit>().state.pageTo) {
-                    // context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerPage =
-                    //     context.read<QuranQuestionsCubit>().state.pageTo;
+        Text(isPage ? 'إلى الصفحة  ' : 'إلى الجزء  '),
+        SizedBox(
+          width: 84,
+          child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+            builder: (context, state) {
+              final start = isPage ? state.pageFrom : state.juzFrom;
+              final count = isPage ? (21 - state.pageFrom) : (31 - state.juzFrom);
+              return AppModernDropdown<int>(
+                compact: true,
+                minMenuWidth: 120,
+                menuTitle: isPage ? 'إلى الصفحة' : 'إلى الجزء',
+                value: isPage ? state.pageTo : state.juzTo,
+                onChanged: (val) {
+                  if (isPage) {
+                    context.read<QuranQuestionsCubit>().changePageTo(val);
+                  } else {
+                    context.read<QuranQuestionsCubit>().changeJuzTo(val);
                   }
-                } else {
-                  context.read<QuranQuestionsCubit>().changeJuzTo(val!);
-                  if (context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerJuz >
-                      context.read<QuranQuestionsCubit>().state.juzTo) {
-                    //  context.read<QuranQuestionsCubit>().state.selectedDropDownAnswerJuz =
-                    //     context.read<QuranQuestionsCubit>().state.juzTo;
-                  }
-                }
-              },
-              items: List.generate(
-                isPage
-                    ? 21 - context.read<QuranQuestionsCubit>().state.pageFrom
-                    : 31 - context.read<QuranQuestionsCubit>().state.juzFrom,
-                (index) => DropdownMenuItem(
-                  value: isPage
-                      ? context.read<QuranQuestionsCubit>().state.pageFrom + index
-                      : context.read<QuranQuestionsCubit>().state.juzFrom + index,
-                  child: Text(isPage
-                      ? '${context.read<QuranQuestionsCubit>().state.pageFrom + index}'
-                      : '${context.read<QuranQuestionsCubit>().state.juzFrom + index}'),
+                },
+                items: List.generate(
+                  count > 0 ? count : 1,
+                  (index) => AppModernDropdownItem(
+                    value: start + index,
+                    label: '${start + index}',
+                  ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ],
     );

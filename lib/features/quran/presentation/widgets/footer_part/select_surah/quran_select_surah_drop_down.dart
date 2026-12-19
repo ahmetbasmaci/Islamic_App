@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../../quran.dart';
 
@@ -25,37 +26,46 @@ class QuranSelectSurahDropDown extends StatelessWidget {
           (s) => s.name == selectedName || s.number == state.selectedPageInfo.surahNumber,
           orElse: () => surahs.first,
         );
+        final primary = context.themeColors.primary;
 
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: context.themeColors.primary.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: context.themeColors.primary.withValues(alpha: 0.14),
-            ),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              isExpanded: true,
-              isDense: true,
-              items: surahs
-                  .map(
-                    (item) => DropdownMenuItem<String>(
-                      value: item.name,
-                      child: QuranSeelctSurahDropDownMenuItem(surah: item),
+        return AppModernDropdown<String>(
+          value: matchingSurah.name,
+          preferOpenUpward: true,
+          compact: true,
+          searchable: true,
+          searchHint: 'ابحث عن سورة...',
+          leadingIcon: Icons.menu_book_rounded,
+          menuTitle: 'اختر السورة',
+          minMenuWidth: 230,
+          maxMenuHeight: context.height * 0.48,
+          onChanged: (newVal) => cubit.updateCurrentPageInfoBySurahName(newVal),
+          items: surahs
+              .map(
+                (surah) => AppModernDropdownItem<String>(
+                  value: surah.name,
+                  label: surah.name.removeTashkil,
+                  subtitle: 'ص ${surah.startAtPage.arabicNumber}',
+                  searchKeywords: '${surah.number} ${surah.name}',
+                  leading: Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                  )
-                  .toList(),
-              value: matchingSurah.name,
-              menuMaxHeight: context.height * .35,
-              onChanged: (newVal) {
-                if (newVal != null) {
-                  cubit.updateCurrentPageInfoBySurahName(newVal);
-                }
-              },
-            ),
-          ),
+                    child: Text(
+                      surah.number.arabicNumber,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: primary,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
         );
       },
     );

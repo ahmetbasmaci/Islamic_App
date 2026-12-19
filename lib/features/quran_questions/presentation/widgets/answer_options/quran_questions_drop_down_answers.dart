@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import 'package:zad_almumin/core/utils/resources/app_sizes.dart';
 import 'package:zad_almumin/core/utils/resources/app_styles.dart';
 
@@ -103,11 +104,27 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
             style: AppStyles.bodyMediumBold(context).copyWith(color: context.themeColors.success),
           ),
         ),
-        DropdownButton<int>(
-          value: valueSelected,
-          onChanged: context.read<QuranQuestionsCubit>().state.isPressed ? null : onChanged,
-          items: items,
-        )
+        SizedBox(
+          width: 96,
+          child: AppModernDropdown<int>(
+            value: valueSelected,
+            compact: true,
+            minMenuWidth: 130,
+            menuTitle: title,
+            onChanged: context.read<QuranQuestionsCubit>().state.isPressed
+                ? null
+                : (val) => onChanged(val),
+            items: items
+                .where((item) => item.value != null)
+                .map(
+                  (item) => AppModernDropdownItem<int>(
+                    value: item.value!,
+                    label: '${item.value}',
+                  ),
+                )
+                .toList(),
+          ),
+        ),
       ],
     );
   }

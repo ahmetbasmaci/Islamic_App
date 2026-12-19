@@ -18,6 +18,7 @@ class MushafPageDiffsSheet extends StatefulWidget {
     final quranCubit = context.read<QuranCubit>();
     return showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (_) => MultiBlocProvider(
