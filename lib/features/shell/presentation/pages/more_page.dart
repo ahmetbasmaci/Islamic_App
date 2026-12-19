@@ -63,6 +63,15 @@ class MorePage extends StatelessWidget {
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.tafseer),
                 ),
                 _MoreMenuItem(
+                  title: isAr ? 'إدارة تحميل التلاوات' : 'Offline Audio Downloads',
+                  subtitle: isAr
+                      ? 'تحميل السور للاستماع أوفلاين (حفص وشعبة) وإدارة المساحة'
+                      : 'Download surahs for offline listening & manage storage',
+                  icon: Icons.cloud_download_outlined,
+                  accent: context.themeColors.primary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.audioDownloads),
+                ),
+                _MoreMenuItem(
                   title: strings.quranRevidion,
                   subtitle: isAr
                       ? 'اختبر حفظك بأوائل الصفحات والأجزاء'

@@ -40,6 +40,7 @@ enum AppRoutes {
   qiraatGuide("/qiraatGuide"),
   tafseer("/tafseer"),
   quranReaderSurahDownloadScreen("/quranReaderSurahDownloadScreen"),
+  audioDownloads("/audioDownloads"),
   quranQuestions("/quranQuestions"),
   appDeveloper("/appDeveloper"),
   favorite("/favorite"),
@@ -228,6 +229,15 @@ GoRouter appRouter = GoRouter(
           create: (context) => GetItManager.instance.quranReaderSurahDownloadCubit,
           child: QuranReaderSurahDownloadScreen(reader: state.extra as QuranReader),
         ),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.audioDownloads.path,
+      name: AppRoutes.audioDownloads.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const AudioDownloadsManagerPage(),
       ),
     ),
     GoRoute(

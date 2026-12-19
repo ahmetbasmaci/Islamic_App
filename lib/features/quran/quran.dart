@@ -28,6 +28,7 @@ export 'presentation/cubit/quran_reader/quran_reader_cubit.dart';
 export 'presentation/cubit/quran_reader_surh_download_screen/quran_reader_surh_download_cubit.dart';
 export 'presentation/cubit/quran_reader_surh_download_screen/quran_reader_surh_download_item/quran_reader_surh_download_item_cubit.dart';
 export 'presentation/cubit/search/quran_search_cubit.dart';
+export 'presentation/pages/audio_downloads_manager_page.dart';
 export 'presentation/pages/quran_page.dart';
 export 'presentation/widgets/body_part/quran_ayah_widget.dart';
 export 'presentation/widgets/body_part/quran_basmalah_widget.dart';
