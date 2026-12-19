@@ -73,6 +73,9 @@ enum QuranReader {
   naserAlqatami,
   saoodAlShuraym,
   mahmoudAliAlBanna,
+  shubahAlHudhaifi,
+  shubahSaberAbdulhakam,
+  shubahAhmadDeeban,
 }
 
 enum SearchFilter { surahs, ayahs, pages }

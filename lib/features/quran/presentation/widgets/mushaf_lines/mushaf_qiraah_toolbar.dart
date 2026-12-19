@@ -5,8 +5,10 @@ import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
 
 import '../../../domain/entities/qiraah_riwayah.dart';
+import '../../cubit/audio/quran_audio_btn_cubit.dart';
 import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import '../../cubit/quran/quran_cubit.dart';
+import '../../cubit/quran_reader/quran_reader_cubit.dart';
 import 'mushaf_page_diffs_sheet.dart';
 
 class MushafQiraahToolbar extends StatelessWidget {
@@ -118,7 +120,11 @@ class MushafQiraahToolbar extends StatelessWidget {
         children: RiwayahCatalog.all.map((profile) {
           final isSelected = state.activeRiwayah == profile.riwayah;
           return GestureDetector(
-            onTap: () => cubit.selectRiwayah(profile.riwayah),
+            onTap: () {
+              cubit.selectRiwayah(profile.riwayah);
+              context.read<QuranReaderCubit>().syncForRiwayah(profile.riwayah);
+              context.read<QuranAudioButtonCubit>().stop();
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),

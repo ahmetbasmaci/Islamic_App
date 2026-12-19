@@ -1,5 +1,6 @@
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
+import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
 import '../../config/local/l10n.dart';
 import '../../features/alarm/data/models/alarm_model.dart';
 import '../../features/pray_times/data/models/time.dart';
@@ -138,7 +139,39 @@ extension QuranReadersExtentions on QuranReader {
         return AppStrings.of(AppConstants.context).mahmoudAliAlBanna;
       case QuranReader.abdullahMatroud:
         return AppStrings.of(AppConstants.context).abdullahMatroud;
+      case QuranReader.shubahAlHudhaifi:
+        return 'علي الحذيفي (شعبة)';
+      case QuranReader.shubahSaberAbdulhakam:
+        return 'صابر عبدالحكم (شعبة)';
+      case QuranReader.shubahAhmadDeeban:
+        return 'أحمد ديبان (شعبة)';
     }
+  }
+
+  /// Maps each reciter to its Qira'ah Riwayah so the Mushaf dropdown only shows
+  /// matching reciters for the active Riwayah (Hafs vs Shu'bah).
+  QiraahRiwayah? get supportedRiwayah {
+    switch (this) {
+      case QuranReader.shubahAlHudhaifi:
+      case QuranReader.shubahSaberAbdulhakam:
+      case QuranReader.shubahAhmadDeeban:
+        return QiraahRiwayah.shubahAsim;
+      case QuranReader.ibrahimAldosary:
+      case QuranReader.warshAbdulBasit:
+        return null; // Reserved for Warsh 'an Nafi' when enabled
+      default:
+        return QiraahRiwayah.hafsAsim;
+    }
+  }
+
+  /// True for reciters served as complete Surah MP3 streams (e.g. MP3Quran Shu'bah CDN).
+  bool get isSurahLevelAudio =>
+      this == QuranReader.shubahAlHudhaifi ||
+      this == QuranReader.shubahSaberAbdulhakam ||
+      this == QuranReader.shubahAhmadDeeban;
+
+  static List<QuranReader> readersForRiwayah(QiraahRiwayah riwayah) {
+    return QuranReader.values.where((r) => r.supportedRiwayah == riwayah).toList();
   }
 }
 
