@@ -10,6 +10,21 @@ enum ZikrCategories {
   toilet,
   haj,
   allahNames,
+  afterPrayer,
+  mosqueEnter,
+  mosqueExit,
+  homeEnter,
+  homeExit,
+  eatingBefore,
+  eatingAfter,
+  toiletEnter,
+  toiletExit,
+  adhanWudu,
+  distress,
+  rainWind,
+  ruqyahSick,
+  dailySunnah,
+  comprehensiveDua,
 }
 
 enum FavoriteZikrCategory {

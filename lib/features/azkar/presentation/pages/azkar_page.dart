@@ -7,17 +7,19 @@ import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/navigator_helper.dart';
 import '../../../../core/helpers/toats_helper.dart';
 import '../../../../core/utils/enums/enums.dart';
-import '../../../../core/utils/resources/app_sizes.dart';
-import '../../../../core/utils/resources/app_styles.dart';
-import '../../../../core/widget/app_card_widgets/app_card_widgets.dart';
+import '../../../../core/widget/animations/app_motion.dart';
 import '../../../../core/widget/app_scaffold.dart';
+import '../../../../core/widget/buttons/copy_button.dart';
+import '../../../../core/widget/buttons/share_button.dart';
 import '../../../../core/widget/progress_indicator/app_circular_progress_indicator.dart';
+import '../../../favorite_button/presentation/widgets/favorite_button.dart';
 import '../../azkar.dart';
 import '../widgets/azkar_completion_celebration.dart';
 
 class _AzkarItemEntry {
   _AzkarItemEntry({
     required this.id,
+    required this.orderNumber,
     required this.title,
     required this.content,
     required this.description,
@@ -26,6 +28,7 @@ class _AzkarItemEntry {
   }) : remainingCount = initialCount;
 
   final String id;
+  final int orderNumber;
   final String title;
   final String content;
   final String description;
@@ -64,27 +67,34 @@ class _AzkarPageState extends State<AzkarPage> {
       final baseCount = model.count > 0 ? model.count : 1;
       if (model.haveList && model.list.isNotEmpty) {
         for (int i = 0; i < model.list.length; i++) {
-          final subZikr = (model.list[i]['zekr'] ?? '').toString();
-          if (subZikr.trim().isEmpty) continue;
-          final subTitle = i == 0 ? model.title : '${model.title} ${i + 1}';
+          final itemMap = model.list[i];
+          final subZikr = ((itemMap['content'] ?? itemMap['zekr']) ?? '').toString().trim();
+          if (subZikr.isEmpty) continue;
+          final subCount = int.tryParse((itemMap['count'] ?? '').toString()) ?? baseCount;
+          final subDesc = (itemMap['description'] ?? '').toString().trim();
+          final subTitle = i == 0 ? model.title : '${model.title} (${(i + 1).arabicNumber})';
+          seq++;
           _activeEntries.add(
             _AzkarItemEntry(
-              id: 'zikr_${seq++}',
+              id: 'zikr_$seq',
+              orderNumber: seq,
               title: subTitle,
               content: subZikr,
-              description: model.description,
-              initialCount: baseCount,
+              description: subDesc.isNotEmpty ? subDesc : model.description,
+              initialCount: subCount > 0 ? subCount : 1,
               sourceModel: model,
             ),
           );
         }
-      } else {
+      } else if (model.content.trim().isNotEmpty) {
+        seq++;
         _activeEntries.add(
           _AzkarItemEntry(
-            id: 'zikr_${seq++}',
+            id: 'zikr_$seq',
+            orderNumber: seq,
             title: model.title,
-            content: model.content,
-            description: model.description,
+            content: model.content.trim(),
+            description: model.description.trim(),
             initialCount: baseCount,
             sourceModel: model,
           ),
@@ -117,11 +127,11 @@ class _AzkarPageState extends State<AzkarPage> {
         animation: animation,
         isRemoving: true,
       ),
-      duration: const Duration(milliseconds: 360),
+      duration: const Duration(milliseconds: 340),
     );
 
     if (_activeEntries.isEmpty) {
-      Future.delayed(const Duration(milliseconds: 320), () {
+      Future.delayed(const Duration(milliseconds: 300), () {
         if (mounted) {
           setState(() => _completedAll = true);
         }
@@ -147,70 +157,11 @@ class _AzkarPageState extends State<AzkarPage> {
       child: FadeTransition(
         opacity: curved,
         child: ScaleTransition(
-          scale: Tween<double>(begin: 0.94, end: 1.0).animate(curved),
-          child: _buildZikrCardBody(context, entry, isRemoving: isRemoving),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildZikrCardBody(
-    BuildContext context,
-    _AzkarItemEntry entry, {
-    bool isRemoving = false,
-  }) {
-    final primary = context.themeColors.primary;
-    final success = context.themeColors.success;
-    final isDone = entry.remainingCount <= 0;
-    final accent = isDone ? success : primary;
-
-    return AppCardWithTappingAnimation(
-      canTap: !isDone && !isRemoving,
-      useMargin: true,
-      onTap: () {},
-      onTapUp: () => _onTapZikrCard(entry),
-      child: AppCardContent(
-        topPartWidget: AppCardTopPart(
-          centerWidget: Text(
-            entry.title,
-            textAlign: TextAlign.center,
-            style: AppStyles.titleMedium(context).copyWith(color: primary),
-          ),
-        ),
-        centerPartWidget: AppCardCenterPartWidget(
-          content: entry.content,
-          description: entry.description,
-        ),
-        footerPartWidget: Padding(
-          padding: EdgeInsets.only(top: AppSizes.cardPadding * 2),
-          child: Column(
-            children: [
-              AppCardContentFooterPartButtons(
-                content: entry.content,
-                item: entry.sourceModel,
-              ),
-              const SizedBox(height: 10),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: 54,
-                height: 54,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: context.isDark ? 0.22 : 0.11),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.4),
-                ),
-                child: isDone
-                    ? Icon(Icons.check_rounded, color: accent, size: 26)
-                    : Text(
-                        '${entry.remainingCount}',
-                        style: AppStyles.titleMedium(context).copyWith(
-                          color: accent,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-              ),
-            ],
+          scale: Tween<double>(begin: 0.95, end: 1.0).animate(curved),
+          child: _ModernZikrCard(
+            entry: entry,
+            isRemoving: isRemoving,
+            onTap: () => _onTapZikrCard(entry),
           ),
         ),
       ),
@@ -225,7 +176,7 @@ class _AzkarPageState extends State<AzkarPage> {
     final border = AppThemes.hairlineBorder(context.theme.brightness);
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      margin: const EdgeInsets.fromLTRB(16, 10, 16, 6),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: surface,
@@ -236,10 +187,10 @@ class _AzkarPageState extends State<AzkarPage> {
         children: [
           Row(
             children: [
-              Icon(Icons.spa_outlined, size: 17, color: primary),
+              Icon(Icons.spa_rounded, size: 17, color: primary),
               const SizedBox(width: 8),
               Text(
-                'المتبقي ${_activeEntries.length} من $_totalCount',
+                'المتبقي ${_activeEntries.length.arabicNumber} من ${_totalCount.arabicNumber}',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -248,10 +199,10 @@ class _AzkarPageState extends State<AzkarPage> {
               ),
               const Spacer(),
               Text(
-                '${(progress * 100).round()}%',
+                '${(progress * 100).round().arabicNumber}%',
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                   color: primary,
                 ),
               ),
@@ -266,7 +217,7 @@ class _AzkarPageState extends State<AzkarPage> {
               tween: Tween<double>(begin: 0, end: progress),
               builder: (context, val, _) => LinearProgressIndicator(
                 value: val,
-                minHeight: 6,
+                minHeight: 5.5,
                 backgroundColor: border,
                 valueColor: AlwaysStoppedAnimation<Color>(primary),
               ),
@@ -333,7 +284,7 @@ class _AzkarPageState extends State<AzkarPage> {
                 child: AnimatedList(
                   key: _animatedListKey,
                   controller: context.read<AzkarCubit>().scrollController,
-                  padding: const EdgeInsets.only(top: 6, bottom: 28),
+                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 28),
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
@@ -351,6 +302,313 @@ class _AzkarPageState extends State<AzkarPage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _ModernZikrCard extends StatelessWidget {
+  const _ModernZikrCard({
+    required this.entry,
+    required this.isRemoving,
+    required this.onTap,
+  });
+
+  final _AzkarItemEntry entry;
+  final bool isRemoving;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final secondary = context.themeColors.secondary;
+    final success = context.themeColors.success;
+    final onBg = context.themeColors.onBackground;
+
+    final isDone = entry.remainingCount <= 0;
+    final accent = isDone ? success : primary;
+    final completed = (entry.initialCount - entry.remainingCount).clamp(0, entry.initialCount);
+    final progress = entry.initialCount > 0 ? completed / entry.initialCount : 1.0;
+
+    final cleanTitle = entry.title.trim();
+    final cleanDesc = entry.description.trim();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: AppPressableScale(
+        borderRadius: BorderRadius.circular(20),
+        onTap: (!isDone && !isRemoving) ? onTap : null,
+        child: Container(
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isDone
+                  ? success.withValues(alpha: 0.45)
+                  : (completed > 0 ? primary.withValues(alpha: 0.34) : border),
+              width: completed > 0 ? 1.25 : 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(19),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Compact Top Bar: Title badge on right + Radial Progress Counter Ring on top-left
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: primary.withValues(alpha: isDark ? 0.18 : 0.09),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                cleanTitle.isNotEmpty
+                                    ? cleanTitle
+                                    : 'الذكر ${entry.orderNumber.arabicNumber}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12.2,
+                                  fontWeight: FontWeight.w700,
+                                  color: primary,
+                                ),
+                              ),
+                            ),
+                            if (entry.initialCount > 1)
+                              Text(
+                                '${completed.arabicNumber} / ${entry.initialCount.arabicNumber}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: onBg.withValues(alpha: 0.52),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Radial progress counter badge tucked neatly in the top corner
+                      _ZikrRadialCounter(
+                        remaining: entry.remainingCount,
+                        progress: progress,
+                        accent: accent,
+                        trackColor: border,
+                        isDone: isDone,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Main Zikr Body (tight, readable, zero wasted voids)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                  child: Text(
+                    entry.content,
+                    textAlign: TextAlign.right,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      fontSize: 18,
+                      height: 1.85,
+                      fontWeight: FontWeight.w500,
+                      color: onBg.withValues(alpha: 0.94),
+                    ),
+                  ),
+                ),
+
+                // Optional Fadl / Hadith Benefit Pill (only shown when non-empty)
+                if (cleanDesc.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: secondary.withValues(alpha: isDark ? 0.14 : 0.08),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 2),
+                            child: Icon(
+                              Icons.auto_awesome_rounded,
+                              size: 14,
+                              color: secondary,
+                            ),
+                          ),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              cleanDesc,
+                              style: TextStyle(
+                                fontSize: 12.2,
+                                height: 1.55,
+                                color: onBg.withValues(alpha: 0.74),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // Slim Action & Tap Hint Row
+                Container(
+                  padding: const EdgeInsets.fromLTRB(10, 4, 14, 6),
+                  decoration: BoxDecoration(
+                    color: onBg.withValues(alpha: isDark ? 0.03 : 0.02),
+                    border: Border(top: BorderSide(color: border.withValues(alpha: 0.65))),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isDone ? Icons.check_circle_rounded : Icons.touch_app_rounded,
+                        size: 15,
+                        color: accent.withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          isDone
+                              ? 'تقبل الله ذكرك'
+                              : (entry.initialCount == 1
+                                  ? 'اضغط على البطاقة لإتمام الذكر'
+                                  : 'اضغط للعد • متبقي ${entry.remainingCount.arabicNumber}'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.8,
+                            fontWeight: FontWeight.w600,
+                            color: accent.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CopyButton(content: entry.content),
+                          ShareButton(content: entry.content),
+                          FavoriteButton(item: entry.sourceModel),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Living Flush Bottom Progress Strip
+                TweenAnimationBuilder<double>(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  tween: Tween<double>(begin: 0, end: progress),
+                  builder: (context, value, _) => LinearProgressIndicator(
+                    value: value,
+                    minHeight: 3.5,
+                    backgroundColor: border.withValues(alpha: 0.45),
+                    valueColor: AlwaysStoppedAnimation<Color>(accent),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ZikrRadialCounter extends StatelessWidget {
+  const _ZikrRadialCounter({
+    required this.remaining,
+    required this.progress,
+    required this.accent,
+    required this.trackColor,
+    required this.isDone,
+  });
+
+  final int remaining;
+  final double progress;
+  final Color accent;
+  final Color trackColor;
+  final bool isDone;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 46,
+      height: 46,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          TweenAnimationBuilder<double>(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            tween: Tween<double>(begin: 0, end: progress),
+            builder: (context, val, _) => SizedBox(
+              width: 46,
+              height: 46,
+              child: CircularProgressIndicator(
+                value: val,
+                strokeWidth: 3.4,
+                strokeCap: StrokeCap.round,
+                backgroundColor: trackColor,
+                valueColor: AlwaysStoppedAnimation<Color>(accent),
+              ),
+            ),
+          ),
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: context.isDark ? 0.2 : 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              transitionBuilder: (child, anim) => ScaleTransition(
+                scale: anim,
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: isDone
+                  ? Icon(
+                      Icons.check_rounded,
+                      key: const ValueKey('done'),
+                      color: accent,
+                      size: 20,
+                    )
+                  : Text(
+                      remaining.arabicNumber,
+                      key: ValueKey<int>(remaining),
+                      style: TextStyle(
+                        fontSize: remaining >= 100 ? 12 : 15,
+                        fontWeight: FontWeight.w800,
+                        color: accent,
+                      ),
+                    ),
+            ),
+          ),
+        ],
       ),
     );
   }

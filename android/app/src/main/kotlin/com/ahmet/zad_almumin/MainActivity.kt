@@ -79,6 +79,12 @@ class MainActivity : AudioServiceActivity() {
                         openExactAlarmSettings()
                         result.success(true)
                     }
+                    "openEmailComposer" -> {
+                        val to = call.argument<String>("to") ?: ""
+                        val subject = call.argument<String>("subject") ?: ""
+                        val body = call.argument<String>("body") ?: ""
+                        result.success(openEmailComposer(to, subject, body))
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -200,6 +206,25 @@ class MainActivity : AudioServiceActivity() {
             }
         } catch (_: Exception) {
             openAppDetailsSettings()
+        }
+    }
+
+    private fun openEmailComposer(to: String, subject: String, body: String): Boolean {
+        return try {
+            val uri = Uri.Builder()
+                .scheme("mailto")
+                .opaquePart(to)
+                .build()
+            val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+                putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+                putExtra(Intent.EXTRA_SUBJECT, subject)
+                putExtra(Intent.EXTRA_TEXT, body)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            startActivity(Intent.createChooser(intent, "إرسال عبر البريد الإلكتروني"))
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
