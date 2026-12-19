@@ -60,6 +60,12 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
       child: Scaffold(
         backgroundColor: surface,
         appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: IconButton(
+            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: const Icon(Icons.arrow_back_rounded),
+            onPressed: () => NavigatorHelper.pop(context),
+          ),
           title: const Text('أصول وفروقات القراءات'),
           bottom: TabBar(
             controller: _tabController,

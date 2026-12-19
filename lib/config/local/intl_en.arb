@@ -40,7 +40,7 @@
     "hajZikr": "Haj Azkars",
     "high": "High",
     "hijriDate": "Hijri Date",
-    "home": "Home",
+    "home": "Daily Feed",
     "homeZikr": "Home Azkars",
     "isha": "Isha",
     "ishaPray": "Isha Pray",
@@ -50,7 +50,7 @@
     "low": "Low",
     "maghrib": "Maghrib",
     "maghripPray": "Maghrip Pray",
-    "mainPageTitle": "Main",
+    "mainPageTitle": "Daily Feed",
     "medium": "Medium",
     "monday": "Monday",
     "mondayFasting": "Monday Fasting",
@@ -139,9 +139,6 @@
     "hadiths":"Hadiths",
     "abdullahMatroud" : "Abdullah Matroud",
     "changeTafseerLanguage" : "Change Tafseer Language",
-    "shayhIbrahimGroup" : "shayhIbrahimGroup",
-    "shayhIbrahimTarjama" : "test",
-    "joinToShayhIbrahimTelegramGroup" : "Join To Shayh Ibrahim Telegram Group",
     "linkNotAvailable": "The link is not available",
 
 

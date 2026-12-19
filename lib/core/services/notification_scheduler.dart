@@ -10,22 +10,41 @@ import '../../features/pray_times/data/models/current_day_pray_detailes_model.da
 import '../helpers/printer_helper.dart';
 import '../utils/enums/enums.dart';
 
+class NotificationPermissionStatus {
+  const NotificationPermissionStatus({
+    required this.notificationsGranted,
+    required this.exactAlarmsGranted,
+  });
+
+  final bool notificationsGranted;
+  final bool exactAlarmsGranted;
+
+  bool get allGranted => notificationsGranted && exactAlarmsGranted;
+}
+
 abstract class INotificationScheduler {
   Future<void> init();
+  Future<NotificationPermissionStatus> checkPermissions();
+  Future<NotificationPermissionStatus> requestPermissions();
   Future<void> syncAlarm(AlarmModel alarmModel);
-  Future<void> scheduleDailyPrayerAlarms(CurrentDayPrayDetailesModel dayModel);
+  Future<void> scheduleDailyPrayerAlarms(
+    CurrentDayPrayDetailesModel dayModel, {
+    Map<AlarmType, bool>? enabledMap,
+  });
   Future<void> cancelAlarm(AlarmType alarmType);
+  Future<void> showTestAdhanNotification();
 }
 
 class LocalNotificationScheduler implements INotificationScheduler {
-  static const String _adhanChannelId = 'zad_almumin_adhan_channel';
+  static const String _adhanChannelId = 'zad_almumin_adhan_v2';
   static const String _adhanChannelName = 'تنبيهات الأذان';
-  static const String _reminderChannelId = 'zad_almumin_reminders_channel';
+  static const String _adhanChannelDesc = 'إشعارات مواقيت الصلاة بصوت أذان المدينة المنورة';
+  static const String _reminderChannelId = 'zad_almumin_reminders_v2';
   static const String _reminderChannelName = 'أذكار وتنبيهات زاد المؤمن';
+  static const String _reminderChannelDesc = 'تنبيهات الأذكار والورد اليومي وسورة الكهف والصيام';
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
-  bool _permissionRequested = false;
 
   @override
   Future<void> init() async {
@@ -50,32 +69,128 @@ class LocalNotificationScheduler implements INotificationScheduler {
       );
 
       await _plugin.initialize(settings);
+
+      if (Platform.isAndroid) {
+        final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        await androidImpl?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _adhanChannelId,
+            _adhanChannelName,
+            description: _adhanChannelDesc,
+            importance: Importance.max,
+            sound: RawResourceAndroidNotificationSound('adhan_madina'),
+            playSound: true,
+            audioAttributesUsage: AudioAttributesUsage.alarm,
+          ),
+        );
+        await androidImpl?.createNotificationChannel(
+          const AndroidNotificationChannel(
+            _reminderChannelId,
+            _reminderChannelName,
+            description: _reminderChannelDesc,
+            importance: Importance.high,
+            sound: RawResourceAndroidNotificationSound('notification'),
+            playSound: true,
+          ),
+        );
+      }
+
       _initialized = true;
     } catch (e) {
       PrinterHelper.printError('Notification init failed: $e');
     }
   }
 
-  Future<void> _ensurePermissionRequested() async {
-    if (_permissionRequested || kIsWeb) return;
-    _permissionRequested = true;
+  @override
+  Future<NotificationPermissionStatus> checkPermissions() async {
+    await init();
+    if (kIsWeb || !_initialized) {
+      return const NotificationPermissionStatus(
+        notificationsGranted: true,
+        exactAlarmsGranted: true,
+      );
+    }
+
+    if (Platform.isAndroid) {
+      try {
+        final androidImpl = _plugin.resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+        final notifGranted = await androidImpl?.areNotificationsEnabled() ?? true;
+        final exactGranted = await androidImpl?.canScheduleExactNotifications() ?? true;
+        return NotificationPermissionStatus(
+          notificationsGranted: notifGranted,
+          exactAlarmsGranted: exactGranted,
+        );
+      } catch (e) {
+        PrinterHelper.printError('Check notification permissions failed: $e');
+      }
+    }
+
+    return const NotificationPermissionStatus(
+      notificationsGranted: true,
+      exactAlarmsGranted: true,
+    );
+  }
+
+  @override
+  Future<NotificationPermissionStatus> requestPermissions() async {
+    await init();
+    if (kIsWeb || !_initialized) {
+      return const NotificationPermissionStatus(
+        notificationsGranted: true,
+        exactAlarmsGranted: true,
+      );
+    }
+
     try {
       if (Platform.isAndroid) {
         final androidImpl = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
-        await androidImpl?.requestNotificationsPermission();
+        final current = await checkPermissions();
+        if (!current.notificationsGranted) {
+          await androidImpl?.requestNotificationsPermission();
+        }
+        if (!current.exactAlarmsGranted) {
+          await androidImpl?.requestExactAlarmsPermission();
+        }
+        return checkPermissions();
       } else if (Platform.isIOS) {
         final iosImpl = _plugin.resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin>();
-        await iosImpl?.requestPermissions(alert: true, badge: true, sound: true);
+        final granted = await iosImpl?.requestPermissions(
+              alert: true,
+              badge: true,
+              sound: true,
+            ) ??
+            true;
+        return NotificationPermissionStatus(
+          notificationsGranted: granted,
+          exactAlarmsGranted: true,
+        );
       }
     } catch (e) {
-      PrinterHelper.printError('Notification permission request failed: $e');
+      PrinterHelper.printError('Request notification permissions failed: $e');
     }
+
+    return checkPermissions();
+  }
+
+  @override
+  Future<void> showTestAdhanNotification() async {
+    await init();
+    if (!_initialized) return;
+    await _plugin.show(
+      9999,
+      'زاد المؤمن • تجربة التنبيه',
+      'الإشعارات وصوت الأذان يعملان بنجاح على جهازك',
+      _adhanNotificationDetails(),
+    );
   }
 
   @override
   Future<void> cancelAlarm(AlarmType alarmType) async {
+    await init();
     if (!_initialized) return;
     try {
       await _plugin.cancel(_notificationId(alarmType));
@@ -95,13 +210,18 @@ class LocalNotificationScheduler implements INotificationScheduler {
       return;
     }
 
-    await _ensurePermissionRequested();
+    final scheduleMode = await _preferredScheduleMode();
 
     try {
       if (alarmModel is PeriodicAlarmModel) {
-        await _schedulePeriodicAlarm(id, alarmModel);
+        if (_isAdhanType(alarmModel.alarmType) &&
+            alarmModel.time.hour == 0 &&
+            alarmModel.time.minute == 0) {
+          return;
+        }
+        await _schedulePeriodicAlarm(id, alarmModel, scheduleMode);
       } else if (alarmModel is RepeatedAlarmModel) {
-        await _scheduleRepeatedAlarm(id, alarmModel);
+        await _scheduleRepeatedAlarm(id, alarmModel, scheduleMode);
       }
     } catch (e) {
       PrinterHelper.printError('Schedule alarm failed (${alarmModel.alarmType}): $e');
@@ -109,10 +229,14 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   @override
-  Future<void> scheduleDailyPrayerAlarms(CurrentDayPrayDetailesModel dayModel) async {
+  Future<void> scheduleDailyPrayerAlarms(
+    CurrentDayPrayDetailesModel dayModel, {
+    Map<AlarmType, bool>? enabledMap,
+  }) async {
     await init();
     if (!_initialized) return;
-    await _ensurePermissionRequested();
+
+    final scheduleMode = await _preferredScheduleMode();
 
     final prayers = [
       (AlarmType.fajrAdhan, 'حان الآن موعد أذان الفجر', dayModel.fajrTimeModel.time),
@@ -123,16 +247,23 @@ class LocalNotificationScheduler implements INotificationScheduler {
     ];
 
     for (final (type, title, time) in prayers) {
+      final isEnabled = enabledMap?[type] ?? true;
+      final id = _notificationId(type);
+      if (!isEnabled) {
+        await _plugin.cancel(id);
+        continue;
+      }
       if (time.hour == 0 && time.minute == 0) continue;
+
       final scheduled = _nextInstanceOfTime(time.hour, time.minute);
       try {
         await _plugin.zonedSchedule(
-          _notificationId(type),
+          id,
           'زاد المؤمن',
           title,
           scheduled,
           _adhanNotificationDetails(),
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: scheduleMode,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
           matchDateTimeComponents: DateTimeComponents.time,
@@ -143,7 +274,19 @@ class LocalNotificationScheduler implements INotificationScheduler {
     }
   }
 
-  Future<void> _schedulePeriodicAlarm(int id, PeriodicAlarmModel model) async {
+  Future<AndroidScheduleMode> _preferredScheduleMode() async {
+    if (!Platform.isAndroid) return AndroidScheduleMode.exactAllowWhileIdle;
+    final status = await checkPermissions();
+    return status.exactAlarmsGranted
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  Future<void> _schedulePeriodicAlarm(
+    int id,
+    PeriodicAlarmModel model,
+    AndroidScheduleMode scheduleMode,
+  ) async {
     final isAdhan = _isAdhanType(model.alarmType);
     final details = isAdhan ? _adhanNotificationDetails() : _reminderNotificationDetails();
 
@@ -158,7 +301,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
       model.title.isNotEmpty ? model.title : _defaultBodyFor(model.alarmType),
       scheduled,
       details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: scheduleMode,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: weekday != null
@@ -167,7 +310,11 @@ class LocalNotificationScheduler implements INotificationScheduler {
     );
   }
 
-  Future<void> _scheduleRepeatedAlarm(int id, RepeatedAlarmModel model) async {
+  Future<void> _scheduleRepeatedAlarm(
+    int id,
+    RepeatedAlarmModel model,
+    AndroidScheduleMode scheduleMode,
+  ) async {
     if (model.repeatAlarmType == RepeatAlarmType.none) {
       await _plugin.cancel(id);
       return;
@@ -183,7 +330,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
       model.title.isNotEmpty ? model.title : 'ألا بذكر الله تطمئن القلوب',
       interval,
       _reminderNotificationDetails(),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: scheduleMode,
     );
   }
 
@@ -192,10 +339,14 @@ class LocalNotificationScheduler implements INotificationScheduler {
       android: AndroidNotificationDetails(
         _adhanChannelId,
         _adhanChannelName,
+        channelDescription: _adhanChannelDesc,
         importance: Importance.max,
-        priority: Priority.high,
+        priority: Priority.max,
         sound: RawResourceAndroidNotificationSound('adhan_madina'),
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm,
+        visibility: NotificationVisibility.public,
       ),
       iOS: DarwinNotificationDetails(presentSound: true),
     );
@@ -206,10 +357,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
       android: AndroidNotificationDetails(
         _reminderChannelId,
         _reminderChannelName,
+        channelDescription: _reminderChannelDesc,
         importance: Importance.high,
-        priority: Priority.defaultPriority,
+        priority: Priority.high,
         sound: RawResourceAndroidNotificationSound('notification'),
         playSound: true,
+        visibility: NotificationVisibility.public,
       ),
       iOS: DarwinNotificationDetails(presentSound: true),
     );
@@ -263,7 +416,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
   tz.TZDateTime _nextInstanceOfTime(int hour, int minute) {
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-    if (scheduled.isBefore(now)) {
+    if (!scheduled.isAfter(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
     return scheduled;
@@ -278,6 +431,13 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   tz.Location _resolveLocationForOffset(Duration offset) {
+    final offsetMs = offset.inMilliseconds;
+    // Try matching a real tz database location with identical current offset first
+    for (final location in tz.timeZoneDatabase.locations.values) {
+      if (location.currentTimeZone.offset == offsetMs) {
+        return location;
+      }
+    }
     final hours = offset.inHours;
     final sign = hours >= 0 ? '-' : '+';
     final etcName = 'Etc/GMT$sign${hours.abs()}';

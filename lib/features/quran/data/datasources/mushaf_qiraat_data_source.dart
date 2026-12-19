@@ -12,13 +12,14 @@ import '../../domain/entities/mushaf_page_layout.dart';
 import '../../domain/entities/qiraah_riwayah.dart';
 
 abstract class IMushafQiraatDataSource {
+  MushafPageLayout? getCachedPageLayout(int pageNumber);
   Future<MushafPageLayout> getPageLayout(int pageNumber);
   Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber);
   Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber});
   Future<List<SurahDiffGroup>> getSurahsWithDiffs();
   Future<List<WordDiffEntry>> getWordDiffsForSurah(int surahNumber);
   Future<List<WordDiffEntry>> getAllWordDiffs();
-  Future<void> prefetchAdjacent(int pageNumber);
+  Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber);
   QiraahRiwayah getSavedRiwayah();
   Future<void> saveRiwayah(QiraahRiwayah riwayah);
   bool getSavedShowQiraatDiffs();
@@ -27,32 +28,44 @@ abstract class IMushafQiraatDataSource {
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
   static const String _dbFileName = 'mushaf_qiraat_v2.db';
-  static const int _maxCachedPages = 24;
+  static const int _maxCachedPages = 40;
 
   final ILocalStorage _localStorage;
   Database? _db;
+  Future<Database>? _dbFuture;
   final LinkedHashMap<int, MushafPageLayout> _pageCache = LinkedHashMap();
   Map<int, String>? _surahNamesCache;
 
   MushafQiraatDataSource({required ILocalStorage localStorage})
       : _localStorage = localStorage;
 
-  Future<Database> _getDatabase() async {
-    if (_db != null && _db!.isOpen) return _db!;
+  @override
+  MushafPageLayout? getCachedPageLayout(int pageNumber) => _pageCache[pageNumber];
 
-    final databasesDir = await getDatabasesPath();
-    final dbPath = p.join(databasesDir, _dbFileName);
-    final file = File(dbPath);
+  Future<Database> _getDatabase() {
+    if (_db != null && _db!.isOpen) return Future.value(_db!);
+    return _dbFuture ??= _openDatabaseInternal();
+  }
 
-    if (!await file.exists()) {
-      await file.parent.create(recursive: true);
-      final data = await rootBundle.load(AppJsonPaths.mushafQiraatDbPath);
-      final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      await file.writeAsBytes(bytes, flush: true);
+  Future<Database> _openDatabaseInternal() async {
+    try {
+      final databasesDir = await getDatabasesPath();
+      final dbPath = p.join(databasesDir, _dbFileName);
+      final file = File(dbPath);
+
+      if (!await file.exists()) {
+        await file.parent.create(recursive: true);
+        final data = await rootBundle.load(AppJsonPaths.mushafQiraatDbPath);
+        final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+        await file.writeAsBytes(bytes, flush: true);
+      }
+
+      _db = await openDatabase(dbPath, readOnly: true);
+      return _db!;
+    } catch (e) {
+      _dbFuture = null;
+      rethrow;
     }
-
-    _db = await openDatabase(dbPath, readOnly: true);
-    return _db!;
   }
 
   Future<Map<int, String>> _getSurahNames(Database db) async {
@@ -73,21 +86,25 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
     }
 
     final db = await _getDatabase();
-    final surahNames = await _getSurahNames(db);
+    final results = await Future.wait<dynamic>([
+      _getSurahNames(db),
+      db.query(
+        'mushaf_lines',
+        where: 'page = ?',
+        whereArgs: [pageNumber],
+        orderBy: 'line_number ASC',
+      ),
+      db.query(
+        'mushaf_words',
+        where: 'page = ?',
+        whereArgs: [pageNumber],
+        orderBy: 'line_number ASC, position_in_line ASC',
+      ),
+    ]);
 
-    final lineRows = await db.query(
-      'mushaf_lines',
-      where: 'page = ?',
-      whereArgs: [pageNumber],
-      orderBy: 'line_number ASC',
-    );
-
-    final wordRows = await db.query(
-      'mushaf_words',
-      where: 'page = ?',
-      whereArgs: [pageNumber],
-      orderBy: 'line_number ASC, position_in_line ASC',
-    );
+    final surahNames = results[0] as Map<int, String>;
+    final lineRows = results[1] as List<Map<String, Object?>>;
+    final wordRows = results[2] as List<Map<String, Object?>>;
 
     final wordsByLine = <int, List<MushafWord>>{};
     int diffWordsCount = 0;
@@ -120,13 +137,7 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
       );
     }
 
-    final juzRow = await db.rawQuery(
-      'SELECT juz FROM ayah_diffs WHERE page = ? LIMIT 1',
-      [pageNumber],
-    );
-    final juz = juzRow.isNotEmpty
-        ? juzRow.first['juz'] as int
-        : _fallbackJuzForPage(pageNumber);
+    final juz = _fallbackJuzForPage(pageNumber);
 
     final layout = MushafPageLayout(
       pageNumber: pageNumber,
@@ -146,16 +157,18 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   }
 
   @override
-  Future<void> prefetchAdjacent(int pageNumber) async {
-    for (final neighbor in [pageNumber - 1, pageNumber + 1]) {
-      if (neighbor >= 1 && neighbor <= 604 && !_pageCache.containsKey(neighbor)) {
+  Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber) async {
+    final loaded = <int, MushafPageLayout>{};
+    for (final neighbor in [pageNumber + 1, pageNumber - 1, pageNumber + 2, pageNumber - 2]) {
+      if (neighbor >= 1 && neighbor <= 604) {
         try {
-          await getPageLayout(neighbor);
+          loaded[neighbor] = await getPageLayout(neighbor);
         } catch (_) {
           // Best-effort prefetch
         }
       }
     }
+    return loaded;
   }
 
   @override

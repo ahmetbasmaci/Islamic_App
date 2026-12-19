@@ -11,7 +11,9 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions,
     this.showSettingsBtn = false,
     this.showDrawerBtn = false,
+    this.showBackBtn,
     this.centerTitle = true,
+    this.bottom,
   });
 
   final String title;
@@ -19,18 +21,25 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
   final List<Widget>? actions;
   final bool showSettingsBtn;
   final bool showDrawerBtn;
+  final bool? showBackBtn;
   final bool centerTitle;
+  final PreferredSizeWidget? bottom;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(
+        kToolbarHeight + (bottom?.preferredSize.height ?? 0),
+      );
 
   @override
   Widget build(BuildContext context) {
+    final leadingWidget = _getLeading(context);
     return AppBar(
       title: Text(title),
       centerTitle: centerTitle,
-      leading: _getLeading(context),
+      automaticallyImplyLeading: false,
+      leading: leadingWidget,
       actions: _getActions(context),
+      bottom: bottom,
     );
   }
 
@@ -43,31 +52,30 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
         onPressed: () => Scaffold.of(context).openDrawer(),
       );
     }
+
+    final shouldShowBack = showBackBtn ?? true;
+    if (shouldShowBack) {
+      return IconButton(
+        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+        icon: const Icon(Icons.arrow_back_rounded),
+        onPressed: () => NavigatorHelper.pop(context),
+      );
+    }
     return null;
   }
 
-  List<Widget> _getActions(BuildContext context) {
+  List<Widget>? _getActions(BuildContext context) {
     final List<Widget> actionItems = [];
     if (actions != null) actionItems.addAll(actions!);
     if (showSettingsBtn) {
       actionItems.add(
         IconButton(
+          tooltip: 'الإعدادات',
           icon: AppIcons.settings,
           onPressed: () => NavigatorHelper.pushNamed(AppRoutes.settings),
         ),
       );
     }
-    final modalRoute = ModalRoute.of(context);
-    if (modalRoute != null && !modalRoute.isFirst && leading == null && !showDrawerBtn) {
-      // Standard back arrow is already rendered automatically by AppBar
-    } else if (modalRoute != null && !modalRoute.isFirst) {
-      actionItems.add(
-        IconButton(
-          onPressed: () => NavigatorHelper.pop(),
-          icon: AppIcons.backArrow,
-        ),
-      );
-    }
-    return actionItems;
+    return actionItems.isEmpty ? null : actionItems;
   }
 }

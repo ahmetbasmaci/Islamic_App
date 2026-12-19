@@ -1,48 +1,150 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../config/local/l10n.dart';
+import '../../../../config/theme/app_themes.dart';
+import '../../../../core/extentions/extentions.dart';
+import '../../../../core/helpers/navigator_helper.dart';
+import '../../../../core/utils/app_router.dart';
+import '../../../../core/widget/animations/app_motion.dart';
+import '../../../../core/widget/app_scaffold.dart';
 import '../../azkar.dart';
 
-import '../../../../core/widget/app_scaffold.dart';
-
-class AllAzkarsPage extends StatelessWidget {
+class AllAzkarsPage extends StatefulWidget {
   const AllAzkarsPage({super.key});
 
   @override
+  State<AllAzkarsPage> createState() => _AllAzkarsPageState();
+}
+
+class _AllAzkarsPageState extends State<AllAzkarsPage> {
+  String _query = '';
+
+  @override
   Widget build(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
     return AppScaffold(
       title: AppStrings.of(context).muslimZikrs,
       usePadding: false,
+      isRootTab: true,
       body: BlocBuilder<AzkarCubit, AzkarState>(
         builder: (context, state) {
-          return SingleChildScrollView(
-            child: Column(
-              children: _itemsList(context),
-            ),
+          final cubit = context.read<AzkarCubit>();
+          final allItems = [
+            ...cubit.zikrCategoryModelsAllAzkars,
+            cubit.zikrCategoryModelsAllahNames.first,
+          ];
+          final filtered = _query.trim().isEmpty
+              ? allItems
+              : allItems
+                  .where((item) => item.title.removeTashkil.contains(_query.trim().removeTashkil))
+                  .toList();
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: TextField(
+                  onChanged: (val) => setState(() => _query = val),
+                  decoration: InputDecoration(
+                    hintText: isAr ? 'ابحث في الأذكار...' : 'Search Azkar...',
+                    prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                    suffixIcon: _query.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 18),
+                            onPressed: () => setState(() => _query = ''),
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          isAr ? 'لا توجد أذكار مطابقة' : 'No matching Azkar',
+                          style: context.theme.textTheme.bodyMedium,
+                        ),
+                      )
+                    : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 1.25,
+                        ),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, index) {
+                          final model = filtered[index];
+                          return AppFadeSlideIn(
+                            index: index % 6,
+                            child: _AzkarCategoryGridCard(model: model),
+                          );
+                        },
+                      ),
+              ),
+            ],
           );
         },
       ),
     );
   }
+}
 
-  List<Widget> _itemsList(BuildContext context) {
-    List<Widget> resultList = [];
-    var azkarList = context.read<AzkarCubit>().zikrCategoryModelsAllAzkars;
-    for (var i = 0; i < azkarList.length; i++) {
-      resultList.add(
-        ZikrListTileItem(
-          index: i,
-          zikrCategoryModel: azkarList[i],
+class _AzkarCategoryGridCard extends StatelessWidget {
+  const _AzkarCategoryGridCard({required this.model});
+
+  final ZikrCategoryModel model;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+
+    return AppPressableScale(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => NavigatorHelper.pushNamed(AppRoutes.azkar, extra: model),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: border, width: 1),
         ),
-      );
-    }
-    //add allahNames item
-    resultList.add(
-      ZikrListTileItem(
-        index: azkarList.length,
-        zikrCategoryModel: context.read<AzkarCubit>().zikrCategoryModelsAllahNames.first,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Image.asset(model.imagePath, fit: BoxFit.contain),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              model.title,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                height: 1.3,
+                color: context.themeColors.onBackground,
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    return resultList;
   }
 }

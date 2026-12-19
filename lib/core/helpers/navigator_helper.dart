@@ -6,6 +6,7 @@ import '../utils/resources/app_constants.dart';
 
 class NavigatorHelper {
   NavigatorHelper._();
+
   static Future<void> pushNamed(
     AppRoutes route, {
     Map<String, String>? arguments,
@@ -30,10 +31,24 @@ class NavigatorHelper {
     );
   }
 
-  static pop() {
-    //this is to make sure that the context is not null
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      AppConstants.context.pop();
-    });
+  /// Safely pops the current route or dialog.
+  /// If the navigation stack has no previous route, returns cleanly to the Mushaf root tab.
+  static void pop([BuildContext? context]) {
+    final targetContext = context ?? AppConstants.navigatorKey.currentContext;
+    if (targetContext == null || !targetContext.mounted) return;
+
+    final router = GoRouter.maybeOf(targetContext);
+    if (router != null && router.canPop()) {
+      router.pop();
+      return;
+    }
+
+    final navigator = Navigator.maybeOf(targetContext);
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+
+    router?.goNamed(AppRoutes.quran.name);
   }
 }

@@ -1,106 +1,132 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/config/local/l10n.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
-import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../../core/utils/enums/enums.dart';
 
 class PrayTimesInfo extends StatelessWidget {
   const PrayTimesInfo({super.key});
+
+  static const _prayers = [
+    (type: PrayTimeType.fajr, icon: Icons.nights_stay_outlined),
+    (type: PrayTimeType.sun, icon: Icons.wb_sunny_outlined),
+    (type: PrayTimeType.duhr, icon: Icons.light_mode_outlined),
+    (type: PrayTimeType.asr, icon: Icons.wb_twilight_rounded),
+    (type: PrayTimeType.maghrib, icon: Icons.bedtime_outlined),
+    (type: PrayTimeType.isha, icon: Icons.dark_mode_outlined),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(AppSizes.cardPadding),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(AppSizes.cardRadius)),
-      child: BlocBuilder<PrayTimesCubit, PrayTimesState>(
-        builder: (context, state) {
-          return Column(
-            children: <Widget>[
-              _datesAndDayName(context),
-              const Divider(thickness: 2),
-              _prayerTimesCards(context),
-            ],
-          );
-        },
-      ),
-    );
-  }
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
 
-  Row _datesAndDayName(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: <Widget>[
-        _dateTitle(
-          dateTitle: AppStrings.of(context).gregorianDate,
-          date: context.read<PrayTimesCubit>().state.currentDayPrayDetailesModel.gregorianDate,
-        ),
-        Text(context.read<PrayTimesCubit>().state.currentDayPrayDetailesModel.dayName.translatedName),
-        _dateTitle(
-          dateTitle: AppStrings.of(context).hijriDate,
-          date: context.read<PrayTimesCubit>().state.currentDayPrayDetailesModel.hijriDate,
-        ),
-      ],
-    );
-  }
+    return BlocBuilder<PrayTimesCubit, PrayTimesState>(
+      builder: (context, state) {
+        final cubit = context.read<PrayTimesCubit>();
+        final now = DateTime.now();
+        final isToday = cubit.currentPageDate.year == now.year &&
+            cubit.currentPageDate.month == now.month &&
+            cubit.currentPageDate.day == now.day;
 
-  Column _dateTitle({required String dateTitle, required String date}) {
-    return Column(
-      children: <Widget>[
-        Text(dateTitle),
-        Text(date),
-      ],
-    );
-  }
-
-  Widget _prayerTimesCards(BuildContext context) {
-    return SizedBox(
-      height: context.height * 0.3,
-      width: context.width,
-      child: GridView(
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          childAspectRatio: 1.5,
-          crossAxisSpacing: AppSizes.cardPadding,
-          mainAxisSpacing: AppSizes.cardPadding,
-        ),
-        children: <Widget>[
-          prayerTimeCard(context, PrayTimeType.fajr),
-          prayerTimeCard(context, PrayTimeType.sun),
-          prayerTimeCard(context, PrayTimeType.duhr),
-          prayerTimeCard(context, PrayTimeType.asr),
-          prayerTimeCard(context, PrayTimeType.maghrib),
-          prayerTimeCard(context, PrayTimeType.isha),
-        ],
-      ),
-    );
-  }
-
-  Widget prayerTimeCard(BuildContext context, PrayTimeType prayerTimeType) {
-    PrayTimesCubit prayerTimeCubit = context.read<PrayTimesCubit>();
-    String title = prayerTimeType.translatedName;
-    String time = prayerTimeCubit.getPrayTimeByType(prayerTimeType);
-
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: AppSizes.cardPadding),
-      decoration: _prayCardDecoration(prayerTimeType, prayerTimeCubit, context),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          Text(
-            title,
-            style: AppStyles.bodyMedium(context).copyWith(fontWeight: FontWeight.bold),
+        return Container(
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: border, width: 1),
           ),
-          Text(time),
-        ],
-      ),
-    );
-  }
+          child: Column(
+            children: List.generate(_prayers.length, (i) {
+              final entry = _prayers[i];
+              final isLast = i == _prayers.length - 1;
+              final isNext = isToday && entry.type == cubit.nextPrayModel.prayTimeType;
+              final time = cubit.getPrayTimeByType(entry.type);
 
-  BoxDecoration _prayCardDecoration(PrayTimeType prayerTimeType, PrayTimesCubit prayerTimeCubit, BuildContext context) {
-    bool isTodayPrayTime = prayerTimeCubit.currentPageDate.day == DateTime.now().day;
-    bool isNextPrayTime = prayerTimeType == prayerTimeCubit.nextPrayModel.prayTimeType;
-    return isTodayPrayTime && isNextPrayTime ? AppDecorations.cardWithPrimery(context) : const BoxDecoration();
+              return Column(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    decoration: BoxDecoration(
+                      color: isNext ? primary.withValues(alpha: 0.1) : Colors.transparent,
+                      borderRadius: BorderRadius.vertical(
+                        top: i == 0 ? const Radius.circular(18) : Radius.zero,
+                        bottom: isLast ? const Radius.circular(18) : Radius.zero,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: isNext
+                                ? primary
+                                : primary.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                          child: Icon(
+                            entry.icon,
+                            size: 20,
+                            color: isNext ? Colors.white : primary,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Text(
+                                entry.type.translatedName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: isNext ? FontWeight.w700 : FontWeight.w600,
+                                  color: isNext ? primary : context.themeColors.onBackground,
+                                ),
+                              ),
+                              if (isNext) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: primary.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    'القادمة',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: primary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                        Text(
+                          time,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                            color: isNext
+                                ? primary
+                                : context.themeColors.onBackground.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isLast) Divider(height: 1, indent: 68, endIndent: 16, color: border),
+                ],
+              );
+            }),
+          ),
+        );
+      },
+    );
   }
 }
