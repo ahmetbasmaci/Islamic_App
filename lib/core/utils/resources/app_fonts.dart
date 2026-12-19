@@ -1,5 +1,5 @@
 enum AppFonts {
-  uthmanic,
-  uthmanic2,
+  kfgqpcHafs,
+  kfgqpcShubah,
   naskh,
 }

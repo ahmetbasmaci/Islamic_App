@@ -33,7 +33,7 @@ class QuranAyahWidget extends TextSpan {
       style: TextStyle(
         wordSpacing: 0,
         fontWeight: FontWeight.bold,
-        fontFamily: AppFonts.uthmanic2.name,
+        fontFamily: AppFonts.kfgqpcHafs.name,
         color: context.themeColors.primary,
       ),
     );

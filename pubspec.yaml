@@ -50,7 +50,7 @@ dev_dependencies:
     sdk: flutter
 
 flutter_icons:
-  image_path: "assets/images/icons/app_logo.png"
+  image_path: "docs/branding/app_logo.png"
   android: true
   ios: true
 
@@ -58,7 +58,6 @@ flutter:
   generate: true
   uses-material-design: true
   assets:
-    - assets/
     - assets/images/icons/
     - assets/database/azkar/
     - assets/database/hadith/
@@ -73,14 +72,6 @@ flutter:
     - family: kfgqpcShubah
       fonts:
         - asset: assets/fonts/kfgqpc_shouba_v8.ttf
-
-    - family: uthmanic
-      fonts:
-        - asset: assets/fonts/UthmanTN1_Ver10.otf
-
-    - family: uthmanic2
-      fonts:
-        - asset: assets/fonts/UthmanicHafs_V20.ttf
 
     - family: naskh
       fonts:
