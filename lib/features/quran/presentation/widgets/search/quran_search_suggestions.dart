@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/widget/space/vertical_space.dart';
+import 'package:zad_almumin/features/quran/presentation/widgets/search/quran_search_tafseer_fts_result.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 
@@ -33,6 +34,7 @@ class QuranSearchSuggestions extends StatelessWidget {
             VerticalSpace(AppSizes.spaceBetweanParts),
             const DraggableFilterChips(),
             VerticalSpace(AppSizes.spaceBetweanParts),
+            QuranSearchTafseerFtsResult(query: query),
             QuranSearchSuggestionResultOrder(query: query),
           ],
         ),
