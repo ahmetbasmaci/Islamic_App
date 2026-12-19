@@ -207,36 +207,13 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       return;
     }
 
-    final hasCustomSettings =
-        localStorage?.hasData(AppStorageKeys.prayerCalculationMethod) == true ||
-            localStorage?.hasData(AppStorageKeys.prayerMadhab) == true;
-
-    if (hasCustomSettings) {
-      final offlineDay = PraiesInDayModel.fromPositionOffline(
+    final result = await getPrayTimeseCase.call(
+      GetPrayTimeParams(
         position: position,
         date: date,
         method: selectedMethod,
         madhab: selectedMadhab,
-      );
-      final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
-      _markNextPrayer(dayModel, DateTime.now());
-      emit(state.copyWith(
-        isLoading: false,
-        currentDayPrayDetailesModel: dayModel,
-        errorMessage: '',
-      ));
-      if (_isSameCalendarDay(date, DateTime.now())) {
-        unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
-          dayModel,
-          enabledMap: _readAdhanEnabledMap(),
-        ));
-      }
-      _startCountdownTimer();
-      return;
-    }
-
-    final result = await getPrayTimeseCase.call(
-      GetPrayTimeParams(position: position, date: date),
+      ),
     );
 
     result.fold(

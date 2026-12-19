@@ -1,3 +1,4 @@
+import 'package:adhan/adhan.dart';
 import 'package:equatable/equatable.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../features/alarm/data/models/alarm_model.dart';
@@ -39,10 +40,17 @@ class UpdateAlarmModelParams extends Equatable {
 class GetPrayTimeParams extends Equatable {
   final Position position;
   final DateTime date;
+  final CalculationMethod method;
+  final Madhab madhab;
 
-  const GetPrayTimeParams({required this.position, required this.date});
+  const GetPrayTimeParams({
+    required this.position,
+    required this.date,
+    this.method = CalculationMethod.muslim_world_league,
+    this.madhab = Madhab.shafi,
+  });
   @override
-  List<Object?> get props => [position, date];
+  List<Object?> get props => [position, date, method, madhab];
 }
 
 class GetNextAyahParams extends Equatable {
