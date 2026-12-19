@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 import '../../../../../../core/utils/enums/enums.dart';
 import '../../../../../../core/utils/params/params.dart';
 import '../../../quran.dart';
@@ -24,6 +25,34 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
 
   int currentAyahRepeatCount = 0;
   int currentAllPartRepeatCount = 0;
+  Ayah? activeAyah;
+  QuranReader? activeReader;
+
+  void updateActiveAyah(Ayah ayah) {
+    activeAyah = ayah;
+    if (state is QuranAudioButtonPlayingState) {
+      emit(QuranAudioButtonPlayingState(activeAyahKey: ayah.surahNumber * 1000 + ayah.number));
+    }
+  }
+
+  Future<void> toggleCurrentPlayback() async {
+    final isNowPlaying = await GetItManager.instance.audioPlayer.togglePlayPauseCurrent();
+    emit(
+      isNowPlaying
+          ? QuranAudioButtonPlayingState(
+              activeAyahKey: activeAyah == null ? null : activeAyah!.surahNumber * 1000 + activeAyah!.number,
+            )
+          : QuranAudioButtonPausingState(),
+    );
+  }
+
+  Future<void> skipNext() async {
+    await GetItManager.instance.audioPlayer.skipToNext();
+  }
+
+  Future<void> skipPrevious() async {
+    await GetItManager.instance.audioPlayer.skipToPrevious();
+  }
 
   Future<void> playPause({
     required List<Ayah> ayahs,
@@ -32,6 +61,9 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
     required void Function(Ayah complatedAyah, bool partEnded) onComplate,
   }) async {
     if (ayahs.isEmpty) return;
+
+    activeAyah = ayahs[startAyahIndex.clamp(0, ayahs.length - 1)];
+    activeReader = quranReader;
 
     // Supports both offline downloaded surahs and instant online streaming seamlessly.
     _callPlyPauseMethod(
@@ -63,7 +95,7 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
   }
 
   Future<void> stop() async {
-    // emit(QuranAudioButtonLoadingState());
+    activeAyah = null;
     var result = await _stopAudioUseCase.call(NoParams());
     result.fold(
       (l) {
@@ -99,9 +131,6 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
     required QuranReader quranReader,
     required void Function(Ayah complatedAyah, bool partEnded) onComplate,
   }) async {
-    var operationSuccesState =
-        state is QuranAudioButtonPlayingState ? QuranAudioButtonPausingState() : QuranAudioButtonPlayingState();
-
     var result = await _playPauseAudioUseCase.call(
       PlayMultibleAudioParams(
           ayahs: ayahs,
@@ -117,10 +146,15 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
 
     result.fold(
       (l) {
-        // emit(QuranAudioButtonPausingState());
         emit(QuranAudioButtonFieldState(l.message));
       },
-      (r) => emit(operationSuccesState),
+      (isNowPlaying) => emit(
+        isNowPlaying
+            ? QuranAudioButtonPlayingState(
+                activeAyahKey: activeAyah == null ? null : activeAyah!.surahNumber * 1000 + activeAyah!.number,
+              )
+            : QuranAudioButtonPausingState(),
+      ),
     );
   }
 

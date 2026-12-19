@@ -20,6 +20,11 @@ abstract class IFilesService {
 
   String ayahPath(int surahNumber, int ayahNumber, QuranReader quranReader);
   String ayahFromSurahPath(int surahNumber, int ayahNumber, QuranReader quranReader);
+  String surahFullMp3Path(int surahNumber, QuranReader quranReader);
+  Future<int> getAudioStorageBytesForReader(QuranReader reader);
+  Future<void> deleteDownloadedSurahAudio(int surahNumber, QuranReader reader);
+  Future<void> clearReaderAudioCache(QuranReader reader);
+  Future<Set<int>> getDownloadedSurahNumbers(QuranReader reader);
 
   Future<void> writeDataIntoTafseerFileAsBytes(int tafseerId, List<int> data);
   Future<void> writeDataIntoSurahFileAsBytes(int surahNumber, QuranReader quranReader, List<int> data);
@@ -85,6 +90,102 @@ class FilesService implements IFilesService {
   @override
   String ayahFromSurahPath(int surahNumber, int ayahNumber, QuranReader quranReader) {
     return '$_filesDir/quran_surahs/${quranReader.name}/${surahNumber.formated3}${ayahNumber.formated3}.mp3';
+  }
+
+  @override
+  String surahFullMp3Path(int surahNumber, QuranReader quranReader) {
+    return '$_filesDir/quran_surahs_full/${quranReader.name}/${surahNumber.formated3}.mp3';
+  }
+
+  @override
+  Future<int> getAudioStorageBytesForReader(QuranReader reader) async {
+    await ensureInitialized();
+    int total = 0;
+    final dirs = [
+      Directory('$_filesDir/quran_surahs/${reader.name}'),
+      Directory('$_filesDir/quran_surahs_full/${reader.name}'),
+      Directory('$_filesDir/quran_ayahs/${reader.name}'),
+    ];
+    for (final dir in dirs) {
+      if (!await dir.exists()) continue;
+      await for (final entity in dir.list(recursive: true, followLinks: false)) {
+        if (entity is File) {
+          try {
+            total += await entity.length();
+          } catch (_) {}
+        }
+      }
+    }
+    return total;
+  }
+
+  @override
+  Future<Set<int>> getDownloadedSurahNumbers(QuranReader reader) async {
+    await ensureInitialized();
+    final result = <int>{};
+    final fullDir = Directory('$_filesDir/quran_surahs_full/${reader.name}');
+    if (await fullDir.exists()) {
+      await for (final entity in fullDir.list(followLinks: false)) {
+        if (entity is File && entity.path.endsWith('.mp3')) {
+          final base = p.basenameWithoutExtension(entity.path);
+          final numVal = int.tryParse(base);
+          if (numVal != null && await entity.length() > 1024) {
+            result.add(numVal);
+          }
+        }
+      }
+    }
+    final zipExtractedDir = Directory('$_filesDir/quran_surahs/${reader.name}');
+    if (await zipExtractedDir.exists()) {
+      await for (final entity in zipExtractedDir.list(followLinks: false)) {
+        if (entity is File && entity.path.endsWith('.mp3')) {
+          final base = p.basenameWithoutExtension(entity.path);
+          if (base.length >= 6) {
+            final numVal = int.tryParse(base.substring(0, 3));
+            if (numVal != null && await entity.length() > 1024) {
+              result.add(numVal);
+            }
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  @override
+  Future<void> deleteDownloadedSurahAudio(int surahNumber, QuranReader reader) async {
+    await ensureInitialized();
+    final prefix = surahNumber.formated3;
+    final fullFile = File(surahFullMp3Path(surahNumber, reader));
+    if (await fullFile.exists()) await fullFile.delete();
+
+    final surahDir = Directory('$_filesDir/quran_surahs/${reader.name}');
+    if (await surahDir.exists()) {
+      await for (final entity in surahDir.list(followLinks: false)) {
+        if (entity is File && p.basename(entity.path).startsWith(prefix)) {
+          try {
+            await entity.delete();
+          } catch (_) {}
+        }
+      }
+    }
+  }
+
+  @override
+  Future<void> clearReaderAudioCache(QuranReader reader) async {
+    await ensureInitialized();
+    final dirs = [
+      Directory('$_filesDir/quran_surahs/${reader.name}'),
+      Directory('$_filesDir/quran_surahs_full/${reader.name}'),
+      Directory('$_filesDir/quran_ayahs/${reader.name}'),
+    ];
+    for (final dir in dirs) {
+      if (await dir.exists()) {
+        try {
+          await dir.delete(recursive: true);
+        } catch (_) {}
+      }
+    }
   }
 
   @override

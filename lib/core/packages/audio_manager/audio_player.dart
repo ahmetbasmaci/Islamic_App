@@ -15,10 +15,17 @@ abstract class IAudioPlayer {
     Function(Ayah complatedAyah, bool partEnded) onComplate, {
     bool loopPlaylist = false,
     bool loopSingleAyah = false,
+    double? initialSeekRatio,
   });
   Future<void> pause();
+  Future<bool> togglePlayPauseCurrent();
+  Future<void> seekRelative(Duration delta);
+  Future<void> skipToNext();
+  Future<void> skipToPrevious();
   Future<void> stopAudio();
   Future<AudioStreamModel> streamPosition();
+  Stream<Duration> get livePositionStream;
+  Stream<Duration?> get liveDurationStream;
   bool get isPlaying;
 }
 
@@ -94,8 +101,12 @@ class AudioPlayer implements IAudioPlayer {
     Function(Ayah complatedAyah, bool partEnded) onComplate, {
     bool loopPlaylist = false,
     bool loopSingleAyah = false,
+    double? initialSeekRatio,
   }) async {
-    if (audioPlayerType == AudioPlayerType.playingMultible) {
+    // Only pause if the user toggled play/pause on the EXACT SAME playlist without requesting a jump.
+    if (audioPlayerType == AudioPlayerType.playingMultible &&
+        _isSamePlaylist(audioFiles) &&
+        initialSeekRatio == null) {
       await pause();
       return false;
     }
@@ -105,6 +116,7 @@ class AudioPlayer implements IAudioPlayer {
       onComplate,
       loopPlaylist: loopPlaylist,
       loopSingleAyah: loopSingleAyah,
+      initialSeekRatio: initialSeekRatio,
     );
   }
 
@@ -114,6 +126,7 @@ class AudioPlayer implements IAudioPlayer {
     Function(Ayah complatedAyah, bool partEnded) onComplate, {
     bool loopPlaylist = false,
     bool loopSingleAyah = false,
+    double? initialSeekRatio,
   }) async {
     if (audioFiles.isEmpty) {
       throw Exception('Audio files list is empty');
@@ -122,7 +135,8 @@ class AudioPlayer implements IAudioPlayer {
     final player = await _ensurePlayer();
 
     if (audioPlayerType == AudioPlayerType.multiblePaused &&
-        _isSamePlaylist(audioFiles)) {
+        _isSamePlaylist(audioFiles) &&
+        initialSeekRatio == null) {
       audioPlayerType = AudioPlayerType.playingMultible;
       unawaited(player.play());
       return true;
@@ -147,6 +161,17 @@ class AudioPlayer implements IAudioPlayer {
       sources,
       initialIndex: safeStartIndex,
     );
+
+    if (initialSeekRatio != null && initialSeekRatio > 0.01 && initialSeekRatio < 0.98) {
+      final duration = player.duration ??
+          await player.durationStream
+              .firstWhere((d) => d != null && d > Duration.zero)
+              .timeout(const Duration(seconds: 4), onTimeout: () => null);
+      if (duration != null && duration.inMilliseconds > 0) {
+        final targetMs = (duration.inMilliseconds * initialSeekRatio).round();
+        await player.seek(Duration(milliseconds: targetMs));
+      }
+    }
 
     _currentIndexSub = player.currentIndexStream.listen((newIndex) {
       if (audioPlayerType != AudioPlayerType.playingMultible) return;
@@ -189,6 +214,69 @@ class AudioPlayer implements IAudioPlayer {
     }
     return true;
   }
+
+  @override
+  Future<bool> togglePlayPauseCurrent() async {
+    final player = _playerInstance;
+    if (player == null) return false;
+    if (isPlaying) {
+      await pause();
+      return false;
+    }
+    if (audioPlayerType == AudioPlayerType.multiblePaused) {
+      audioPlayerType = AudioPlayerType.playingMultible;
+      unawaited(player.play());
+      return true;
+    }
+    if (audioPlayerType == AudioPlayerType.singlePauesed) {
+      audioPlayerType = AudioPlayerType.playingSingle;
+      unawaited(player.play());
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Future<void> seekRelative(Duration delta) async {
+    final player = _playerInstance;
+    if (player == null) return;
+    final duration = player.duration ?? Duration.zero;
+    final target = player.position + delta;
+    final clamped = target < Duration.zero
+        ? Duration.zero
+        : (duration > Duration.zero && target > duration ? duration : target);
+    await player.seek(clamped);
+  }
+
+  @override
+  Future<void> skipToNext() async {
+    final player = _playerInstance;
+    if (player == null) return;
+    if (player.hasNext) {
+      await player.seekToNext();
+    } else {
+      await seekRelative(const Duration(seconds: 10));
+    }
+  }
+
+  @override
+  Future<void> skipToPrevious() async {
+    final player = _playerInstance;
+    if (player == null) return;
+    if (player.hasPrevious) {
+      await player.seekToPrevious();
+    } else {
+      await seekRelative(const Duration(seconds: -10));
+    }
+  }
+
+  @override
+  Stream<Duration> get livePositionStream =>
+      _playerInstance?.positionStream ?? const Stream<Duration>.empty();
+
+  @override
+  Stream<Duration?> get liveDurationStream =>
+      _playerInstance?.durationStream ?? const Stream<Duration?>.empty();
 
   @override
   Future<void> pause() async {

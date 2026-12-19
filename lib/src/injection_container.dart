@@ -69,6 +69,8 @@ class GetItManager {
   FavoriteButtonCubit get favoriteButtonCubit => _sl<FavoriteButtonCubit>();
   ILocationDetector get locationDetector => _sl<ILocationDetector>();
   ILocalStorage get localStorage => _sl<ILocalStorage>();
+  IAudioPlayer get audioPlayer => _sl<IAudioPlayer>();
+  IFilesService get filesService => _sl<IFilesService>();
 
   final _sl = GetIt.instance;
 

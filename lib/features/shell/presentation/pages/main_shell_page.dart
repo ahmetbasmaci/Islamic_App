@@ -14,6 +14,7 @@ import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/app_router.dart';
 import '../../../../src/injection_container.dart';
 import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
+import '../../../quran/presentation/widgets/mini_audio_player_bar.dart';
 import '../../../quran/quran.dart';
 
 class MainShellPage extends StatefulWidget {
@@ -248,6 +249,15 @@ class _MainShellPageState extends State<MainShellPage> {
                       bottom: isQuranTab ? 0 : (MainShellPage.navBarHeight + bottomInset),
                     ),
                     child: widget.navigationShell,
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: showNavBar ? (MainShellPage.navBarHeight + bottomInset) : bottomInset + 6,
+                  child: MiniQuranAudioBar(
+                    isQuranTab: isQuranTab,
+                    isQuranFooterOpen: quranState.showTopFooterPart,
                   ),
                 ),
                 Positioned(
