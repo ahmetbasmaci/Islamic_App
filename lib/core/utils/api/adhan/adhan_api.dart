@@ -1,16 +1,52 @@
+import 'package:adhan/adhan.dart';
 import 'package:geolocator/geolocator.dart';
 
 class AdhanApi {
   AdhanApi._();
 
-  
   static const String _baseUrl = 'https://api.aladhan.com/v1/';
+
+  /// Maps `adhan` CalculationMethod to official AlAdhan REST API method IDs.
+  static int apiMethodId(CalculationMethod method) {
+    switch (method) {
+      case CalculationMethod.karachi:
+        return 1;
+      case CalculationMethod.north_america:
+        return 2;
+      case CalculationMethod.muslim_world_league:
+        return 3;
+      case CalculationMethod.umm_al_qura:
+        return 4;
+      case CalculationMethod.egyptian:
+        return 5;
+      case CalculationMethod.qatar:
+        return 10;
+      case CalculationMethod.singapore:
+        return 11;
+      case CalculationMethod.turkey:
+        return 13;
+      case CalculationMethod.kuwait:
+        return 9;
+      case CalculationMethod.dubai:
+        return 16;
+      default:
+        return 3;
+    }
+  }
+
+  /// AlAdhan API school parameter: 0 = Shafi/Standard, 1 = Hanafi.
+  static int apiSchoolId(Madhab madhab) => madhab == Madhab.hanafi ? 1 : 0;
 
   static String timings({
     required Position position,
     required DateTime date,
-    int method = 16,
-  }) =>
-      // "${_baseUrl}timings?latitude=${position.latitude}&longitude=${position.longitude}&method=$method&day=${date.day}&month=${date.month}&year=${date.year}";
-      "${_baseUrl}timings/${date.day}-${date.month}-${date.year}?latitude=${position.latitude}&longitude=${position.longitude}&method=$method";
+    CalculationMethod method = CalculationMethod.muslim_world_league,
+    Madhab madhab = Madhab.shafi,
+  }) {
+    final methodId = apiMethodId(method);
+    final schoolId = apiSchoolId(madhab);
+    return '${_baseUrl}timings/${date.day}-${date.month}-${date.year}'
+        '?latitude=${position.latitude}&longitude=${position.longitude}'
+        '&method=$methodId&school=$schoolId';
+  }
 }

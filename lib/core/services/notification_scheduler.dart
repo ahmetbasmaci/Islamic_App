@@ -10,6 +10,13 @@ import '../../features/pray_times/data/models/current_day_pray_detailes_model.da
 import '../helpers/printer_helper.dart';
 import '../utils/enums/enums.dart';
 
+@pragma('vm:entry-point')
+void notificationTapBackground(NotificationResponse response) {
+  if (response.actionId == 'stop_adhan' && response.id != null) {
+    FlutterLocalNotificationsPlugin().cancel(response.id!);
+  }
+}
+
 class NotificationPermissionStatus {
   const NotificationPermissionStatus({
     required this.notificationsGranted,
@@ -68,7 +75,15 @@ class LocalNotificationScheduler implements INotificationScheduler {
         macOS: darwinInit,
       );
 
-      await _plugin.initialize(settings);
+      await _plugin.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (response) {
+          if (response.actionId == 'stop_adhan' && response.id != null) {
+            _plugin.cancel(response.id!);
+          }
+        },
+        onDidReceiveBackgroundNotificationResponse: notificationTapBackground,
+      );
 
       if (Platform.isAndroid) {
         final androidImpl = _plugin.resolvePlatformSpecificImplementation<
