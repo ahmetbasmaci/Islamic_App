@@ -9,6 +9,11 @@ import '../utils/enums/enums.dart';
 import 'package:path/path.dart' as p;
 
 abstract class IFilesService {
+  Future<void> ensureInitialized();
+  Future<void> deleteAyahFileIfExists(int surahNumber, int ayahNumber, QuranReader quranReader);
+  Future<void> deleteSurahFileIfExists(int surahNumber, QuranReader quranReader);
+  Future<void> deleteTafseerFileIfExists(int tafseerId);
+
   Future<bool> checkIfTafseerFileDownloaded(int tafseerId);
   Future<bool> checkIfAyahFileDownloaded(int surahNumber, int ayahNumber, QuranReader quranReader);
   Future<bool> checkIfSurahFileDownloaded(int surahNumber, QuranReader quranReader);
@@ -28,8 +33,17 @@ abstract class IFilesService {
 }
 
 class FilesService implements IFilesService {
+  Future<void>? _initFuture;
+
   FilesService() {
-    _initFileDir();
+    _initFuture = _initFileDir();
+  }
+
+  @override
+  Future<void> ensureInitialized() async {
+    if (_filesDir.isNotEmpty) return;
+    _initFuture ??= _initFileDir();
+    await _initFuture;
   }
 
   Future<void> _initFileDir() async {
@@ -37,6 +51,31 @@ class FilesService implements IFilesService {
   }
 
   static String _filesDir = "";
+
+  @override
+  Future<void> deleteAyahFileIfExists(
+    int surahNumber,
+    int ayahNumber,
+    QuranReader quranReader,
+  ) async {
+    await ensureInitialized();
+    final file = File(ayahPath(surahNumber, ayahNumber, quranReader));
+    if (await file.exists()) await file.delete();
+  }
+
+  @override
+  Future<void> deleteSurahFileIfExists(int surahNumber, QuranReader quranReader) async {
+    await ensureInitialized();
+    final file = File(_surahPath(surahNumber, quranReader));
+    if (await file.exists()) await file.delete();
+  }
+
+  @override
+  Future<void> deleteTafseerFileIfExists(int tafseerId) async {
+    await ensureInitialized();
+    final file = File(_tafseerPath(tafseerId));
+    if (await file.exists()) await file.delete();
+  }
 
   @override
   String ayahPath(int surahNumber, int ayahNumber, QuranReader quranReader) {
@@ -50,6 +89,7 @@ class FilesService implements IFilesService {
 
   @override
   Future<bool> checkIfTafseerFileDownloaded(int tafseerId) async {
+    await ensureInitialized();
     String filePath = _tafseerPath(tafseerId);
 
     bool exist = await _checkIfFileExist(filePath);
@@ -59,15 +99,17 @@ class FilesService implements IFilesService {
 
   @override
   Future<bool> checkIfAyahFileDownloaded(int surahNumber, int ayahNumber, QuranReader quranReader) async {
+    await ensureInitialized();
     String filePath = ayahPath(surahNumber, ayahNumber, quranReader);
 
-    bool exist = await _checkIfFileExist(filePath);
-
-    return exist;
+    final file = File(filePath);
+    if (!await file.exists()) return false;
+    return await file.length() > 1024;
   }
 
   @override
   Future<bool> checkIfSurahFileDownloaded(int surahNumber, QuranReader quranReader) async {
+    await ensureInitialized();
     String filePath = _surahPath(surahNumber, quranReader);
 
     bool exist = await _checkIfFileExist(filePath);
@@ -77,6 +119,7 @@ class FilesService implements IFilesService {
 
   @override
   Future<void> writeDataIntoSurahFileAsBytes(int surahNumber, QuranReader quranReader, List<int> data) async {
+    await ensureInitialized();
     String filePath = _surahPath(surahNumber, quranReader);
     await _writeDataIntoFileAsBytes(filePath, data);
   }
@@ -84,24 +127,28 @@ class FilesService implements IFilesService {
   @override
   Future<void> writeDataIntoAyahFileAsBytes(
       int surahNumber, int ayahNumber, QuranReader quranReader, List<int> data) async {
+    await ensureInitialized();
     String filePath = ayahPath(surahNumber, ayahNumber, quranReader);
     await _writeDataIntoFileAsBytes(filePath, data);
   }
 
   @override
   Future<void> writeDataIntoTafseerFileAsBytes(int tafseerId, List<int> data) async {
+    await ensureInitialized();
     String filePath = _tafseerPath(tafseerId);
     await _writeDataIntoFileAsBytes(filePath, data);
   }
 
   @override
   Future<Map?> getTafseerFile(int tafseerId) async {
+    await ensureInitialized();
     String filePath = _tafseerPath(tafseerId);
     return _getFile(filePath);
   }
 
   @override
   Future<Map?> getSurahFile(int surahNumber, QuranReader quranReader) async {
+    await ensureInitialized();
     String filePath = _surahPath(surahNumber, quranReader);
     return _getFile(filePath);
   }
