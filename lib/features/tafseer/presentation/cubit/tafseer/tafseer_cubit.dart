@@ -23,11 +23,13 @@ class TafseerCubit extends Cubit<TafseerState> {
     //initTafseerPage();
   }
 
-  int get selectedTafseerId {
-    if (AppConstants.context.isArabicLang)
-      return state.selectedTafseerId.arabicId;
-    else
-      return state.selectedTafseerId.englishId;
+  int get selectedTafseerId => _resolveIdForCurrentLocale(state.selectedTafseerId);
+
+  int _resolveIdForCurrentLocale(SelectedTafseerIdModel idModel) {
+    final isArabic = state.locale.isNotEmpty
+        ? state.locale == 'ar'
+        : AppConstants.context.isArabicLang;
+    return isArabic ? idModel.arabicId : idModel.englishId;
   }
 
   Future<List<TafseerManagerModel>> _getTafseers({String? newLocale}) async {
@@ -63,10 +65,13 @@ class TafseerCubit extends Cubit<TafseerState> {
     tafseerSaveSelectedIdUseCase.call(TafseerIdModelParams(tafseerIdModel: state.selectedTafseerId));
   }
 
-  void initTafseerPage() async {
-    var tafseers = await _getTafseers();
-    var savedTafseerId = await _getSavedSelectedTafseerId();
-    var selectedTafseerModel = await _updateTafseerData(selectedTafseerId);
+  Future<void> initTafseerPage() async {
+    final tafseers = await _getTafseers();
+    final savedTafseerId = await _getSavedSelectedTafseerId();
+    final targetId = _resolveIdForCurrentLocale(savedTafseerId);
+    final selectedTafseerModel = targetId > 0
+        ? await _updateTafseerData(targetId)
+        : TafseersDataModel.init();
     emit(
       state.copyWith(
         tafseerModels: tafseers,

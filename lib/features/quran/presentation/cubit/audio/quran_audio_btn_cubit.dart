@@ -31,48 +31,35 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
     required QuranReader quranReader,
     required void Function(Ayah complatedAyah, bool partEnded) onComplate,
   }) async {
-    bool fileDownloaded = state is QuranAudioButtonPlayingState ? true : false;
+    if (ayahs.isEmpty) return;
 
-    if (state is! QuranAudioButtonPlayingState) {
-      //if not playing then check if surah downloaded before, if not download it
-      fileDownloaded = await _checkIfFileDownloaded(ayahs[0].surahNumber, quranReader);
-    }
-    if (!fileDownloaded) {
-      var result = await _downloadReaderSurahUseCase
-          .call(DownloadSurahParams(surahNumber: ayahs[0].surahNumber, quranReader: quranReader));
+    // Supports both offline downloaded surahs and instant online streaming seamlessly.
+    _callPlyPauseMethod(
+      ayahs: ayahs,
+      startAyahIndex: startAyahIndex,
+      quranReader: quranReader,
+      onComplate: onComplate,
+    );
+  }
 
-      result.fold(
-        (l) => emit(QuranAudioButtonFieldState(l.message)),
-        (downloadStream) async {
-          await downloadStream.forEach(
-            (value) async {
-              if (value >= 1) {
-                fileDownloaded = await _checkIfFileDownloaded(ayahs[0].surahNumber, quranReader);
-                if (!fileDownloaded) {
-                  emit(QuranAudioButtonFieldState('Error while downloading surah: ${ayahs[0].surahName}'));
-                  return;
-                }
-                _callPlyPauseMethod(
-                  ayahs: ayahs,
-                  startAyahIndex: startAyahIndex,
-                  quranReader: quranReader,
-                  onComplate: onComplate,
-                );
-              } else {
-                emit(QuranAudioButtonLoadingState(downloadValue: value));
-              }
-            },
-          );
-        },
-      );
-    } else {
-      _callPlyPauseMethod(
-        ayahs: ayahs,
-        startAyahIndex: startAyahIndex,
-        quranReader: quranReader,
-        onComplate: onComplate,
-      );
-    }
+  Future<void> downloadSurahOffline({
+    required int surahNumber,
+    required QuranReader quranReader,
+  }) async {
+    final alreadyDownloaded = await _checkIfFileDownloaded(surahNumber, quranReader);
+    if (alreadyDownloaded) return;
+
+    final result = await _downloadReaderSurahUseCase
+        .call(DownloadSurahParams(surahNumber: surahNumber, quranReader: quranReader));
+    result.fold(
+      (l) => emit(QuranAudioButtonFieldState(l.message)),
+      (downloadStream) async {
+        await for (final value in downloadStream) {
+          emit(QuranAudioButtonLoadingState(downloadValue: value));
+        }
+        emit(QuranAudioButtonStopedState());
+      },
+    );
   }
 
   Future<void> stop() async {

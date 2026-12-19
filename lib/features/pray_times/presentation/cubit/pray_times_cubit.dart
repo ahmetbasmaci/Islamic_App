@@ -1,56 +1,69 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
+import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/params/params.dart';
+import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
 import '../../../../core/packages/location_detector/location_detector.dart';
 import '../../data/models/current_day_pray_detailes_model.dart';
+import '../../data/models/praies_in_day_model.dart';
 import '../../data/models/pray_time_model.dart';
-import '../../data/models/time.dart';
 import '../../domain/usecases/get_pray_time_use_case.dart';
+
 part 'pray_times_state.dart';
 
 class PrayTimesCubit extends Cubit<PrayTimesState> {
+  static const double _defaultMakkahLat = 21.4225;
+  static const double _defaultMakkahLng = 39.8262;
+
   final ILocationDetector locationDetector;
   final GetPrayTimeUseCase getPrayTimeseCase;
+  final ILocalStorage? localStorage;
+  final INotificationScheduler? notificationScheduler;
+
+  DateTime currentPageDate = DateTime.now();
+  Timer? _countdownTimer;
+
   PrayTimesCubit({
     required this.locationDetector,
     required this.getPrayTimeseCase,
+    this.localStorage,
+    this.notificationScheduler,
   }) : super(PrayTimesState.initial());
 
-  DateTime currentPageDate = DateTime.now();
-
   PrayTimeModel get nextPrayModel {
-    if (state.currentDayPrayDetailesModel.fajrTimeModel.isNextPray)
-      return state.currentDayPrayDetailesModel.fajrTimeModel;
-    else if (state.currentDayPrayDetailesModel.sunTimeModel.isNextPray)
-      return state.currentDayPrayDetailesModel.sunTimeModel;
-    else if (state.currentDayPrayDetailesModel.duhrTimeModel.isNextPray)
-      return state.currentDayPrayDetailesModel.duhrTimeModel;
-    else if (state.currentDayPrayDetailesModel.asrTimeModel.isNextPray)
-      return state.currentDayPrayDetailesModel.asrTimeModel;
-    else if (state.currentDayPrayDetailesModel.maghripTimeModel.isNextPray)
-      return state.currentDayPrayDetailesModel.maghripTimeModel;
-    else // if(state.currentDayPrayDetailesModel!.ishaTimeModel.isNextPray)
-      return state.currentDayPrayDetailesModel.ishaTimeModel;
+    final day = state.currentDayPrayDetailesModel;
+    if (day.fajrTimeModel.isNextPray) return day.fajrTimeModel;
+    if (day.sunTimeModel.isNextPray) return day.sunTimeModel;
+    if (day.duhrTimeModel.isNextPray) return day.duhrTimeModel;
+    if (day.asrTimeModel.isNextPray) return day.asrTimeModel;
+    if (day.maghripTimeModel.isNextPray) return day.maghripTimeModel;
+    return day.ishaTimeModel;
   }
 
   String getPrayTimeByType(PrayTimeType prayTimeType) {
-    if (state.currentDayPrayDetailesModel.fajrTimeModel.prayTimeType == prayTimeType)
-      return state.currentDayPrayDetailesModel.fajrTimeModel.time.timeToString;
-    else if (state.currentDayPrayDetailesModel.sunTimeModel.prayTimeType == prayTimeType)
-      return state.currentDayPrayDetailesModel.sunTimeModel.time.timeToString;
-    else if (state.currentDayPrayDetailesModel.duhrTimeModel.prayTimeType == prayTimeType)
-      return state.currentDayPrayDetailesModel.duhrTimeModel.time.timeToString;
-    else if (state.currentDayPrayDetailesModel.asrTimeModel.prayTimeType == prayTimeType)
-      return state.currentDayPrayDetailesModel.asrTimeModel.time.timeToString;
-    else if (state.currentDayPrayDetailesModel.maghripTimeModel.prayTimeType == prayTimeType)
-      return state.currentDayPrayDetailesModel.maghripTimeModel.time.timeToString;
-    else if (state.currentDayPrayDetailesModel.ishaTimeModel.prayTimeType == prayTimeType)
-      return state.currentDayPrayDetailesModel.ishaTimeModel.time.timeToString;
-    else
-      return '00:00:00';
+    final day = state.currentDayPrayDetailesModel;
+    switch (prayTimeType) {
+      case PrayTimeType.fajr:
+        return day.fajrTimeModel.time.timeToString;
+      case PrayTimeType.sun:
+        return day.sunTimeModel.time.timeToString;
+      case PrayTimeType.duhr:
+        return day.duhrTimeModel.time.timeToString;
+      case PrayTimeType.asr:
+        return day.asrTimeModel.time.timeToString;
+      case PrayTimeType.maghrib:
+        return day.maghripTimeModel.time.timeToString;
+      case PrayTimeType.isha:
+        return day.ishaTimeModel.time.timeToString;
+      case PrayTimeType.none:
+        return '00:00:00';
+    }
   }
 
   Future<void> updateNextdayPrayerTimes() async {
@@ -66,141 +79,171 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
   }
 
   Future<void> _updatePrayerTimes(DateTime date) async {
-    emit(state.copyWith(isLoading: true));
-
+    emit(state.copyWith(isLoading: true, errorMessage: ''));
     currentPageDate = date;
 
-    Position? position = await locationDetector.currentPosition;
+    Position? position;
+    try {
+      position = await locationDetector.currentPosition;
+    } catch (_) {
+      position = null;
+    }
 
-    if (position == null) return;
+    if (position != null) {
+      await _saveLastLocation(position.latitude, position.longitude);
+    } else {
+      final fallback = _loadSavedOrDefaultPosition();
+      final offlineDay = PraiesInDayModel.fromOfflineCalculation(
+        latitude: fallback.$1,
+        longitude: fallback.$2,
+        date: date,
+      );
+      final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
+      _markNextPrayer(dayModel, DateTime.now());
+      emit(state.copyWith(
+        isLoading: false,
+        currentDayPrayDetailesModel: dayModel,
+        errorMessage: fallback.$3
+            ? ''
+            : 'تعذّر تحديد الموقع الحالي؛ تم عرض مواقيت مكة المكرمة افتراضياً.',
+      ));
+      _startCountdownTimer();
+      return;
+    }
 
-    var result = await getPrayTimeseCase.call(GetPrayTimeParams(position: position, date: date));
+    final result = await getPrayTimeseCase.call(
+      GetPrayTimeParams(position: position, date: date),
+    );
 
     result.fold(
       (failure) {
-        emit(state.copyWith(isLoading: false, errorMessage: 'لا يمكن الحصول على موقعك الحالي\n${failure.message}'));
-      },
-      (praiesInDayModel) async {
-        //TODO  // if (dateParam == null) updatePrayerAlarms(); //just in current day
-        emit(
-          state.copyWith(
-            isLoading: false,
-            currentDayPrayDetailesModel: CurrentDayPrayDetailesModel.fromPraiesInDayModel(praiesInDayModel),
-          ),
+        final offlineDay = PraiesInDayModel.fromPositionOffline(
+          position: position!,
+          date: date,
         );
-        Time currentTime = Time(hour: date.hour, minute: date.minute, second: date.second);
-        _updateNextPrayTime(currentTime);
+        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
+        _markNextPrayer(dayModel, DateTime.now());
+        emit(state.copyWith(
+          isLoading: false,
+          currentDayPrayDetailesModel: dayModel,
+          errorMessage: '',
+        ));
+      },
+      (praiesInDayModel) {
+        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(praiesInDayModel);
+        _markNextPrayer(dayModel, DateTime.now());
+        emit(state.copyWith(
+          isLoading: false,
+          currentDayPrayDetailesModel: dayModel,
+          errorMessage: '',
+        ));
+        if (_isSameCalendarDay(date, DateTime.now())) {
+          unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(dayModel));
+        }
       },
     );
-    _updateCurrentTime();
+
+    _startCountdownTimer();
   }
 
-  void _updateCurrentTime() async {
-    await Future.delayed(const Duration(seconds: 1));
-    // var alarmCtr = Get.find<AlarmsCtr>();
+  void _startCountdownTimer() {
+    _countdownTimer?.cancel();
+    _tickCountdown();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!isClosed) _tickCountdown();
+    });
+  }
 
-    if (nextPrayModel.prayTimeType == PrayTimeType.none) {
+  void _tickCountdown() {
+    final dayModel = state.currentDayPrayDetailesModel;
+    final next = nextPrayModel;
+    if (next.prayTimeType == PrayTimeType.none) {
       emit(state.copyWith(timeLeftToNextPrayTime: '00:00:00'));
       return;
     }
 
-    bool timeToPray = false;
-
-    Time currentTime = Time(
-      hour: DateTime.now().hour,
-      minute: DateTime.now().minute,
-      second: 59 - DateTime.now().second,
-    );
-    String timeLeftToNextPrayTime = '';
-    if (nextPrayModel.prayTimeType == PrayTimeType.fajr) {
-      int leftHour = -1;
-      int leftMinute = -1;
-      if (currentTime.hour < state.currentDayPrayDetailesModel.ishaTimeModel.time.hour) {
-        //after 12 o'clock
-        leftHour = nextPrayModel.time.hour - currentTime.hour;
-        leftMinute = nextPrayModel.time.minute - currentTime.minute;
+    final now = DateTime.now();
+    var target = DateTime(now.year, now.month, now.day, next.time.hour, next.time.minute);
+    if (!target.isAfter(now)) {
+      if (next.prayTimeType == PrayTimeType.fajr) {
+        target = target.add(const Duration(days: 1));
       } else {
-        //before 12 o'clock
-        leftHour = nextPrayModel.time.hour + (24 - currentTime.hour);
-        leftMinute = nextPrayModel.time.minute - currentTime.minute;
+        _markNextPrayer(dayModel, now);
+        final refreshed = nextPrayModel;
+        target = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          refreshed.time.hour,
+          refreshed.time.minute,
+        );
+        if (!target.isAfter(now)) {
+          target = target.add(const Duration(days: 1));
+        }
       }
-      if (leftMinute < 0) {
-        leftHour--;
-        leftMinute = 60 + leftMinute;
-      }
-
-      timeLeftToNextPrayTime = '${leftHour.formated2}:${leftMinute.formated2}:${currentTime.second.formated2}';
-      timeToPray = leftHour == 0 && leftMinute == 0 && currentTime.second == 0;
-    } else {
-      int leftHour = nextPrayModel.time.hour - currentTime.hour;
-      int leftMinute = nextPrayModel.time.minute - currentTime.minute;
-      if (leftMinute < 0) {
-        leftHour--;
-        leftMinute = 60 + leftMinute;
-      }
-
-      timeLeftToNextPrayTime = '${leftHour.formated2}:${leftMinute.formated2}:${currentTime.second.formated2}';
-      timeToPray = leftHour == 0 && leftMinute == 0 && currentTime.second == 0;
     }
-    if (timeToPray) {
-      _updateNextPrayTime(currentTime);
 
-      // Get.find<AlarmsCtr>().setAzanAlarm(nextPrayType: nextPrayType.value);
+    final diff = target.difference(now);
+    final totalSeconds = diff.inSeconds < 0 ? 0 : diff.inSeconds;
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+
+    final formatted = '${hours.formated2}:${minutes.formated2}:${seconds.formated2}';
+    emit(state.copyWith(timeLeftToNextPrayTime: formatted));
+  }
+
+  void _markNextPrayer(CurrentDayPrayDetailesModel day, DateTime now) {
+    final ordered = [
+      day.fajrTimeModel,
+      day.sunTimeModel,
+      day.duhrTimeModel,
+      day.asrTimeModel,
+      day.maghripTimeModel,
+      day.ishaTimeModel,
+    ];
+    for (final item in ordered) {
+      item.isNextPray = false;
     }
-    //  else {
-    //   _updateCurrentTime();
-    // }
-    emit(state.copyWith(timeLeftToNextPrayTime: timeLeftToNextPrayTime));
-    _updateCurrentTime();
+
+    for (final item in ordered) {
+      final prayerDateTime = DateTime(
+        now.year,
+        now.month,
+        now.day,
+        item.time.hour,
+        item.time.minute,
+      );
+      if (prayerDateTime.isAfter(now)) {
+        item.isNextPray = true;
+        return;
+      }
+    }
+
+    // Past Isha -> next prayer is tomorrow's Fajr
+    day.fajrTimeModel.isNextPray = true;
   }
 
-  void _updateNextPrayTime(Time currentTime) {
-    if (_compareTimes(currentTime, state.currentDayPrayDetailesModel.fajrTimeModel.time, isFajr: true))
-      _setNextPrayTime(state.currentDayPrayDetailesModel.fajrTimeModel);
-    else if (_compareTimes(currentTime, state.currentDayPrayDetailesModel.sunTimeModel.time))
-      _setNextPrayTime(state.currentDayPrayDetailesModel.sunTimeModel);
-    else if (_compareTimes(currentTime, state.currentDayPrayDetailesModel.duhrTimeModel.time))
-      _setNextPrayTime(state.currentDayPrayDetailesModel.duhrTimeModel);
-    else if (_compareTimes(currentTime, state.currentDayPrayDetailesModel.asrTimeModel.time))
-      _setNextPrayTime(state.currentDayPrayDetailesModel.asrTimeModel);
-    else if (_compareTimes(currentTime, state.currentDayPrayDetailesModel.maghripTimeModel.time))
-      _setNextPrayTime(state.currentDayPrayDetailesModel.maghripTimeModel);
-    else if (_compareTimes(currentTime, state.currentDayPrayDetailesModel.ishaTimeModel.time))
-      _setNextPrayTime(state.currentDayPrayDetailesModel.ishaTimeModel);
+  Future<void> _saveLastLocation(double lat, double lng) async {
+    await localStorage?.write(AppStorageKeys.lastKnownLatitude, lat);
+    await localStorage?.write(AppStorageKeys.lastKnownLongitude, lng);
   }
 
-  bool _compareTimes(Time time1, Time time2, {bool isFajr = false}) {
-    DateTime t1 = DateTime(
-      DateTime.now().year,
-      DateTime.now().month,
-      DateTime.now().day,
-      time1.hour,
-      time1.minute,
-      time1.second,
-    );
-    DateTime t2 = DateTime(
-      DateTime.now().year,
-      DateTime.now().month,
-      DateTime.now().day + ((time1.hour > state.currentDayPrayDetailesModel.ishaTimeModel.time.hour && isFajr) ? 1 : 0),
-      time2.hour,
-      time2.minute,
-      time2.second,
-    );
-
-    Duration fiffrenc = t2.difference(t1);
-    if (fiffrenc.inSeconds > 0)
-      return true;
-    else
-      return false;
+  (double, double, bool) _loadSavedOrDefaultPosition() {
+    final savedLat = localStorage?.read<double>(AppStorageKeys.lastKnownLatitude);
+    final savedLng = localStorage?.read<double>(AppStorageKeys.lastKnownLongitude);
+    if (savedLat != null && savedLng != null) {
+      return (savedLat, savedLng, true);
+    }
+    return (_defaultMakkahLat, _defaultMakkahLng, false);
   }
 
-  void _setNextPrayTime(PrayTimeModel prayTimeModel) {
-    state.currentDayPrayDetailesModel.fajrTimeModel.isNextPray = false;
-    state.currentDayPrayDetailesModel.sunTimeModel.isNextPray = false;
-    state.currentDayPrayDetailesModel.duhrTimeModel.isNextPray = false;
-    state.currentDayPrayDetailesModel.asrTimeModel.isNextPray = false;
-    state.currentDayPrayDetailesModel.maghripTimeModel.isNextPray = false;
-    state.currentDayPrayDetailesModel.ishaTimeModel.isNextPray = false;
-    prayTimeModel.isNextPray = true;
+  bool _isSameCalendarDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  @override
+  Future<void> close() {
+    _countdownTimer?.cancel();
+    return super.close();
   }
 }

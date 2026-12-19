@@ -4,6 +4,7 @@ import 'package:zad_almumin/core/database/i_database_manager.dart';
 import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/services/json_service.dart';
+import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/cubit/favorite_cubit.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
@@ -97,6 +98,9 @@ class GetItManager {
     _sl.registerLazySingleton<ILocationDetector>(() => LocationDetector());
     _sl.registerLazySingleton<IJsonService>(() => JsonService());
     _sl.registerLazySingleton<IFilesService>(() => FilesService());
+    final notificationScheduler = LocalNotificationScheduler();
+    await notificationScheduler.init();
+    _sl.registerLazySingleton<INotificationScheduler>(() => notificationScheduler);
     _sl.registerLazySingleton<IDatabaseManager>(
       () => DatabaseManager(),
       // () => DatabaseManager()..deleteDB(),//when you want to delete the database
@@ -223,6 +227,7 @@ class GetItManager {
     _sl.registerFactory(() => AlarmCubit(
           getAlarmPartDataUseCase: _sl(),
           triggerAlarmActivatingUseCase: _sl(),
+          notificationScheduler: _sl(),
         ));
   }
 
@@ -247,6 +252,8 @@ class GetItManager {
     _sl.registerFactory(() => PrayTimesCubit(
           getPrayTimeseCase: _sl(),
           locationDetector: _sl(),
+          localStorage: _sl(),
+          notificationScheduler: _sl(),
         ));
   }
 

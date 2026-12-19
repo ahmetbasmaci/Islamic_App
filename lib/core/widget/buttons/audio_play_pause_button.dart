@@ -119,30 +119,53 @@ class AudioPlayPauseButton extends StatelessWidget {
   }
 
   void _multibleAudioButoonPressed(BuildContext context) {
-    var quranCubit = context.read<QuranCubit>();
-    var quranAudioBtn = context.read<QuranAudioButtonCubit>();
+    final quranCubit = context.read<QuranCubit>();
+    final quranAudioBtn = context.read<QuranAudioButtonCubit>();
+    final settings = quranCubit.state.resitationSettings;
 
-    Ayah startAyah = this.startAyah ?? quranCubit.state.resitationSettings.startAyah;
+    final Ayah startAyah = this.startAyah ?? settings.startAyah;
     quranCubit.updateSelectedAyah(startAyah);
 
-    List<Ayah> ayahs = quranCubit.getSurahByNumber(quranCubit.state.selectedAyah.surahNumber).ayahs;
-    ayahs = ayahs
+    List<Ayah> baseAyahs = quranCubit.getSurahByNumber(startAyah.surahNumber).ayahs;
+    final endAyahNumber = settings.endAyah.surahNumber == startAyah.surahNumber &&
+            settings.endAyah.number >= startAyah.number
+        ? settings.endAyah.number
+        : (baseAyahs.isNotEmpty ? baseAyahs.last.number : startAyah.number);
+
+    baseAyahs = baseAyahs
         .where(
           (element) =>
               (!element.isBasmalah || element.surahNumber == 1) &&
-              element.number <= quranCubit.state.resitationSettings.endAyah.number,
+              element.number >= startAyah.number &&
+              element.number <= endAyahNumber,
         )
         .toList();
 
-    if (ayahs.isEmpty) return;
-    int startAyahIndex = ayahs.indexOf(startAyah);
-    if (startAyahIndex < 0) startAyahIndex = 0;
+    if (baseAyahs.isEmpty) return;
 
-    // quranAudioBtn.currentAllPartRepeatCount = 0;
+    // Apply memorization repeat counts (per-ayah repeat and section repeat)
+    final ayahRepeat = settings.isUnlimitRepeatAyah
+        ? 25
+        : settings.repeetAyahCount.clamp(1, 25);
+    final sectionRepeat = settings.isUnlimitRepeatAll
+        ? 10
+        : settings.repeetAllCount.clamp(1, 20);
+
+    final List<Ayah> expandedAyahs = [];
+    for (int s = 0; s < sectionRepeat; s++) {
+      for (final ayah in baseAyahs) {
+        for (int a = 0; a < ayahRepeat; a++) {
+          expandedAyahs.add(ayah);
+          if (expandedAyahs.length >= 400) break;
+        }
+        if (expandedAyahs.length >= 400) break;
+      }
+      if (expandedAyahs.length >= 400) break;
+    }
 
     quranAudioBtn.playPause(
-      ayahs: ayahs,
-      startAyahIndex: startAyahIndex,
+      ayahs: expandedAyahs,
+      startAyahIndex: 0,
       quranReader: context.read<QuranReaderCubit>().state.selectedQuranReader,
       onComplate: (Ayah complatedAyah, bool partEnded) => _onComplateMultiAudio(
         quranCubit: quranCubit,

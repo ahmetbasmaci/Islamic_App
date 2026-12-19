@@ -3,6 +3,7 @@ import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../../core/utils/resources/resources.dart';
 import '../../../../core/widget/app_card_widgets/app_card_widgets.dart';
+import '../../../../core/widget/buttons/buttons.dart';
 
 class FavoriteZikrCard extends StatelessWidget {
   const FavoriteZikrCard({
@@ -14,6 +15,7 @@ class FavoriteZikrCard extends StatelessWidget {
   final String title;
   final String content;
   final String description;
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -43,7 +45,12 @@ class FavoriteZikrCard extends StatelessWidget {
   }
 
   Widget _footerPartWidget(BuildContext context, String title, String content) {
-    //TODOreturn AppCardContentFooterPartButtons( content: content);
-    return Container();
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: [
+        CopyButton(content: content),
+        ShareButton(content: '$title\n\n$content'),
+      ],
+    );
   }
 }
