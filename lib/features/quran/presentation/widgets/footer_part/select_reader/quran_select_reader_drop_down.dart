@@ -2,12 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
-import 'package:zad_almumin/core/helpers/navigator_helper.dart';
-import 'package:zad_almumin/core/utils/app_router.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../../../../core/utils/enums/enums.dart';
-import '../../../../../../core/utils/resources/resources.dart';
 import '../../../../quran.dart';
 
 class QuranSelectReaderDropDown extends StatelessWidget {
@@ -66,21 +63,6 @@ class QuranSelectReaderDropDown extends StatelessWidget {
                           color: primary,
                         ),
                       ),
-                      trailingAction: !item.isSurahLevelAudio
-                          ? IconButton(
-                              visualDensity: VisualDensity.compact,
-                              padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                              icon: AppIcons.info,
-                              onPressed: () {
-                                Navigator.of(context, rootNavigator: true).pop();
-                                NavigatorHelper.pushNamed(
-                                  AppRoutes.quranReaderSurahDownloadScreen,
-                                  extra: item,
-                                );
-                              },
-                            )
-                          : null,
                     ),
                   )
                   .toList(),
