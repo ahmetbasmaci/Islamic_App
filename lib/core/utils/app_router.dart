@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/pages/favorite_page.dart';
+import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/presentation/pages/quran_questions_page.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 import '../../features/alarm/alarm.dart';
@@ -36,6 +37,7 @@ enum AppRoutes {
   alarm("/alarm"),
   prayTimes("/prayTimes"),
   quran("/quran"),
+  qiraatGuide("/qiraatGuide"),
   tafseer("/tafseer"),
   quranReaderSurahDownloadScreen("/quranReaderSurahDownloadScreen"),
   quranQuestions("/quranQuestions"),
@@ -124,6 +126,28 @@ GoRouter appRouter = GoRouter(
         create: (context) => GetItManager.instance.quranReaderSurahDownloadCubit,
         child: const QuranPage(),
       ),
+    ),
+    GoRoute(
+      path: AppRoutes.qiraatGuide.path,
+      name: AppRoutes.qiraatGuide.name,
+      builder: (context, state) {
+        final extra = state.extra;
+        int? initialSurah;
+        int initialTab = 0;
+        if (extra is Map<String, dynamic>) {
+          initialSurah = extra['surahNumber'] as int?;
+          initialTab = (extra['tabIndex'] as int?) ?? 0;
+        } else if (extra is int) {
+          initialSurah = extra;
+        }
+        return BlocProvider(
+          create: (context) => GetItManager.instance.qiraatGuideCubit,
+          child: QiraatGuidePage(
+            initialSurahNumber: initialSurah,
+            initialTabIndex: initialTab,
+          ),
+        );
+      },
     ),
     GoRoute(
       path: AppRoutes.tafseer.path,

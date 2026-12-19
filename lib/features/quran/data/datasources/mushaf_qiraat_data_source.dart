@@ -15,6 +15,9 @@ abstract class IMushafQiraatDataSource {
   Future<MushafPageLayout> getPageLayout(int pageNumber);
   Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber);
   Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber});
+  Future<List<SurahDiffGroup>> getSurahsWithDiffs();
+  Future<List<WordDiffEntry>> getWordDiffsForSurah(int surahNumber);
+  Future<List<WordDiffEntry>> getAllWordDiffs();
   Future<void> prefetchAdjacent(int pageNumber);
   QiraahRiwayah getSavedRiwayah();
   Future<void> saveRiwayah(QiraahRiwayah riwayah);
@@ -23,7 +26,7 @@ abstract class IMushafQiraatDataSource {
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v1.db';
+  static const String _dbFileName = 'mushaf_qiraat_v2.db';
   static const int _maxCachedPages = 24;
 
   final ILocalStorage _localStorage;
@@ -189,6 +192,55 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
       args,
     );
     return rows.map(AyahDiffSummary.fromMap).toList();
+  }
+
+  @override
+  Future<List<SurahDiffGroup>> getSurahsWithDiffs() async {
+    final db = await _getDatabase();
+    final rows = await db.rawQuery(
+      '''
+      SELECT w.surah_number, s.name_ar, s.start_page, COUNT(*) AS diff_words_count
+      FROM mushaf_words w
+      LEFT JOIN surahs s ON s.surah_number = w.surah_number
+      WHERE w.shubah_text IS NOT NULL AND w.is_ayah_end = 0
+      GROUP BY w.surah_number
+      ORDER BY w.surah_number ASC
+      ''',
+    );
+    return rows.map(SurahDiffGroup.fromMap).toList();
+  }
+
+  @override
+  Future<List<WordDiffEntry>> getWordDiffsForSurah(int surahNumber) async {
+    final db = await _getDatabase();
+    final rows = await db.rawQuery(
+      '''
+      SELECT w.id, w.surah_number, s.name_ar, w.ayah_number, w.page,
+             w.hafs_text, w.shubah_text, w.diff_category, w.pronunciation_note
+      FROM mushaf_words w
+      LEFT JOIN surahs s ON s.surah_number = w.surah_number
+      WHERE w.surah_number = ? AND w.shubah_text IS NOT NULL AND w.is_ayah_end = 0
+      ORDER BY w.ayah_number ASC, w.word_index_in_ayah ASC
+      ''',
+      [surahNumber],
+    );
+    return rows.map(WordDiffEntry.fromMap).toList();
+  }
+
+  @override
+  Future<List<WordDiffEntry>> getAllWordDiffs() async {
+    final db = await _getDatabase();
+    final rows = await db.rawQuery(
+      '''
+      SELECT w.id, w.surah_number, s.name_ar, w.ayah_number, w.page,
+             w.hafs_text, w.shubah_text, w.diff_category, w.pronunciation_note
+      FROM mushaf_words w
+      LEFT JOIN surahs s ON s.surah_number = w.surah_number
+      WHERE w.shubah_text IS NOT NULL AND w.is_ayah_end = 0
+      ORDER BY w.surah_number ASC, w.ayah_number ASC, w.word_index_in_ayah ASC
+      ''',
+    );
+    return rows.map(WordDiffEntry.fromMap).toList();
   }
 
   @override

@@ -21,7 +21,6 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_bloc: ^8.1.6
-  flutter_custom_clippers: ^2.1.0
   flutter_localizations:
     sdk: flutter
   flutter_screenutil: ^5.9.3
@@ -61,7 +60,6 @@ flutter:
   assets:
     - assets/
     - assets/images/icons/
-    - assets/images/quran pages/
     - assets/gifs/
     - assets/database/azkar/
     - assets/database/hadith/

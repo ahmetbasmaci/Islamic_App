@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/helpers/navigator_helper.dart';
+import 'package:zad_almumin/core/utils/app_router.dart';
 
 import '../../../domain/entities/qiraah_riwayah.dart';
 import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
+import '../../cubit/quran/quran_cubit.dart';
 import 'mushaf_page_diffs_sheet.dart';
 
 class MushafQiraahToolbar extends StatelessWidget {
@@ -18,60 +21,78 @@ class MushafQiraahToolbar extends StatelessWidget {
         final cubit = context.read<MushafQiraatCubit>();
         final primary = context.themeColors.primary;
         final isDark = context.isDark;
-        final diffAccent = isDark ? const Color(0xFFE57373) : const Color(0xFFB71C1C);
+        final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
         final pageDiffCount = state.loadedPages[currentPage]?.diffWordsCount ?? 0;
+        final currentSurahNumber = context.read<QuranCubit>().state.selectedPageInfo.surahNumber;
 
         return Directionality(
           textDirection: TextDirection.rtl,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _riwayahSegmentedToggle(context, state, cubit, primary, isDark),
-                FilterChip(
-                  visualDensity: VisualDensity.compact,
-                  selected: state.showDiffsWithCounterpart,
-                  selectedColor: diffAccent.withValues(alpha: 0.16),
-                  checkmarkColor: diffAccent,
-                  side: BorderSide(
-                    color: state.showDiffsWithCounterpart
-                        ? diffAccent.withValues(alpha: 0.6)
-                        : Colors.grey.withValues(alpha: 0.4),
-                  ),
-                  label: Text(
-                    state.activeRiwayah == QiraahRiwayah.hafsAsim
-                        ? 'فروقات شعبة'
-                        : 'فروقات حفص',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _riwayahSegmentedToggle(context, state, cubit, primary, isDark),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    visualDensity: VisualDensity.compact,
+                    selected: state.showDiffsWithCounterpart,
+                    selectedColor: diffAccent.withValues(alpha: 0.14),
+                    checkmarkColor: diffAccent,
+                    side: BorderSide(
                       color: state.showDiffsWithCounterpart
-                          ? diffAccent
-                          : context.themeColors.onBackground,
+                          ? diffAccent.withValues(alpha: 0.55)
+                          : context.theme.dividerColor,
+                    ),
+                    label: Text(
+                      state.activeRiwayah == QiraahRiwayah.hafsAsim
+                          ? 'فروقات شعبة'
+                          : 'فروقات حفص',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: state.showDiffsWithCounterpart
+                            ? diffAccent
+                            : context.themeColors.onBackground,
+                      ),
+                    ),
+                    onSelected: (_) => cubit.toggleShowDiffs(),
+                  ),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: Icon(
+                      Icons.compare_arrows_rounded,
+                      size: 16,
+                      color: pageDiffCount > 0 ? diffAccent : primary,
+                    ),
+                    label: Text(
+                      pageDiffCount > 0
+                          ? '${pageDiffCount.arabicNumber} فروقات بالصفحة'
+                          : 'فروقات الصفحة',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () => MushafPageDiffsSheet.show(context, currentPage),
+                  ),
+                  const SizedBox(width: 8),
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    avatar: Icon(Icons.menu_book_outlined, size: 16, color: primary),
+                    label: const Text(
+                      'كتاب الأصول والفروقات',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
+                    onPressed: () => NavigatorHelper.pushNamed(
+                      AppRoutes.qiraatGuide,
+                      extra: {
+                        'surahNumber': currentSurahNumber > 0 ? currentSurahNumber : 2,
+                        'tabIndex': 0,
+                      },
                     ),
                   ),
-                  onSelected: (_) => cubit.toggleShowDiffs(),
-                ),
-                ActionChip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: Icon(
-                    Icons.compare_arrows_rounded,
-                    size: 16,
-                    color: pageDiffCount > 0 ? diffAccent : primary,
-                  ),
-                  label: Text(
-                    pageDiffCount > 0
-                        ? '${pageDiffCount.arabicNumber} فروقات بالصفحة'
-                        : 'فهرس الفروقات',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
-                  onPressed: () => MushafPageDiffsSheet.show(context, currentPage),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );

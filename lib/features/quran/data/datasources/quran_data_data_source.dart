@@ -29,8 +29,6 @@ abstract class IQuranDataDataSource {
   List<int> searchPages(int num);
   List<Surah> searchSurahs(String query);
   List<Ayah> searchAyahs(String query);
-  bool get getSavedQuranViewMode;
-  Future<void> saveQuranViewMode(bool quranViewModeInImages);
   double get getSavedQuranFontSize;
   Future<void> saveQuranFontSize(double fontSize);
   bool get getSavedQuranTafsserMode;
@@ -233,14 +231,6 @@ class QuranDataDataSource implements IQuranDataDataSource {
       }
     }
     return matchedAyahs;
-  }
-
-  @override
-  bool get getSavedQuranViewMode => _localStorage.read<bool>(AppStorageKeys.quranViewModeInImages) ?? true;
-
-  @override
-  Future<void> saveQuranViewMode(bool quranViewModeInImages) async {
-    await _localStorage.write(AppStorageKeys.quranViewModeInImages, quranViewModeInImages);
   }
 
   @override

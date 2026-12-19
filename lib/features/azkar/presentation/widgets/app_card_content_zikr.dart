@@ -171,22 +171,21 @@ class ZikrCardWidget extends StatelessWidget {
   }
 
   Widget _counterWidget(BuildContext context, int count) {
+    final isDone = count == 0;
+    final accent = isDone ? context.themeColors.success : context.themeColors.primary;
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: context.themeColors.background,
-        borderRadius: const BorderRadius.all(Radius.circular(100)),
-        boxShadow: [
-          BoxShadow(
-            offset: const Offset(0, 5),
-            color: context.themeColors.primary.withValues(alpha: .2),
-            blurRadius: 5,
-          ),
-        ],
+        color: accent.withValues(alpha: context.isDark ? 0.18 : 0.10),
+        shape: BoxShape.circle,
+        border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
       ),
       child: Text(
-        count != 0 ? "$count" : AppStrings.of(context).done,
-        style: AppStyles.titleMedium(context),
+        isDone ? AppStrings.of(context).done : '$count',
+        style: AppStyles.titleMedium(context).copyWith(
+          color: accent,
+          fontWeight: FontWeight.w700,
+        ),
         textAlign: TextAlign.center,
       ),
     );

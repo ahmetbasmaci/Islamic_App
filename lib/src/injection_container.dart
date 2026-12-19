@@ -6,6 +6,7 @@ import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/services/json_service.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/cubit/favorite_cubit.dart';
+import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/quran_questions.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 import '../core/packages/audio_manager/audio_player.dart';
@@ -48,6 +49,7 @@ class GetItManager {
 
   QuranCubit get quranCubit => _sl<QuranCubit>();
   MushafQiraatCubit get mushafQiraatCubit => _sl<MushafQiraatCubit>();
+  QiraatGuideCubit get qiraatGuideCubit => _sl<QiraatGuideCubit>();
   QuranSearchCubit get quranSearchCubit => _sl<QuranSearchCubit>();
   QuranReaderCubit get quranReaderCubit => _sl<QuranReaderCubit>();
   QuranEndDrawerCubit get quranEndDrawerCubit => _sl<QuranEndDrawerCubit>();
@@ -260,6 +262,9 @@ class GetItManager {
     _sl.registerLazySingleton<IMushafQiraatDataSource>(
       () => MushafQiraatDataSource(localStorage: _sl()),
     );
+    _sl.registerLazySingleton<IQiraatRulesDataSource>(
+      () => QiraatRulesLocalDataSource(),
+    );
     _sl.registerLazySingleton<IQuranAudioProgressDataSource>(() => QuranAudioProgressDataSource(audioService: _sl()));
     _sl.registerLazySingleton<IQuranAudioDataSource>(
       () => QuranAudioDataSource(
@@ -301,6 +306,12 @@ class GetItManager {
     _sl.registerFactory(
       () => MushafQiraatCubit(
         dataSource: _sl(),
+      ),
+    );
+    _sl.registerFactory(
+      () => QiraatGuideCubit(
+        rulesDataSource: _sl(),
+        mushafDataSource: _sl(),
       ),
     );
     _sl.registerFactory(

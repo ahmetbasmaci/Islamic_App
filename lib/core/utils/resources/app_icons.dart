@@ -60,15 +60,6 @@ class AppIcons {
   static Icon warning = const Icon(Icons.warning_amber);
   static Icon optinos = const Icon(Icons.more_horiz_rounded);
 
-  static Widget animatedQuranImagesView(bool isImages) {
-    return AnimatedCrossFade(
-      duration: const Duration(milliseconds: 200),
-      firstChild: quranImages,
-      secondChild: quranText,
-      crossFadeState: isImages ? CrossFadeState.showFirst : CrossFadeState.showSecond,
-    );
-  }
-
   static Widget animatedQuranTafseerView(bool isTafseer) {
     return AnimatedCrossFade(
       duration: const Duration(milliseconds: 200),

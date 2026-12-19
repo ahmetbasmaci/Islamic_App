@@ -106,6 +106,94 @@ def classify_diff(hafs_word: str, shubah_word: str) -> str:
     return "letters"
 
 
+def generate_pronunciation_note(hafs_word: str, shubah_word: str, diff_cat: str) -> str:
+    """
+    Generates a concise, accurate 1-sentence Arabic pronunciation explanation
+    comparing Shu'bah 'an 'Asim vs Hafs 'an 'Asim for each differing word.
+    """
+    h_plain = strip_diacritics(hafs_word)
+    s_plain = strip_diacritics(shubah_word)
+
+    # 1. Imalah (dotted circle below \u06EA in KFGQPC Shu'bah font)
+    if "\u06EA" in shubah_word and "\u06EA" not in hafs_word:
+        return f"يُميل شعبة الألف إمالةً كبرى نحو الياء ({shubah_word})، ويقرؤها حفص بالفتح ({hafs_word})."
+    if "\u06EA" in hafs_word and "\u06EA" not in shubah_word:
+        return f"يُميل حفص الألف ({hafs_word})، ويقرؤها شعبة بالفتح ({shubah_word})."
+
+    # 2. Sakt (small high seen \u06DC in Hafs e.g. عوجا، مرقدنا، من راق، بل ران)
+    if "\u06DC" in hafs_word and "\u06DC" not in shubah_word:
+        return f"يسكت حفص سكتةً لطيفةً بلا تنفس ({hafs_word})، ويصلها شعبة من غير سكت ({shubah_word})."
+
+    # 3. Well-known Farsh & Usul words of Shu'bah 'an 'Asim
+    if "هز" in h_plain and ("ؤ" in s_plain or "ء" in s_plain or "\u0654" in shubah_word):
+        return f"يقرأ شعبة بالهمز ({shubah_word}) بدل الواو، ويقرأ حفص بالواو ({hafs_word})."
+    if "كف" in h_plain and ("ؤ" in s_plain or "ء" in s_plain):
+        return f"يقرأ شعبة بإسكان الفاء وبالهمز ({shubah_word})، ويقرأ حفص بضم الفاء وبالواو ({hafs_word})."
+    if "بيوت" in h_plain:
+        return f"يقرأ شعبة بكسر الباء ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "عيون" in h_plain:
+        return f"يقرأ شعبة بكسر العين ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "غيوب" in h_plain:
+        return f"يقرأ شعبة بكسر الغين ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "شيوخ" in h_plain:
+        return f"يقرأ شعبة بكسر الشين ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "جيوب" in h_plain:
+        return f"يقرأ شعبة بكسر الجيم ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "رضون" in h_plain or "رضوان" in h_plain:
+        return f"يقرأ شعبة بضم الراء ({shubah_word})، ويقرأ حفص بكسرها ({hafs_word})."
+    if "خطوت" in h_plain or "خطوات" in h_plain:
+        return f"يقرأ شعبة بإسكان الطاء ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "جبريل" in h_plain:
+        return f"يقرأ شعبة بفتح الجيم والراء مع همزة مكسورة بلا ياء ({shubah_word})، ويقرأ حفص ({hafs_word})."
+    if "ميكل" in h_plain or "ميكىل" in h_plain:
+        return f"يقرأ شعبة بهمزة وياء مدّية ({shubah_word})، ويقرأ حفص بدون همز ولا ياء ({hafs_word})."
+    if "تخذتم" in h_plain or "خذتم" in h_plain:
+        return f"يُدغم شعبة الذال في التاء إدغاماً كاملاً فتُنطق تاءً مشدّدة ({shubah_word})، ويُظهرها حفص ({hafs_word})."
+    if "لدنه" in h_plain:
+        return f"يقرأ شعبة بإسكان الدال مع الإشمام وكسر النون والهاء ({shubah_word})، ويقرأ حفص ({hafs_word})."
+    if "سدا" in h_plain:
+        if "سُ" in shubah_word:
+            return f"يقرأ شعبة بضم السين ({shubah_word})، ويقرأ حفص بفتحها ({hafs_word})."
+        return f"يقرأ شعبة بفتح السين ({shubah_word})، ويقرأ حفص بضمّها ({hafs_word})."
+    if "بني" in h_plain and ("يِّ" in shubah_word or "يِ" in shubah_word):
+        return f"يقرأ شعبة بكسر الياء المشدّدة ({shubah_word})، ويقرأ حفص بفتحها ({hafs_word})."
+    if "مكانت" in h_plain or "مكنت" in h_plain:
+        return f"يقرأ شعبة بصيغة الجمع ({shubah_word})، ويقرأ حفص بالإفراد ({hafs_word})."
+
+    # 4. Ya al-Idafah (final Ya with fatha vs sukun)
+    if h_plain == s_plain and h_plain.endswith("ي"):
+        if shubah_word.endswith("يَ") and not hafs_word.endswith("يَ"):
+            return f"يقرأ شعبة بفتح ياء الإضافة وصلاً ({shubah_word})، ويقرؤها حفص بالإسكان ({hafs_word})."
+        if hafs_word.endswith("يَ") and not shubah_word.endswith("يَ"):
+            return f"يقرأ شعبة بإسكان ياء الإضافة ({shubah_word})، ويقرؤها حفص بالفتح وصلاً ({hafs_word})."
+
+    # 5. Ghayb vs Khitab (ت... vs ي...)
+    if len(h_plain) == len(s_plain) and len(h_plain) >= 3:
+        if h_plain[0] == "ت" and s_plain[0] == "ي" and h_plain[1:] == s_plain[1:]:
+            return f"يقرأ شعبة بياء الغيب ({shubah_word})، ويقرأ حفص بتاء الخطاب ({hafs_word})."
+        if h_plain[0] == "ي" and s_plain[0] == "ت" and h_plain[1:] == s_plain[1:]:
+            return f"يقرأ شعبة بتاء الخطاب ({shubah_word})، ويقرأ حفص بياء الغيب ({hafs_word})."
+        if h_plain[0] == "ي" and s_plain[0] == "ن" and h_plain[1:] == s_plain[1:]:
+            return f"يقرأ شعبة بنون العظمة ({shubah_word})، ويقرأ حفص بياء الغيب ({hafs_word})."
+        if h_plain[0] == "ن" and s_plain[0] == "ي" and h_plain[1:] == s_plain[1:]:
+            return f"يقرأ شعبة بياء الغيب ({shubah_word})، ويقرأ حفص بنون العظمة ({hafs_word})."
+
+    # 6. Shaddah (تشديد / تخفيف)
+    if h_plain == s_plain:
+        h_shadda = hafs_word.count("\u0651")
+        s_shadda = shubah_word.count("\u0651")
+        if s_shadda > h_shadda:
+            return f"يقرأ شعبة بالتشديد ({shubah_word})، ويقرأ حفص بالتخفيف ({hafs_word})."
+        if h_shadda > s_shadda:
+            return f"يقرأ شعبة بالتخفيف ({shubah_word})، ويقرأ حفص بالتشديد ({hafs_word})."
+        return f"يقرأ شعبة ({shubah_word}) ويقرأ حفص ({hafs_word}) باختلاف في ضبط الحركات."
+
+    # 7. General letter / hamza / qiraat difference
+    if diff_cat == "imalah_mark":
+        return f"يقرأ شعبة ({shubah_word}) بضبط الهمز أو العلامة، ويقرأ حفص ({hafs_word})."
+    return f"يقرأ شعبة ({shubah_word}) بدل قراءة حفص ({hafs_word})."
+
+
 def align_shubah_words(hafs_words: list[str], shubah_words: list[str]) -> list[str]:
     """
     Align Shu'bah words onto Hafs word indices so every Hafs word slot has its
@@ -263,7 +351,8 @@ def build_database() -> None:
             is_ayah_end INTEGER NOT NULL DEFAULT 0,
             hafs_text TEXT NOT NULL,
             shubah_text TEXT, -- NULL when identical to hafs_text
-            diff_category TEXT -- NULL | 'letters' | 'harakat' | 'imalah_mark'
+            diff_category TEXT, -- NULL | 'letters' | 'harakat' | 'imalah_mark'
+            pronunciation_note TEXT -- 1-sentence Arabic pronunciation explanation
         );
 
         CREATE TABLE ayah_diffs (
@@ -285,7 +374,7 @@ def build_database() -> None:
     cur.executemany(
         "INSERT INTO metadata(key, value) VALUES (?, ?)",
         [
-            ("schema_version", "1"),
+            ("schema_version", "2"),
             ("total_pages", "604"),
             ("lines_per_page", "15"),
             ("primary_riwayah", "hafs_asim"),
@@ -351,11 +440,13 @@ def build_database() -> None:
 
             shubah_token = None
             diff_cat = None
+            pronunciation_note = None
             if not is_end:
                 s_word = aligned_s[word_idx] if word_idx < len(aligned_s) else token_text
                 if s_word != token_text:
                     shubah_token = s_word
                     diff_cat = classify_diff(token_text, s_word)
+                    pronunciation_note = generate_pronunciation_note(token_text, s_word, diff_cat)
                     ayah_diff_count += 1
                     total_word_diffs += 1
                 curr_word_idx = word_idx
@@ -375,6 +466,7 @@ def build_database() -> None:
                 token_text,
                 shubah_token,
                 diff_cat,
+                pronunciation_note,
             ))
 
         if ayah_diff_count > 0:
@@ -411,8 +503,9 @@ def build_database() -> None:
         """
         INSERT INTO mushaf_words(
             page, line_number, position_in_line, surah_number, ayah_number,
-            word_index_in_ayah, is_ayah_end, hafs_text, shubah_text, diff_category
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            word_index_in_ayah, is_ayah_end, hafs_text, shubah_text, diff_category,
+            pronunciation_note
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         word_rows,
     )

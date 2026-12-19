@@ -3,7 +3,6 @@ part of 'quran_cubit.dart';
 class QuranState extends Equatable {
   final Ayah selectedAyah;
   final String message;
-  final bool quranViewModeInImages;
   final bool showTafseerPage;
   final double quranFontSize;
   final SelectedPageInfo selectedPageInfo;
@@ -17,7 +16,6 @@ class QuranState extends Equatable {
   const QuranState({
     required this.selectedAyah,
     required this.message,
-    required this.quranViewModeInImages,
     required this.showTafseerPage,
     required this.quranFontSize,
     required this.selectedPageInfo,
@@ -34,7 +32,6 @@ class QuranState extends Equatable {
     return QuranState(
       selectedAyah: Ayah.empty(),
       message: '',
-      quranViewModeInImages: true,
       showTafseerPage: false,
       quranFontSize: AppSizes.minQuranFontSize,
       selectedPageInfo: const SelectedPageInfo.empty(),
@@ -51,7 +48,6 @@ class QuranState extends Equatable {
   QuranState copyWith({
     Ayah? selectedAyah,
     String? message,
-    bool? quranViewModeInImages,
     bool? showTafseerPage,
     double? quranFontSize,
     SelectedPageInfo? selectedPageInfo,
@@ -67,7 +63,6 @@ class QuranState extends Equatable {
     return QuranState(
       selectedAyah: selectedAyah ?? this.selectedAyah,
       message: message ?? '',
-      quranViewModeInImages: quranViewModeInImages ?? this.quranViewModeInImages,
       showTafseerPage: showTafseerPage ?? this.showTafseerPage,
       quranFontSize: quranFontSize ?? this.quranFontSize,
       selectedPageInfo: selectedPageInfo ?? this.selectedPageInfo,
@@ -85,7 +80,6 @@ class QuranState extends Equatable {
   List<Object> get props => [
         selectedAyah,
         message,
-        quranViewModeInImages,
         showTafseerPage,
         quranFontSize,
         selectedPageInfo,

@@ -24,17 +24,20 @@ class QuranPageTop extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const SizedBox(
+                  SizedBox(
                     height: kToolbarHeight,
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        QuranTopMenuButton(),
-                        QuranTopHomeButton(),
-                        QuranTopSwichQuranViewButton(),
-                        Spacer(),
-                        QuranTopSearchButton(),
-                        QuranTopEndDrawerButton(),
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+                          icon: AppIcons.drawer,
+                          onPressed: () => Scaffold.of(context).openDrawer(),
+                        ),
+                        const QuranTopHomeButton(),
+                        const QuranTopMenuButton(),
+                        const Spacer(),
+                        const QuranTopSearchButton(),
+                        const QuranTopEndDrawerButton(),
                       ],
                     ),
                   ),

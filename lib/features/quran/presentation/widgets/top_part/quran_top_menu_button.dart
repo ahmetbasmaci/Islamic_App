@@ -50,37 +50,6 @@ class QuranTopMenuButton extends StatelessWidget {
         ],
       ),
     );
-    PopupMenuItem changeFontTypeItem = PopupMenuItem(
-      value: null,
-      onTap: null,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          AppIcons.letter,
-          SizedBox(width: context.width * .04),
-          Text(AppStrings.of(context).FontType),
-          //TODO
-          // DropdownButton<String>(
-          //   onChanged: (val) => _settingsCtr.changeQuranFont(val!, setState: quranPageSetState),
-          //   value: _settingsCtr.defaultFontQuran.value,
-          //   items: MyFonts.values
-          //       .map(
-          //         (e) => DropdownMenuItem<String>(
-          //           value: e.name,
-          //           child: Text(
-          //             e.arabicName.toString().tr,
-          //             style: TextStyle(
-          //               fontFamily: AppSettings.isArabicLang ? e.name : FontStyle.normal.toString(),
-          //               color: _settingsCtr.defaultFontQuran.value == e.name ? MyColors.primary : MyColors.whiteBlack,
-          //             ),
-          //           ),
-          //         ),
-          //       )
-          //       .toList(),
-          // )
-        ],
-      ),
-    );
     PopupMenuItem addBookMarkItem = PopupMenuItem(
       value: null,
       onTap: () => context.read<QuranCubit>().showAddQuranPageMarkDialog(),
@@ -122,8 +91,7 @@ class QuranTopMenuButton extends StatelessWidget {
       changeThemeItem,
       tefsirPageItem,
     ];
-    if (!context.read<QuranCubit>().state.quranViewModeInImages) {
-      itemsList.add(changeFontTypeItem);
+    if (context.read<QuranCubit>().state.showTafseerPage) {
       itemsList.add(changeFontSizeItem);
     }
 

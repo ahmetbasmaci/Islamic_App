@@ -27,8 +27,6 @@ abstract class IQuranDataRepository {
   Either<Failure, List<int>> searchPages(int num);
   Either<Failure, List<Surah>> searchSurahs(String query);
   Either<Failure, List<Ayah>> searchAyahs(String query);
-  Either<Failure, bool> get getSavedQuranViewMode;
-  Future<Either<Failure, void>> saveQuranViewMode(bool quranViewModeInImages);
   Either<Failure, double> get getSavedQuranFontSize;
   Future<Either<Failure, void>> saveQuranFontSize(double fontSize);
   Either<Failure, bool> get getSavedQuranTafsserMode;

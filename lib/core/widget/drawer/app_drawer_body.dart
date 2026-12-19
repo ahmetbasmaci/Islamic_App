@@ -15,15 +15,21 @@ class AppDrawerBody extends StatelessWidget {
           children: [
             AppDrawerItem(
               context: context,
-              title: AppStrings.of(context).home,
-              icon: AppIcons.home,
-              route: AppRoutes.home,
-            ),
-            AppDrawerItem(
-              context: context,
               title: AppStrings.of(context).quran,
               icon: AppIcons.quran,
               route: AppRoutes.quran,
+            ),
+            AppDrawerItem(
+              context: context,
+              title: 'أصول وفروقات القراءات',
+              icon: const Icon(Icons.compare_arrows_rounded),
+              route: AppRoutes.qiraatGuide,
+            ),
+            AppDrawerItem(
+              context: context,
+              title: AppStrings.of(context).home,
+              icon: AppIcons.home,
+              route: AppRoutes.home,
             ),
             AppDrawerItem(
               context: context,
