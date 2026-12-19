@@ -51,10 +51,13 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-flutter_icons:
-  image_path: "docs/branding/app_logo.png"
+flutter_launcher_icons:
   android: true
   ios: true
+  image_path: "docs/branding/app_logo.png"
+  adaptive_icon_background: "#14533C"
+  adaptive_icon_foreground: "docs/branding/app_logo.png"
+  remove_alpha_ios: true
 
 flutter:
   generate: true
