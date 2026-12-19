@@ -57,7 +57,7 @@ class Mp3QuranTimingService {
   static final Map<String, List<AyahTimingSegment>> _memoryCache = {};
 
   static const Map<QuranReader, Mp3QuranReciterSource> _sources = {
-    // --- Shu'bah 'an 'Asim (13 verified complete 114-surah reciters) ---
+    // --- Shu'bah 'an 'Asim (exact millisecond ayah-aligned reciters only) ---
     QuranReader.shubahAlHudhaifi: Mp3QuranReciterSource(
       timingReadId: 305,
       folderUrl: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/',
@@ -66,56 +66,19 @@ class Mp3QuranTimingService {
       timingReadId: 276,
       folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r2/',
     ),
-    QuranReader.shubahSaberAbdulhakam: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://cdn.mp3quran.net/audio/saber-abdulhakam/r7/',
-    ),
-    QuranReader.shubahMisharyAlafasy: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/mishary-alafasy/shubah-an-asim/',
-    ),
-    QuranReader.shubahAbdulRashidSufi: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/abdul-rashid-soufi/shubah-an-asim/',
-      padSurahCode: false,
-    ),
-    QuranReader.shubahAdelAlkalbani: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/adel-alkalbani/shubah-an-asim/',
-    ),
-    QuranReader.shubahMahmoudAlShimi: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/mahmoud-al-shimi/shubah-an-asim/',
-    ),
     QuranReader.shubahMuftahAlSaltani: Mp3QuranReciterSource(
       timingReadId: 195,
       folderUrl: 'https://media.way2quran.com/muftah-al-saltani/shubah-an-asim/',
     ),
-    QuranReader.shubahAbdulhakimAbdullatif: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/abdulhakim-abdulatif-abdullah/shubah-an-asim/',
-    ),
-    QuranReader.shubahAhmedAlHaddad: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/ahmed-al-haddad/shubah-an-asim/',
-    ),
-    QuranReader.shubahShayaAlTamimi: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/shaya-al-tamimi/shubah-an-asim/',
-    ),
-    QuranReader.shubahTariqAlMasri: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/tariq-mohamed-al-masri/shubah-an-asim/',
-    ),
-    QuranReader.shubahMohammedAlAqlawi: Mp3QuranReciterSource(
-      timingReadId: null,
-      folderUrl: 'https://media.way2quran.com/mohammed-azzouz-al-aqlawi/shubah-an-asim/',
-    ),
 
-    // --- Hafs 'an 'Asim (all 114-surah verified MP3Quran timed reads) ---
+    // --- Hafs 'an 'Asim (all 21 114-surah verified MP3Quran timed reads) ---
     QuranReader.yaserAldosary: Mp3QuranReciterSource(
       timingReadId: 92,
       folderUrl: 'https://cdn.mp3quran.net/audio/yasser-dosari/r1/',
+    ),
+    QuranReader.yaserAlsalamah: Mp3QuranReciterSource(
+      timingReadId: 152,
+      folderUrl: 'https://cdn.mp3quran.net/audio/yasser-salama/r1/',
     ),
     QuranReader.ibrahimAldosary: Mp3QuranReciterSource(
       timingReadId: 232,
@@ -204,6 +167,8 @@ class Mp3QuranTimingService {
   };
 
   static bool supportsFullSurahStream(QuranReader reader) => _sources.containsKey(reader);
+
+  static bool hasExactAyahTiming(QuranReader reader) => _sources[reader]?.timingReadId != null;
 
   static String? surahMp3Url(QuranReader reader, int surahNumber) {
     return _sources[reader]?.surahUrl(surahNumber);

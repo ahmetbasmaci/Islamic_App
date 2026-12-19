@@ -141,30 +141,10 @@ extension QuranReadersExtentions on QuranReader {
         return AppStrings.of(AppConstants.context).abdullahMatroud;
       case QuranReader.shubahAlHudhaifi:
         return AppStrings.of(AppConstants.context).shubahAlHudhaifi;
-      case QuranReader.shubahSaberAbdulhakam:
-        return AppStrings.of(AppConstants.context).shubahSaberAbdulhakam;
       case QuranReader.shubahAhmadDeeban:
         return AppStrings.of(AppConstants.context).shubahAhmadDeeban;
-      case QuranReader.shubahMisharyAlafasy:
-        return AppStrings.of(AppConstants.context).shubahMisharyAlafasy;
-      case QuranReader.shubahAbdulRashidSufi:
-        return AppStrings.of(AppConstants.context).shubahAbdulRashidSufi;
-      case QuranReader.shubahAdelAlkalbani:
-        return AppStrings.of(AppConstants.context).shubahAdelAlkalbani;
-      case QuranReader.shubahMahmoudAlShimi:
-        return AppStrings.of(AppConstants.context).shubahMahmoudAlShimi;
       case QuranReader.shubahMuftahAlSaltani:
         return AppStrings.of(AppConstants.context).shubahMuftahAlSaltani;
-      case QuranReader.shubahAbdulhakimAbdullatif:
-        return AppStrings.of(AppConstants.context).shubahAbdulhakimAbdullatif;
-      case QuranReader.shubahAhmedAlHaddad:
-        return AppStrings.of(AppConstants.context).shubahAhmedAlHaddad;
-      case QuranReader.shubahShayaAlTamimi:
-        return AppStrings.of(AppConstants.context).shubahShayaAlTamimi;
-      case QuranReader.shubahTariqAlMasri:
-        return AppStrings.of(AppConstants.context).shubahTariqAlMasri;
-      case QuranReader.shubahMohammedAlAqlawi:
-        return AppStrings.of(AppConstants.context).shubahMohammedAlAqlawi;
     }
   }
 

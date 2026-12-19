@@ -90,18 +90,8 @@ enum QuranReader {
   saoodAlShuraym,
   mahmoudAliAlBanna,
   shubahAlHudhaifi,
-  shubahSaberAbdulhakam,
   shubahAhmadDeeban,
-  shubahMisharyAlafasy,
-  shubahAbdulRashidSufi,
-  shubahAdelAlkalbani,
-  shubahMahmoudAlShimi,
   shubahMuftahAlSaltani,
-  shubahAbdulhakimAbdullatif,
-  shubahAhmedAlHaddad,
-  shubahShayaAlTamimi,
-  shubahTariqAlMasri,
-  shubahMohammedAlAqlawi,
 }
 
 enum SearchFilter { surahs, ayahs, pages }

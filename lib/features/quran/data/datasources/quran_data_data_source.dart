@@ -269,7 +269,11 @@ class QuranDataDataSource implements IQuranDataDataSource {
 
   @override
   QuranReader get getSavedSelectedReader {
-    return QuranReader.values[_localStorage.read<int>(AppStorageKeys.selectedReader) ?? 0];
+    final idx = _localStorage.read<int>(AppStorageKeys.selectedReader) ?? 0;
+    if (idx < 0 || idx >= QuranReader.values.length) {
+      return QuranReader.values.first;
+    }
+    return QuranReader.values[idx];
   }
 
   @override
