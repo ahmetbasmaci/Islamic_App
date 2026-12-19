@@ -136,7 +136,7 @@ class AlarmGetDatapartDataSource implements IAlarmGetDatapartDataSource {
                 Time(hour: 20, minute: 0),
           ),
           PeriodicAlarmModel(
-            title: 'صيام الأيام البيض (١٣-١٤-١٥ هجري)',
+            title: AppStrings.of(AppConstants.context).prayerWhiteDaysFastingTitle,
             alarmPeriod: AlarmPeriod.monthly,
             isActive: alarmActiveMap[AlarmType.whiteDaysFasting.name]?['isActive'] ?? true,
             alarmType: AlarmType.whiteDaysFasting,

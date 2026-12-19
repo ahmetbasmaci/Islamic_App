@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
@@ -15,14 +16,18 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
 
   final String query;
 
+  String _fmtNum(BuildContext context, int n) =>
+      context.isArabicLang ? n.arabicNumber : '$n';
+
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final trimmed = query.trim();
     if (trimmed.length < 2) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
         child: Text(
-          'اكتب حرفين على الأقل للبحث في تفسير الجلالين',
+          s.quranSearchTafseerMinChars,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
@@ -55,7 +60,7 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
             child: Text(
-              'لا توجد نتائج مطابقة في تفسير الجلالين',
+              s.quranNoTafseerSearchResults,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5,
@@ -75,7 +80,7 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
                   Icon(Icons.bolt_rounded, size: 18, color: secondary),
                   const SizedBox(width: 6),
                   Text(
-                    'تفسير الجلالين (بحث فوري • ${hits.length.arabicNumber} نتيجة)',
+                    s.quranSearchTafseerHeader(_fmtNum(context, hits.length)),
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -116,7 +121,10 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
                         Row(
                           children: [
                             Text(
-                              'سورة ${hit.surahNameAr} • آية ${hit.ayahNumber.arabicNumber}',
+                              s.quranSurahAyahLabel(
+                                s.quranSurahPrefix(hit.surahNameAr),
+                                _fmtNum(context, hit.ayahNumber),
+                              ),
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -131,7 +139,7 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                'ص ${hit.page.arabicNumber}',
+                                s.quranPageShortBadge(_fmtNum(context, hit.page)),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,

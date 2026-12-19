@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/pray_times/pray_times.dart';
 
@@ -8,6 +9,7 @@ class PrayTimeLeftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return BlocBuilder<PrayTimesCubit, PrayTimesState>(
       builder: (context, state) {
         final isDark = context.isDark;
@@ -54,7 +56,7 @@ class PrayTimeLeftCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'الصلاة القادمة • $nextPrayer',
+                      s.prayerNextPrayerBadge(nextPrayer),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -86,7 +88,7 @@ class PrayTimeLeftCard extends StatelessWidget {
                     ),
               const SizedBox(height: 6),
               Text(
-                'المتبقي حتى الأذان',
+                s.prayerTimeRemainingLabel,
                 style: TextStyle(
                   fontSize: 12.5,
                   color: Colors.white.withValues(alpha: 0.78),

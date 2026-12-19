@@ -1,8 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
+import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/features/pray_times/data/models/current_day_pray_detailes_model.dart';
 import 'package:zad_almumin/features/pray_times/data/models/time.dart';
 
@@ -12,21 +16,6 @@ class PrayerBarHelper {
   PrayerBarHelper._();
 
   static const MethodChannel _channel = MethodChannel('com.ahmet.zad_almumin/prayer_bar');
-
-  static const List<String> _hijriMonthsAr = [
-    'محرّم',
-    'صفر',
-    'ربيع الأول',
-    'ربيع الآخر',
-    'جمادى الأولى',
-    'جمادى الآخرة',
-    'رجب',
-    'شعبان',
-    'رمضان',
-    'شوّال',
-    'ذو القعدة',
-    'ذو الحجة',
-  ];
 
   static Future<bool> isEnabled() async {
     if (kIsWeb || !Platform.isAndroid) return false;
@@ -40,11 +29,18 @@ class PrayerBarHelper {
   static Future<void> setEnabled(
     bool enabled, {
     CurrentDayPrayDetailesModel? dayModel,
+    String? localeCode,
+    AppStrings? strings,
   }) async {
     if (kIsWeb || !Platform.isAndroid) return;
     try {
       if (enabled && dayModel != null && _hasValidTimes(dayModel)) {
-        await syncPrayerBar(dayModel, forceEnabled: true);
+        await syncPrayerBar(
+          dayModel,
+          forceEnabled: true,
+          localeCode: localeCode,
+          strings: strings,
+        );
         return;
       }
       await _channel.invokeMethod('setEnabled', {'enabled': enabled});
@@ -54,17 +50,25 @@ class PrayerBarHelper {
   static Future<void> syncPrayerBar(
     CurrentDayPrayDetailesModel dayModel, {
     bool? forceEnabled,
+    String? localeCode,
+    AppStrings? strings,
   }) async {
     if (kIsWeb || !Platform.isAndroid) return;
     if (!_hasValidTimes(dayModel)) return;
     try {
+      final resolvedLocale = localeCode ?? _tryCurrentLocaleCode();
+      final resolvedStrings = strings ?? _tryAppStrings();
       final args = <String, dynamic>{
         'fajr': _formatHHmm(dayModel.fajrTimeModel.time),
         'duhr': _formatHHmm(dayModel.duhrTimeModel.time),
         'asr': _formatHHmm(dayModel.asrTimeModel.time),
         'maghrib': _formatHHmm(dayModel.maghripTimeModel.time),
         'isha': _formatHHmm(dayModel.ishaTimeModel.time),
-        'hijri': formatArabicHijriDate(dayModel.hijriDate),
+        'hijri': formatHijriDate(
+          dayModel.hijriDate,
+          localeCode: resolvedLocale,
+          strings: resolvedStrings,
+        ),
       };
       if (forceEnabled != null) {
         args['enabled'] = forceEnabled;
@@ -73,8 +77,20 @@ class PrayerBarHelper {
     } catch (_) {}
   }
 
-  /// Converts `"09-07-1448"` or `"9/7/1448"` into `"٩ رجب ١٤٤٨ هـ"`.
-  static String formatArabicHijriDate(String raw) {
+  /// Converts `"09-07-1448"` or `"9/7/1448"` into `"٩ رجب ١٤٤٨ هـ"` (Arabic by default)
+  /// or the localized equivalent when [localeCode] / [strings] is provided.
+  static String formatArabicHijriDate(
+    String raw, {
+    String localeCode = 'ar',
+    AppStrings? strings,
+  }) =>
+      formatHijriDate(raw, localeCode: localeCode, strings: strings);
+
+  static String formatHijriDate(
+    String raw, {
+    String localeCode = 'ar',
+    AppStrings? strings,
+  }) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return '';
     final parts = trimmed.split(RegExp(r'[-/]'));
@@ -86,8 +102,42 @@ class PrayerBarHelper {
     if (day == null || month == null || year == null) return trimmed;
     if (month < 1 || month > 12) return trimmed;
 
-    final monthName = _hijriMonthsAr[month - 1];
-    return '${day.arabicNumber} $monthName ${year.arabicNumber} هـ';
+    final monthName = HijriCalendarService.monthName(
+      month,
+      localeCode: localeCode,
+      strings: strings,
+    );
+    final dayStr = day.localizedNumber(localeCode);
+    final yearStr = year.localizedNumber(localeCode);
+    if (strings != null) {
+      return strings.prayerHijriFullDate(dayStr, monthName, yearStr);
+    }
+    final era = localeCode == 'tr'
+        ? 'H'
+        : localeCode == 'en'
+            ? 'AH'
+            : 'هـ';
+    return '$dayStr $monthName $yearStr $era';
+  }
+
+  static String _tryCurrentLocaleCode() {
+    try {
+      final ctx = AppConstants.navigatorKey.currentContext;
+      if (ctx != null) {
+        return Localizations.localeOf(ctx).languageCode;
+      }
+    } catch (_) {}
+    return 'ar';
+  }
+
+  static AppStrings? _tryAppStrings() {
+    try {
+      final ctx = AppConstants.navigatorKey.currentContext;
+      if (ctx != null) {
+        return AppStrings.maybeOf(ctx);
+      }
+    } catch (_) {}
+    return null;
   }
 
   static bool _hasValidTimes(CurrentDayPrayDetailesModel day) {

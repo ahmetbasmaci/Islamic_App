@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
@@ -94,7 +95,7 @@ class PrayTimesInfo extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
-                                    'القادمة',
+                                    AppStrings.of(context).prayerNextTag,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,

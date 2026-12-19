@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../../../config/local/l10n.dart';
 import '../../../../core/error/exceptions/app_exceptions.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/packages/app_internet_connection/app_internet_connection.dart';
@@ -54,8 +55,9 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
     Function(Ayah complatedAyah, bool partEnded) onComplate,
   ) async {
     try {
+      final s = AppStrings.current;
       if (ayahs.isEmpty) {
-        throw AudioException('لا توجد آيات للتشغيل');
+        throw AudioException(s.quranNoAyahsToPlay);
       }
 
       await _fileService.ensureInitialized();
@@ -77,7 +79,7 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
         } else {
           final conn = await _internetConnection.checkAppConnectivity();
           if (conn == AppConnectivityResult.none) {
-            throw AudioException('لا يوجد اتصال بالإنترنت والسورة غير محمّلة محلياً');
+            throw AudioException(s.quranNoInternetSurahNotDownloaded);
           }
           resolvedSource = _ayahApi.getSurahStreamUrl(firstAyah.surahNumber, quranReader);
         }
@@ -104,14 +106,15 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
           }
         }
 
-        final riwayahAlbum = quranReader.isSurahLevelAudio
-            ? 'رواية شعبة عن عاصم'
-            : 'رواية حفص عن عاصم';
+        final riwayahName = quranReader.isSurahLevelAudio
+            ? RiwayahCatalog.shubah.localizedName(s)
+            : RiwayahCatalog.hafs.localizedName(s);
+        final riwayahAlbum = s.quranRiwayahAlbumLabel(riwayahName);
         final surahFile = AudioFile(
           path: resolvedSource,
           metasTitle: firstAyah.surahName.isNotEmpty
               ? firstAyah.surahName.removeTashkil
-              : 'سورة ${firstAyah.surahNumber}',
+              : s.quranSurahNumberLabel(firstAyah.surahNumber),
           metasArtist: readerLabel,
           metasAlbum: riwayahAlbum,
           extra: firstAyah.toJson(),
@@ -154,9 +157,9 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
         audioFiles.add(
           AudioFile(
             path: resolvedSource,
-            metasTitle: ayah.surahName.isNotEmpty ? ayah.surahName.removeTashkil : 'القرآن الكريم',
+            metasTitle: ayah.surahName.isNotEmpty ? ayah.surahName.removeTashkil : s.quran,
             metasArtist: readerLabel,
-            metasAlbum: 'آية ${ayah.number}',
+            metasAlbum: s.quranAyahNumberShort(ayah.number),
             extra: ayah.toJson(),
           ),
         );
@@ -165,7 +168,7 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
       if (needsNetwork) {
         final conn = await _internetConnection.checkAppConnectivity();
         if (conn == AppConnectivityResult.none) {
-          throw AudioException('لا يوجد اتصال بالإنترنت والسورة غير محمّلة محلياً');
+          throw AudioException(s.quranNoInternetSurahNotDownloaded);
         }
       }
 

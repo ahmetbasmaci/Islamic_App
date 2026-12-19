@@ -15,11 +15,10 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final strings = AppStrings.of(context);
 
     return AppScaffold(
-      title: isAr ? 'المزيد' : 'More',
+      title: strings.appMore,
       usePadding: false,
       isRootTab: true,
       showSettingsBtn: false,
@@ -42,40 +41,32 @@ class MorePage extends StatelessWidget {
           AppFadeSlideIn(
             index: 0,
             child: _MoreSectionGroup(
-              title: isAr ? 'القرآن والقراءات' : 'Quran & Qira\'at',
+              title: strings.appMoreSectionQuran,
               items: [
                 _MoreMenuItem(
-                  title: isAr ? 'أصول وفروقات القراءات' : 'Qira\'at Rules & Differences',
-                  subtitle: isAr
-                      ? 'حفص وشعبة عن عاصم — ٦٨٣ كلمة مع شرح النطق'
-                      : 'Hafs & Shu\'bah comparison guide',
+                  title: strings.qiraatGuideTitle,
+                  subtitle: strings.appMoreQiraatSubtitle,
                   icon: Icons.compare_arrows_rounded,
                   accent: context.themeColors.primary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.qiraatGuide),
                 ),
                 _MoreMenuItem(
-                  title: isAr ? 'تفاسير القرآن' : strings.tafsirs,
-                  subtitle: isAr
-                      ? 'تحميل واختيار كتب التفسير الموثوقة'
-                      : 'Download and select Tafseer books',
+                  title: strings.appMoreTafseersTitle,
+                  subtitle: strings.appMoreTafseersSubtitle,
                   icon: Icons.my_library_books_outlined,
                   accent: context.themeColors.secondary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.tafseer),
                 ),
                 _MoreMenuItem(
-                  title: isAr ? 'إدارة تحميل التلاوات' : 'Offline Audio Downloads',
-                  subtitle: isAr
-                      ? 'تحميل السور للاستماع أوفلاين (حفص وشعبة) وإدارة المساحة'
-                      : 'Download surahs for offline listening & manage storage',
+                  title: strings.appMoreAudioDownloadsTitle,
+                  subtitle: strings.appMoreAudioDownloadsSubtitle,
                   icon: Icons.cloud_download_outlined,
                   accent: context.themeColors.primary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.audioDownloads),
                 ),
                 _MoreMenuItem(
                   title: strings.quranRevidion,
-                  subtitle: isAr
-                      ? 'اختبر حفظك بأوائل الصفحات والأجزاء'
-                      : 'Test your memorization by page & juz',
+                  subtitle: strings.appMoreQuranRevisionSubtitle,
                   icon: Icons.quiz_outlined,
                   accent: context.themeColors.third,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.quranQuestions),
@@ -87,49 +78,39 @@ class MorePage extends StatelessWidget {
           AppFadeSlideIn(
             index: 2,
             child: _MoreSectionGroup(
-              title: isAr ? 'العبادات والمحفوظات' : 'Worship & Saved',
+              title: strings.appMoreSectionWorship,
               items: [
                 _MoreMenuItem(
-                  title: isAr ? 'المسبحة الذكية' : 'Smart Tasbih',
-                  subtitle: isAr
-                      ? 'عداد تسبيح تفاعلي بالأذكار المأثورة والاهتزاز الهادئ'
-                      : 'Interactive digital tasbih counter',
+                  title: strings.appMoreTasbihTitle,
+                  subtitle: strings.appMoreTasbihSubtitle,
                   icon: Icons.touch_app_rounded,
                   accent: context.themeColors.primary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.tasbih),
                 ),
                 _MoreMenuItem(
-                  title: isAr ? 'التقويم الهجري والأيام البيض' : 'Hijri Calendar',
-                  subtitle: isAr
-                      ? 'التاريخ الهجري، الأيام البيض (١٣-١٤-١٥)، والمناسبات الإسلامية'
-                      : 'Hijri calendar, White Days & Islamic occasions',
+                  title: strings.appMoreHijriTitle,
+                  subtitle: strings.appMoreHijriSubtitle,
                   icon: Icons.calendar_month_rounded,
                   accent: context.themeColors.secondary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.hijriCalendar),
                 ),
                 _MoreMenuItem(
-                  title: isAr ? 'بوصلة القبلة' : 'Qibla Compass',
-                  subtitle: isAr
-                      ? 'تحديد اتجاه الكعبة المشرفة بدقة وبدون إنترنت'
-                      : 'Offline Qibla direction compass',
+                  title: strings.appMoreQiblaTitle,
+                  subtitle: strings.appMoreQiblaSubtitle,
                   icon: Icons.explore_outlined,
                   accent: context.themeColors.primary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.qibla),
                 ),
                 _MoreMenuItem(
                   title: strings.alarm,
-                  subtitle: isAr
-                      ? 'تنبيهات الأذان، أذكار الصباح والمساء، الكهف، والصيام'
-                      : 'Adhan, daily Azkar, Al-Kahf & fasting alarms',
+                  subtitle: strings.appMoreAlarmSubtitle,
                   icon: Icons.notifications_active_outlined,
                   accent: context.themeColors.secondary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.alarm),
                 ),
                 _MoreMenuItem(
                   title: strings.favorite,
-                  subtitle: isAr
-                      ? 'الآيات والأحاديث والأذكار المحفوظة'
-                      : 'Your saved ayahs, hadiths & azkar',
+                  subtitle: strings.appMoreFavoriteSubtitle,
                   icon: Icons.favorite_border_rounded,
                   accent: context.themeColors.error,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.favorite),
@@ -141,29 +122,25 @@ class MorePage extends StatelessWidget {
           AppFadeSlideIn(
             index: 3,
             child: _MoreSectionGroup(
-              title: isAr ? 'التطبيق والتفضيلات' : 'App & Preferences',
+              title: strings.appMoreSectionPreferences,
               items: [
                 _MoreMenuItem(
                   title: strings.settings,
-                  subtitle: isAr ? 'المظهر النهاري والليلي، ولغة التطبيق' : 'Appearance & language',
+                  subtitle: strings.appMoreSettingsSubtitle,
                   icon: Icons.tune_rounded,
                   accent: context.themeColors.primary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.settings),
                 ),
                 _MoreMenuItem(
-                  title: isAr ? 'المراجع والمصادر' : 'Sources & References',
-                  subtitle: isAr
-                      ? 'مصادر المصحف، التفاسير، الروايات، والقراء'
-                      : 'Quran, Tafseer, Qira\'at & reciters sources',
+                  title: strings.appSourcesTitle,
+                  subtitle: strings.appMoreSourcesSubtitle,
                   icon: Icons.verified_outlined,
                   accent: context.themeColors.secondary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.sources),
                 ),
                 _MoreMenuItem(
-                  title: isAr ? 'فريق دعم زاد المؤمن' : 'Zad Al-Mumin Support',
-                  subtitle: isAr
-                      ? 'تواصل معنا لاستفسارك أو للإبلاغ عن أي خطأ'
-                      : 'Contact support or report an issue',
+                  title: strings.appSupportTitle,
+                  subtitle: strings.appMoreSupportSubtitle,
                   icon: Icons.support_agent_rounded,
                   accent: context.themeColors.third,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.appDeveloper),

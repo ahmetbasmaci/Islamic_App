@@ -75,9 +75,17 @@ class _MainShellPageState extends State<MainShellPage> {
     await showDialog<void>(
       context: context,
       barrierDismissible: true,
-      builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
+      builder: (dialogContext) {
+        final strings = AppStrings.of(dialogContext);
+        final isAr = dialogContext.isArabicLang;
+        final completedStr = isAr
+            ? readiness.completedCount.arabicNumber
+            : readiness.completedCount.toString();
+        final totalStr = isAr
+            ? readiness.totalCount.arabicNumber
+            : readiness.totalCount.toString();
+
+        return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           icon: Container(
             width: 52,
@@ -90,10 +98,10 @@ class _MainShellPageState extends State<MainShellPage> {
           ),
           title: Column(
             children: [
-              const Text(
-                'استكمال إعدادات الأذان',
+              Text(
+                strings.appAdhanSetupTitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
+                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
               Container(
@@ -103,7 +111,7 @@ class _MainShellPageState extends State<MainShellPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'أنجزت ${readiness.completedCount.arabicNumber} من ${readiness.totalCount.arabicNumber}',
+                  strings.appAdhanSetupProgress(completedStr, totalStr),
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
@@ -129,21 +137,27 @@ class _MainShellPageState extends State<MainShellPage> {
               const SizedBox(height: 12),
               _dialogStepRow(
                 done: readiness.notificationsReady,
-                label: 'الإشعارات والمنبهات الدقيقة',
+                label: strings.appAdhanStepNotifications,
+                doneLabel: strings.done,
+                pendingLabel: strings.appStatusMissing,
                 doneColor: success,
                 pendingColor: warning,
               ),
               const SizedBox(height: 6),
               _dialogStepRow(
                 done: readiness.batteryExempt,
-                label: 'إلغاء قيود البطارية',
+                label: strings.appAdhanStepBattery,
+                doneLabel: strings.done,
+                pendingLabel: strings.appStatusMissing,
                 doneColor: success,
                 pendingColor: warning,
               ),
               const SizedBox(height: 6),
               _dialogStepRow(
                 done: readiness.autostartReady,
-                label: 'التشغيل التلقائي (شاومي)',
+                label: strings.appAdhanStepAutostartXiaomi,
+                doneLabel: strings.done,
+                pendingLabel: strings.appStatusMissing,
                 doneColor: success,
                 pendingColor: warning,
               ),
@@ -153,7 +167,7 @@ class _MainShellPageState extends State<MainShellPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('لاحقاً'),
+              child: Text(strings.appLater),
             ),
             ElevatedButton.icon(
               onPressed: () async {
@@ -165,17 +179,23 @@ class _MainShellPageState extends State<MainShellPage> {
                 }
               },
               icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-              label: Text(!readiness.batteryExempt ? 'تفعيل البطارية' : 'استكمال الإذونات'),
+              label: Text(
+                !readiness.batteryExempt
+                    ? strings.appAdhanEnableBattery
+                    : strings.appAdhanCompletePermissions,
+              ),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 
   Widget _dialogStepRow({
     required bool done,
     required String label,
+    required String doneLabel,
+    required String pendingLabel,
     required Color doneColor,
     required Color pendingColor,
   }) {
@@ -197,7 +217,7 @@ class _MainShellPageState extends State<MainShellPage> {
           ),
         ),
         Text(
-          done ? 'تم' : 'ناقص',
+          done ? doneLabel : pendingLabel,
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
@@ -334,7 +354,7 @@ class _ModernBottomNavBar extends StatelessWidget {
         activeIcon: Icons.access_time_filled_rounded,
       ),
       (
-        label: Localizations.localeOf(context).languageCode == 'ar' ? 'المزيد' : 'More',
+        label: strings.appMore,
         icon: Icons.grid_view_outlined,
         activeIcon: Icons.grid_view_rounded,
       ),

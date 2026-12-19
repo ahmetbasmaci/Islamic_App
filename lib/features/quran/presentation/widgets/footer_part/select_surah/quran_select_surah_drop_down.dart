@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
@@ -26,6 +27,7 @@ class QuranSelectSurahDropDown extends StatelessWidget {
           (s) => s.name == selectedName || s.number == state.selectedPageInfo.surahNumber,
           orElse: () => surahs.first,
         );
+        final s = AppStrings.of(context);
         final primary = context.themeColors.primary;
 
         return AppModernDropdown<String>(
@@ -33,9 +35,9 @@ class QuranSelectSurahDropDown extends StatelessWidget {
           preferOpenUpward: true,
           compact: true,
           searchable: true,
-          searchHint: 'ابحث عن سورة...',
+          searchHint: s.quranSearchSurahHint,
           leadingIcon: Icons.menu_book_rounded,
-          menuTitle: 'اختر السورة',
+          menuTitle: s.quranSelectSurahTitle,
           minMenuWidth: 230,
           maxMenuHeight: context.height * 0.48,
           onChanged: (newVal) => cubit.updateCurrentPageInfoBySurahName(newVal),
@@ -44,7 +46,11 @@ class QuranSelectSurahDropDown extends StatelessWidget {
                 (surah) => AppModernDropdownItem<String>(
                   value: surah.name,
                   label: surah.name.removeTashkil,
-                  subtitle: 'ص ${surah.startAtPage.arabicNumber}',
+                  subtitle: s.quranPageShortBadge(
+                    context.isArabicLang
+                        ? surah.startAtPage.arabicNumber
+                        : '${surah.startAtPage}',
+                  ),
                   searchKeywords: '${surah.number} ${surah.name}',
                   leading: Container(
                     width: 28,

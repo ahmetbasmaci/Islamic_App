@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 
 class QuranSearchDelegate extends SearchDelegate {
@@ -6,7 +7,7 @@ class QuranSearchDelegate extends SearchDelegate {
   QuranSearchDelegate({required this.quranSearchCubit});
 
   @override
-  String get searchFieldLabel => 'ابحث في القرآن وتفسير الجلالين والسور...';
+  String get searchFieldLabel => AppStrings.current.quranSearchFieldHint;
 
   @override
   Widget? buildLeading(BuildContext context) => IconButton(
@@ -19,7 +20,7 @@ class QuranSearchDelegate extends SearchDelegate {
   List<Widget>? buildActions(BuildContext context) => [
         if (query.isNotEmpty)
           IconButton(
-            tooltip: 'مسح البحث',
+            tooltip: AppStrings.of(context).quranClearSearch,
             icon: const Icon(Icons.close_rounded),
             onPressed: () => query = '',
           ),

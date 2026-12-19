@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
@@ -29,13 +30,17 @@ class QuranEndDrawerPages extends StatelessWidget {
     );
   }
 
+  String _fmtNum(BuildContext context, int n) =>
+      context.isArabicLang ? n.arabicNumber : '$n';
+
   Widget _markedPagesList(BuildContext context, List<MarkedPage> markedPages) {
+    final s = AppStrings.of(context);
     if (markedPages.isEmpty) {
       return _emptyState(
         context,
         icon: Icons.bookmark_border_rounded,
-        title: 'لا توجد صفحات محفوظة',
-        subtitle: 'اضغط على أيقونة الإشارة المرجعية في شريط المصحف لحفظ الصفحة الحالية.',
+        title: s.quranNoSavedPages,
+        subtitle: s.quranNoSavedPagesHint,
       );
     }
 
@@ -44,14 +49,19 @@ class QuranEndDrawerPages extends StatelessWidget {
       itemChild: (int index) {
         final item = markedPages[index];
         final cleanSurah = item.surahName.removeTashkil.trim();
+        final bareSurah = cleanSurah.startsWith('سورة ')
+            ? cleanSurah.substring(5).trim()
+            : cleanSurah;
+        final pageStr = _fmtNum(context, item.pageNumber);
+        final juzStr = _fmtNum(context, item.juz);
         final surahTitle = cleanSurah.isEmpty
-            ? 'صفحة ${item.pageNumber.arabicNumber}'
-            : (cleanSurah.startsWith('سورة') ? cleanSurah : 'سورة $cleanSurah');
+            ? s.quranPageNumberLabel(pageStr)
+            : s.quranSurahPrefix(bareSurah);
 
         return QuranEndDrawerMarkedItemListTile(
           title: surahTitle,
-          subtitle: 'الجزء ${item.juz.arabicNumber}',
-          pageBadge: 'ص ${item.pageNumber.arabicNumber}',
+          subtitle: s.quranJuzNumber(juzStr),
+          pageBadge: s.quranPageShortBadge(pageStr),
           isAyah: false,
           onTap: () => context.read<QuranCubit>().openBookmarkedPage(item.pageNumber),
           onRemove: () => context.read<QuranCubit>().removeMarkedPage(item.pageNumber),
@@ -61,12 +71,13 @@ class QuranEndDrawerPages extends StatelessWidget {
   }
 
   Widget _markedAyahsList(BuildContext context, List<Ayah> markedAyahs) {
+    final s = AppStrings.of(context);
     if (markedAyahs.isEmpty) {
       return _emptyState(
         context,
         icon: Icons.format_quote_rounded,
-        title: 'لا توجد آيات محفوظة',
-        subtitle: 'اضغط ضغطة طويلة على أي آية في المصحف ثم اختر إضافة إلى الإشارات المرجعية.',
+        title: s.quranNoSavedAyahs,
+        subtitle: s.quranNoSavedAyahsHint,
       );
     }
 
@@ -75,12 +86,19 @@ class QuranEndDrawerPages extends StatelessWidget {
       itemChild: (int index) {
         final ayah = markedAyahs[index];
         final cleanSurah = ayah.surahName.removeTashkil.trim();
-        final surahTitle = cleanSurah.startsWith('سورة') ? cleanSurah : 'سورة $cleanSurah';
+        final bareSurah = cleanSurah.startsWith('سورة ')
+            ? cleanSurah.substring(5).trim()
+            : cleanSurah;
+        final surahTitle = s.quranSurahPrefix(bareSurah);
 
         return QuranEndDrawerMarkedItemListTile(
           title: ayah.text.trim(),
-          subtitle: '$surahTitle • آية ${ayah.number.arabicNumber} • ج ${ayah.juz.arabicNumber}',
-          pageBadge: 'ص ${ayah.page.arabicNumber}',
+          subtitle: s.quranSurahAyahJuzLabel(
+            surahTitle,
+            _fmtNum(context, ayah.number),
+            _fmtNum(context, ayah.juz),
+          ),
+          pageBadge: s.quranPageShortBadge(_fmtNum(context, ayah.page)),
           isAyah: true,
           onTap: () => context.read<QuranCubit>().openBookmarkedAyah(ayah),
           onRemove: () => context.read<QuranCubit>().removeMarkedAyah(ayah),

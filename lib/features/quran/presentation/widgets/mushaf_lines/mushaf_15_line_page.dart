@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
@@ -134,17 +135,22 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     MushafPageLayout layout,
     MushafQiraatState qiraatState,
   ) {
+    final s = AppStrings.of(context);
     final isDark = context.isDark;
     final mutedText = isDark ? const Color(0xFFB8B2A3) : const Color(0xFF5D5340);
     final primary = context.themeColors.primary;
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final juzStr = context.isArabicLang ? layout.juz.arabicNumber : '${layout.juz}';
+    final diffStr = context.isArabicLang
+        ? layout.diffWordsCount.arabicNumber
+        : '${layout.diffWordsCount}';
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Row(
         children: [
           Text(
-            'الجزء ${layout.juz.arabicNumber}',
+            s.quranJuzNumber(juzStr),
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: mutedText),
           ),
           const SizedBox(width: 8),
@@ -155,7 +161,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              qiraatState.activeProfile.shortNameAr,
+              qiraatState.activeProfile.localizedShortLabel(s),
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primary),
             ),
           ),
@@ -171,7 +177,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
                   border: Border.all(color: diffAccent.withValues(alpha: 0.35)),
                 ),
                 child: Text(
-                  '${layout.diffWordsCount.arabicNumber} فرق',
+                  s.quranDiffCountShort(diffStr),
                   style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: diffAccent),
                 ),
               ),
@@ -179,7 +185,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           ],
           const Spacer(),
           Text(
-            'سورة ${layout.primarySurahNameAr}',
+            s.quranSurahPrefix(layout.primarySurahNameAr),
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: mutedText),
           ),
         ],

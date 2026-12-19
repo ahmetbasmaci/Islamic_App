@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
@@ -80,7 +81,7 @@ class QuranEndDrawerMarkedItemListTile extends StatelessWidget {
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                        tooltip: 'إزالة',
+                        tooltip: AppStrings.of(context).quranRemove,
                         icon: Icon(
                           Icons.delete_outline_rounded,
                           size: 18,

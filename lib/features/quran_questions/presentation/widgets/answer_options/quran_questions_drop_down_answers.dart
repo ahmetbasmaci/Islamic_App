@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -26,6 +27,11 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
     return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
       builder: (context, state) {
         final cubit = context.read<QuranQuestionsCubit>();
+        final s = AppStrings.of(context);
+        final isAr = context.isArabicLang;
+        final juzStr = isAr
+            ? state.successQuestionAyah.juz.arabicNumber
+            : '${state.successQuestionAyah.juz}';
         final showPageGrid = state.answerStep == QuizAnswerStep.selectPage ||
             (state.answerStep == QuizAnswerStep.completed && state.juzAnsweredCorrectly &&
                 state.questionType == QuestionType.ayahInJuzAndPage);
@@ -37,11 +43,11 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
           final maxInJuz = QuranQuestionsCubit.maxPagesInJuz(state.successQuestionAyah.juz);
           start = state.pageFrom.clamp(1, maxInJuz);
           end = state.pageTo.clamp(start, maxInJuz);
-          heading = 'اختر رقم الصفحة في الجزء ${state.successQuestionAyah.juz.arabicNumber}';
+          heading = s.quizSelectPageInJuz(juzStr);
         } else {
           start = state.juzFrom.clamp(1, 30);
           end = state.juzTo.clamp(start, 30);
-          heading = 'اختر رقم الجزء';
+          heading = s.quizSelectJuzNumber;
         }
 
         final numbers = List<int>.generate((end - start) + 1, (i) => start + i);
@@ -101,7 +107,7 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
                             Icon(Icons.check_circle_rounded, size: 13, color: success),
                             const SizedBox(width: 4),
                             Text(
-                              'الجزء ${state.successQuestionAyah.juz.arabicNumber}',
+                              s.quizJuzNumber(juzStr),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -176,7 +182,7 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
                           ),
                         ),
                         child: Text(
-                          value.arabicNumber,
+                          isAr ? value.arabicNumber : '$value',
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,

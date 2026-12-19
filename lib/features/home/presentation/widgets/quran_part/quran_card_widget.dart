@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
@@ -30,6 +31,8 @@ class QuranCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final isAr = context.isArabicLang;
     final isDark = context.isDark;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
@@ -37,7 +40,16 @@ class QuranCardWidget extends StatelessWidget {
     final onBg = context.themeColors.onBackground;
 
     final cleanSurah = quranCardModel.surahName.removeTashkil.trim();
-    final surahLabel = cleanSurah.startsWith('سورة') ? cleanSurah : 'سورة $cleanSurah';
+    final rawSurahName = cleanSurah.startsWith('سورة')
+        ? cleanSurah.substring('سورة'.length).trim()
+        : cleanSurah;
+    final surahLabel = strings.appSurahWithName(rawSurahName);
+    final formattedAyah = isAr
+        ? quranCardModel.ayahNumber.arabicNumber
+        : quranCardModel.ayahNumber.toString();
+    final formattedJuz = isAr
+        ? quranCardModel.juz.arabicNumber
+        : quranCardModel.juz.toString();
 
     return BlocProvider(
       create: (context) => GetItManager.instance.homeQuranAudioProgressCubit,
@@ -92,7 +104,7 @@ class QuranCardWidget extends StatelessWidget {
                               Icon(Icons.menu_book_rounded, size: 14, color: primary),
                               const SizedBox(width: 5),
                               Text(
-                                'آية اليوم',
+                                strings.appHomeAyahOfDay,
                                 style: TextStyle(
                                   fontSize: 12.2,
                                   fontWeight: FontWeight.w800,
@@ -105,7 +117,7 @@ class QuranCardWidget extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '$surahLabel • ${quranCardModel.ayahNumber.arabicNumber}',
+                            '$surahLabel • $formattedAyah',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -118,7 +130,7 @@ class QuranCardWidget extends StatelessWidget {
                         const AudioBtnHomeQuranCard(),
                         if (!fromFavoritePage && onReferesh != null)
                           IconButton(
-                            tooltip: 'آية أخرى',
+                            tooltip: strings.appHomeAnotherAyah,
                             visualDensity: VisualDensity.compact,
                             icon: Icon(Icons.refresh_rounded, size: 20, color: primary),
                             onPressed: () {
@@ -167,7 +179,7 @@ class QuranCardWidget extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '$surahLabel • آية ${quranCardModel.ayahNumber.arabicNumber} • الجزء ${quranCardModel.juz.arabicNumber}',
+                            strings.appHomeAyahMeta(surahLabel, formattedAyah, formattedJuz),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(

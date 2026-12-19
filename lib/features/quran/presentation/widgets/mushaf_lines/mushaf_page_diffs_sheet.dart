@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../domain/entities/mushaf_page_layout.dart';
@@ -54,118 +55,122 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final isDark = context.isDark;
     final sheetBg = isDark ? const Color(0xFF1F2428) : const Color(0xFFFFFCF5);
     final primary = context.themeColors.primary;
     final activeRiwayah = context.watch<MushafQiraatCubit>().state.activeRiwayah;
+    final activeProfile = RiwayahCatalog.byType(activeRiwayah);
+    final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
+    final pageNumStr = context.isArabicLang
+        ? widget.currentPage.arabicNumber
+        : '${widget.currentPage}';
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Container(
-        height: context.height * 0.78,
-        decoration: BoxDecoration(
-          color: sheetBg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-        ),
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(4),
-              ),
+    return Container(
+      height: context.height * 0.78,
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      child: Column(
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 42,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(4),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-              child: Row(
-                children: [
-                  Icon(Icons.compare_arrows_rounded, color: primary),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      activeRiwayah == QiraahRiwayah.hafsAsim
-                          ? 'فروقات رواية شعبة عن حفص'
-                          : 'فروقات رواية حفص عن شعبة',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+            child: Row(
+              children: [
+                Icon(Icons.compare_arrows_rounded, color: primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    s.quranDiffsBetweenRiwayahsTitle(
+                      counterpartProfile.localizedShortLabel(s),
+                      activeProfile.localizedShortLabel(s),
+                    ),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: ChoiceChip(
-                      label: Text('هذه الصفحة (${widget.currentPage.arabicNumber})'),
-                      selected: !_showAllQuran,
-                      onSelected: (_) {
-                        setState(() {
-                          _showAllQuran = false;
-                          _loadDiffs();
-                        });
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ChoiceChip(
-                      label: const Text('كل المصحف (٥٨٤ آية)'),
-                      selected: _showAllQuran,
-                      onSelected: (_) {
-                        setState(() {
-                          _showAllQuran = true;
-                          _loadDiffs();
-                        });
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            Expanded(
-              child: FutureBuilder<List<AyahDiffSummary>>(
-                future: _diffsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  final diffs = snapshot.data ?? const [];
-                  if (diffs.isEmpty) {
-                    return const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'لا توجد فروقات بين حفص وشعبة في هذه الصفحة.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15),
-                        ),
-                      ),
-                    );
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: diffs.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final item = diffs[index];
-                      return _diffSummaryCard(context, item, activeRiwayah);
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ChoiceChip(
+                    label: Text(s.quranThisPageChip(pageNumStr)),
+                    selected: !_showAllQuran,
+                    onSelected: (_) {
+                      setState(() {
+                        _showAllQuran = false;
+                        _loadDiffs();
+                      });
                     },
-                  );
-                },
-              ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ChoiceChip(
+                    label: Text(s.quranWholeMushafDiffsChip),
+                    selected: _showAllQuran,
+                    onSelected: (_) {
+                      setState(() {
+                        _showAllQuran = true;
+                        _loadDiffs();
+                      });
+                    },
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 8),
+          const Divider(height: 1),
+          Expanded(
+            child: FutureBuilder<List<AyahDiffSummary>>(
+              future: _diffsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final diffs = snapshot.data ?? const [];
+                if (diffs.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        s.quranNoDiffsOnPage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 15),
+                      ),
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: diffs.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final item = diffs[index];
+                    return _diffSummaryCard(context, item, activeRiwayah);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -175,21 +180,23 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
     AyahDiffSummary item,
     QiraahRiwayah activeRiwayah,
   ) {
+    final s = AppStrings.of(context);
     final isDark = context.isDark;
     final primary = context.themeColors.primary;
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
 
-    final firstLabel = activeRiwayah == QiraahRiwayah.hafsAsim ? 'حفص عن عاصم' : 'شعبة عن عاصم';
-    final secondLabel = activeRiwayah == QiraahRiwayah.hafsAsim ? 'شعبة عن عاصم' : 'حفص عن عاصم';
+    final activeProfile = RiwayahCatalog.byType(activeRiwayah);
+    final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
+    final firstLabel = activeProfile.localizedName(s);
+    final secondLabel = counterpartProfile.localizedName(s);
     final firstText = activeRiwayah == QiraahRiwayah.hafsAsim ? item.hafsAyah : item.shubahAyah;
     final secondText = activeRiwayah == QiraahRiwayah.hafsAsim ? item.shubahAyah : item.hafsAyah;
-    final firstFont = activeRiwayah == QiraahRiwayah.hafsAsim
-        ? RiwayahCatalog.hafsFontFamily
-        : RiwayahCatalog.shubahFontFamily;
-    final secondFont = activeRiwayah == QiraahRiwayah.hafsAsim
-        ? RiwayahCatalog.shubahFontFamily
-        : RiwayahCatalog.hafsFontFamily;
+    final firstFont = activeProfile.fontFamily;
+    final secondFont = counterpartProfile.fontFamily;
     final diffPairs = QiraatDiffHighlighter.extractDiffPairs(firstText, secondText);
+    final ayahNumStr = context.isArabicLang ? item.ayahNumber.arabicNumber : '${item.ayahNumber}';
+    final pageNumStr = context.isArabicLang ? item.page.arabicNumber : '${item.page}';
+    final diffCountStr = context.isArabicLang ? item.diffCount.arabicNumber : '${item.diffCount}';
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -212,7 +219,10 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
             Row(
               children: [
                 Text(
-                  'سورة ${item.surahNameAr} • آية ${item.ayahNumber.arabicNumber}',
+                  s.quranSurahAyahLabel(
+                    s.quranSurahPrefix(item.surahNameAr),
+                    ayahNumStr,
+                  ),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: primary,
@@ -221,7 +231,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
                 ),
                 const Spacer(),
                 Text(
-                  'ص ${item.page.arabicNumber} • ${item.diffCount.arabicNumber} فرق',
+                  s.quranPageDiffSummary(pageNumStr, diffCountStr),
                   style: TextStyle(fontSize: 12, color: diffAccent),
                 ),
               ],

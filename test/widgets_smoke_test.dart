@@ -144,13 +144,13 @@ QuranQuestionsCubit _createTestQuestionsCubit({
   );
 }
 
-Widget _wrapForWidgetTest(Widget child) {
+Widget _wrapForWidgetTest(Widget child, {Locale locale = const Locale('ar')}) {
   return ScreenUtilInit(
     designSize: const Size(390, 844),
     minTextAdapt: true,
     builder: (context, _) => MaterialApp(
       navigatorKey: AppConstants.navigatorKey,
-      locale: const Locale('ar'),
+      locale: locale,
       supportedLocales: AppStrings.delegate.supportedLocales,
       localizationsDelegates: const [
         AppStrings.delegate,
@@ -159,17 +159,15 @@ Widget _wrapForWidgetTest(Widget child) {
         GlobalCupertinoLocalizations.delegate,
       ],
       theme: AppThemes.themes.first,
-      home: Directionality(
-        textDirection: TextDirection.rtl,
-        child: child,
-      ),
+      home: child,
     ),
   );
 }
 
-void _expectNoErrorWidgets(WidgetTester tester) {
-  expect(find.byType(ErrorWidget), findsNothing, reason: 'No widget should fail to build');
-  expect(tester.takeException(), isNull, reason: 'No uncaught exception during widget build');
+void _expectNoErrorWidgets(WidgetTester tester, [String? label]) {
+  expect(find.byType(ErrorWidget), findsNothing, reason: '${label ?? ""} No widget should fail to build');
+  final err = tester.takeException();
+  expect(err, isNull, reason: '${label ?? ""} Exception: $err');
 }
 
 void _usePhoneViewport(WidgetTester tester) {
@@ -386,5 +384,42 @@ void main() {
       await tester.pumpAndSettle();
       expect(selected, 2);
     });
+  });
+
+  group('Multi-Locale (English & Turkish) Widget Smoke Tests', () {
+    for (final locale in const [Locale('en'), Locale('tr')]) {
+      testWidgets('Core pages render cleanly without Arabic UI leaks in ${locale.languageCode}',
+          (tester) async {
+        _usePhoneViewport(tester);
+
+        for (final page in const <Widget>[
+          SourcesPage(),
+          AppDeveloperPage(),
+          HijriCalendarPage(),
+          TasbihPage(),
+        ]) {
+          await tester.pumpWidget(_wrapForWidgetTest(page, locale: locale));
+          await tester.pumpAndSettle();
+          _expectNoErrorWidgets(tester, '${page.runtimeType} (${locale.languageCode})');
+        }
+
+        // Verify Quiz renders cleanly with translated labels in EN & TR
+        final cubit = _createTestQuestionsCubit();
+        await tester.pumpWidget(
+          _wrapForWidgetTest(
+            BlocProvider<QuranQuestionsCubit>.value(
+              value: cubit,
+              child: const QuranQuestionsPage(),
+            ),
+            locale: locale,
+          ),
+        );
+        await tester.pumpAndSettle();
+        _expectNoErrorWidgets(tester);
+        // Arabic prompt should NOT appear when locale is EN or TR
+        expect(find.text('اختر رقم الجزء'), findsNothing);
+        await cubit.close();
+      });
+    }
   });
 }

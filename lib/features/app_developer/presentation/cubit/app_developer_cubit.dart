@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:zad_almumin/features/app_developer/domain/usecases/app_developer_save_message_to_db_use_case.dart';
 
+import '../../../../config/local/l10n.dart';
 import '../../../../core/utils/params/params.dart';
 
 part 'app_developer_state.dart';
@@ -28,9 +29,9 @@ class AppDeveloperCubit extends Cubit<AppDeveloperState> {
 
   String? _validateInput() {
     if (nameTxtCtr.text.isEmpty) {
-      return 'الرجاء التأكد من كتابة الاسم';
+      return AppStrings.current.appSupportErrorNameRequired;
     } else if (messageTxtCtr.text.isEmpty) {
-      return 'الرجاء التأكد من كتابة الرسالة';
+      return AppStrings.current.appSupportErrorMessageRequired;
     }
     return null;
   }

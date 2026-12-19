@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
@@ -50,54 +51,52 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final isDark = context.isDark;
     final primary = context.themeColors.primary;
     final surface = context.theme.colorScheme.surface;
     final cardSurface = context.theme.cardTheme.color ??
         (isDark ? const Color(0xFF1A201D) : const Color(0xFFFFFDF9));
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: surface,
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: IconButton(
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => NavigatorHelper.pop(context),
-          ),
-          title: const Text('أصول وفروقات القراءات'),
-          bottom: TabBar(
-            controller: _tabController,
-            indicatorColor: primary,
-            labelColor: primary,
-            tabs: const [
-              Tab(text: 'كلمات الفروقات بالسورة'),
-              Tab(text: 'كتاب أصول الرواية'),
+    return Scaffold(
+      backgroundColor: surface,
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => NavigatorHelper.pop(context),
+        ),
+        title: Text(strings.qiraatGuideTitle),
+        bottom: TabBar(
+          controller: _tabController,
+          indicatorColor: primary,
+          labelColor: primary,
+          tabs: [
+            Tab(text: strings.qiraatTabWordDiffs),
+            Tab(text: strings.qiraatTabPrinciplesBook),
+          ],
+        ),
+      ),
+      body: BlocBuilder<QiraatGuideCubit, QiraatGuideState>(
+        builder: (context, state) {
+          return Column(
+            children: [
+              _buildQariPairsStrip(context, state, primary, cardSurface),
+              Expanded(
+                child: state.isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : TabBarView(
+                        controller: _tabController,
+                        children: [
+                          _buildSurahDiffsTab(context, state, primary, cardSurface),
+                          _buildPrinciplesTab(context, state, primary, cardSurface),
+                        ],
+                      ),
+              ),
             ],
-          ),
-        ),
-        body: BlocBuilder<QiraatGuideCubit, QiraatGuideState>(
-          builder: (context, state) {
-            return Column(
-              children: [
-                _buildQariPairsStrip(context, state, primary, cardSurface),
-                Expanded(
-                  child: state.isLoading
-                      ? const Center(child: CircularProgressIndicator())
-                      : TabBarView(
-                          controller: _tabController,
-                          children: [
-                            _buildSurahDiffsTab(context, state, primary, cardSurface),
-                            _buildPrinciplesTab(context, state, primary, cardSurface),
-                          ],
-                        ),
-                ),
-              ],
-            );
-          },
-        ),
+          );
+        },
       ),
     );
   }
@@ -108,6 +107,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     Color primary,
     Color cardSurface,
   ) {
+    final strings = AppStrings.of(context);
     return SizedBox(
       height: 76,
       child: ListView.separated(
@@ -140,7 +140,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      pair.imamNameAr,
+                      pair.imamName(strings),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
@@ -157,9 +157,9 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                           color: Colors.grey.withValues(alpha: 0.16),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          'قريباً',
-                          style: TextStyle(fontSize: 10, color: Colors.grey),
+                        child: Text(
+                          strings.qiraatComingSoon,
+                          style: const TextStyle(fontSize: 10, color: Colors.grey),
                         ),
                       ),
                     ],
@@ -167,7 +167,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${pair.firstRawiAr}  ⟷  ${pair.secondRawiAr}',
+                  '${pair.firstRawi(strings)}  ⟷  ${pair.secondRawi(strings)}',
                   style: TextStyle(
                     fontSize: 11,
                     color: context.themeColors.onBackground.withValues(alpha: 0.68),
@@ -187,6 +187,8 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     Color primary,
     Color cardSurface,
   ) {
+    final strings = AppStrings.of(context);
+    final isAr = context.isArabicLang;
     final cubit = context.read<QiraatGuideCubit>();
     final activeRiwayah = context.watch<MushafQiraatCubit>().state.activeRiwayah;
     final filtered = state.filteredWordDiffs;
@@ -202,21 +204,23 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                 child: AppModernDropdown<int?>(
                   value: state.selectedSurahNumber,
                   searchable: true,
-                  searchHint: 'ابحث عن سورة...',
+                  searchHint: strings.qiraatSearchSurahHint,
                   leadingIcon: Icons.menu_book_rounded,
-                  menuTitle: 'اختر السورة',
+                  menuTitle: strings.qiraatSelectSurahTitle,
                   minMenuWidth: 240,
                   maxMenuHeight: context.height * 0.5,
                   items: [
-                    const AppModernDropdownItem<int?>(
+                    AppModernDropdownItem<int?>(
                       value: null,
-                      label: 'جميع السور (٦٨٣ كلمة)',
+                      label: strings.qiraatAllSurahsLabel,
                     ),
                     ...state.surahsWithDiffs.map(
                       (s) => AppModernDropdownItem<int?>(
                         value: s.surahNumber,
-                        label: 'سورة ${s.surahNameAr}',
-                        subtitle: '${s.diffWordsCount.arabicNumber} كلمة مختلفة',
+                        label: strings.appSurahWithName(s.surahNameAr),
+                        subtitle: strings.qiraatDiffWordsCount(
+                          isAr ? s.diffWordsCount.arabicNumber : s.diffWordsCount.toString(),
+                        ),
                         searchKeywords: '${s.surahNumber} ${s.surahNameAr}',
                       ),
                     ),
@@ -229,10 +233,10 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                 flex: 2,
                 child: TextField(
                   onChanged: cubit.updateSearchQuery,
-                  decoration: const InputDecoration(
-                    hintText: 'بحث بكلمة أو آية...',
-                    prefixIcon: Icon(Icons.search_rounded, size: 18),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: InputDecoration(
+                    hintText: strings.qiraatSearchWordOrAyahHint,
+                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                 ),
               ),
@@ -241,7 +245,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
         ),
         Expanded(
           child: filtered.isEmpty
-              ? const Center(child: Text('لا توجد كلمات مطابقة للبحث.'))
+              ? Center(child: Text(strings.qiraatNoMatchingWords))
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                   itemCount: filtered.length,
@@ -266,9 +270,13 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     Color primary,
     Color cardSurface,
   ) {
+    final strings = AppStrings.of(context);
+    final isAr = context.isArabicLang;
     final isDark = context.isDark;
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
     final isShubahActive = activeRiwayah == QiraahRiwayah.shubahAsim;
+    final formattedAyah = isAr ? item.ayahNumber.arabicNumber : item.ayahNumber.toString();
+    final formattedPage = isAr ? item.page.arabicNumber : item.page.toString();
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -284,15 +292,18 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
         children: [
           Row(
             children: [
-              Text(
-                'سورة ${item.surahNameAr} • آية ${item.ayahNumber.arabicNumber}',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: primary,
+              Expanded(
+                child: Text(
+                  strings.qiraatSurahAyahHeader(item.surahNameAr, formattedAyah),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: primary,
+                  ),
                 ),
               ),
-              const Spacer(),
               TextButton.icon(
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
@@ -300,7 +311,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                 ),
                 onPressed: () => _openPageInMushaf(context, item.page),
                 icon: const Icon(Icons.menu_book_outlined, size: 16),
-                label: Text('ص ${item.page.arabicNumber}'),
+                label: Text(strings.qiraatPageShort(formattedPage)),
               ),
             ],
           ),
@@ -310,7 +321,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               Expanded(
                 child: _wordPill(
                   context: context,
-                  label: 'حفص عن عاصم',
+                  label: strings.qiraatRawiHafs,
                   word: item.hafsWord,
                   fontFamily: RiwayahCatalog.hafsFontFamily,
                   accent: isShubahActive ? diffAccent : primary,
@@ -323,7 +334,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               Expanded(
                 child: _wordPill(
                   context: context,
-                  label: 'شعبة عن عاصم',
+                  label: strings.qiraatRawiShubah,
                   word: item.shubahWord,
                   fontFamily: RiwayahCatalog.shubahFontFamily,
                   accent: isShubahActive ? primary : diffAccent,
@@ -335,6 +346,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
             const SizedBox(height: 10),
             Text(
               item.pronunciationNote,
+              textDirection: TextDirection.rtl,
               style: TextStyle(
                 fontSize: 13.5,
                 height: 1.55,
@@ -371,6 +383,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
           Text(
             word,
             textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
             style: TextStyle(
               fontFamily: fontFamily,
               fontSize: 23,
@@ -389,6 +402,8 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     Color primary,
     Color cardSurface,
   ) {
+    final strings = AppStrings.of(context);
+    final isAr = context.isArabicLang;
     final isDark = context.isDark;
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
 
@@ -414,7 +429,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                 children: [
                   Expanded(
                     child: Text(
-                      rule.titleAr,
+                      rule.title(strings),
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
@@ -422,6 +437,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
@@ -429,7 +445,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      rule.categoryAr,
+                      rule.category(strings),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -441,7 +457,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               ),
               const SizedBox(height: 8),
               Text(
-                rule.explanationAr,
+                rule.explanation(strings),
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.6,
@@ -469,6 +485,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                           children: [
                             Text(
                               ex.hafsWord,
+                              textDirection: TextDirection.rtl,
                               style: const TextStyle(
                                 fontFamily: RiwayahCatalog.hafsFontFamily,
                                 fontSize: 19,
@@ -476,10 +493,11 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.arrow_back_rounded, size: 14, color: diffAccent),
+                              child: Icon(Icons.arrow_forward_rounded, size: 14, color: diffAccent),
                             ),
                             Text(
                               ex.shubahWord,
+                              textDirection: TextDirection.rtl,
                               style: TextStyle(
                                 fontFamily: RiwayahCatalog.shubahFontFamily,
                                 fontSize: 19,
@@ -488,7 +506,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              '(${ex.surahRefAr})',
+                              '(${ex.surahRef(strings, isArabic: isAr)})',
                               style: TextStyle(
                                 fontSize: 11,
                                 color: context.themeColors.onBackground.withValues(alpha: 0.65),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -20,12 +21,12 @@ class _QuranQuestionsQuestionCardState extends State<QuranQuestionsQuestionCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _feedbackController;
 
-  static const _praiseMessages = [
-    'أحسنت! إجابة صحيحة وموفّقة',
-    'بارك الله في حفظك! إجابة صحيحة',
-    'ما شاء الله! إجابة دقيقة',
-    'ممتاز! ثبت الله القرآن في صدرك',
-  ];
+  List<String> _praiseMessages(AppStrings s) => [
+        s.quizPraise1,
+        s.quizPraise2,
+        s.quizPraise3,
+        s.quizPraise4,
+      ];
 
   @override
   void initState() {
@@ -71,16 +72,25 @@ class _QuranQuestionsQuestionCardState extends State<QuranQuestionsQuestionCard>
             ? success
             : (isWrong ? error : (isStep2 ? success : primary));
 
+        final s = AppStrings.of(context);
+        final isAr = context.isArabicLang;
+        final juzStr = isAr
+            ? state.successQuestionAyah.juz.arabicNumber
+            : '${state.successQuestionAyah.juz}';
+        final pageStr = isAr
+            ? state.successQuestionAyah.page.arabicNumber
+            : '${state.successQuestionAyah.page}';
+        final praiseList = _praiseMessages(s);
+
         final String promptText;
         if (state.questionType == QuestionType.surahInJuz) {
-          promptText = 'حدّد الجزء الذي تقع فيه هذه الآية';
+          promptText = s.quizPromptSelectJuzForAyah;
         } else if (state.answerStep == QuizAnswerStep.selectJuz) {
-          promptText = 'الخطوة ١ من ٢ • حدّد الجزء';
+          promptText = s.quizStep1SelectJuz;
         } else if (state.answerStep == QuizAnswerStep.selectPage) {
-          promptText =
-              'الخطوة ٢ من ٢ • الجزء ${state.successQuestionAyah.juz.arabicNumber} صحيح! اختر الصفحة';
+          promptText = s.quizStep2SelectPage(juzStr);
         } else {
-          promptText = isCorrect ? 'إجابة مكتملة وصحيحة' : 'نتيجة السؤال';
+          promptText = isCorrect ? s.quizAnswerCompletedCorrect : s.quizQuestionResult;
         }
 
         return AnimatedBuilder(
@@ -208,9 +218,10 @@ class _QuranQuestionsQuestionCardState extends State<QuranQuestionsQuestionCard>
                           child: _AnswerFeedbackBanner(
                             isCorrect: isCorrect,
                             message: isCorrect
-                                ? _praiseMessages[state.trueAnswersCounter % _praiseMessages.length]
-                                : 'الإجابة الصحيحة: الجزء ${state.successQuestionAyah.juz.arabicNumber}'
-                                    '${state.questionType == QuestionType.ayahInJuzAndPage ? ' • الصفحة ${state.successQuestionAyah.page.arabicNumber}' : ''}',
+                                ? praiseList[state.trueAnswersCounter % praiseList.length]
+                                : (state.questionType == QuestionType.ayahInJuzAndPage
+                                    ? s.quizCorrectAnswerJuzAndPage(juzStr, pageStr)
+                                    : s.quizCorrectAnswerJuzOnly(juzStr)),
                             surahInfo: state.successQuestionAyah.surahName.isNotEmpty
                                 ? state.successQuestionAyah.surahName.removeTashkil.trim()
                                 : null,

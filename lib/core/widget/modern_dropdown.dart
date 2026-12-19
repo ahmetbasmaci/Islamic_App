@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
@@ -32,7 +33,7 @@ class AppModernDropdown<T> extends StatefulWidget {
   final IconData? leadingIcon;
   final bool preferOpenUpward;
   final bool searchable;
-  final String searchHint;
+  final String? searchHint;
   final bool isExpanded;
   final bool compact;
   final double maxMenuHeight;
@@ -47,7 +48,7 @@ class AppModernDropdown<T> extends StatefulWidget {
     this.leadingIcon,
     this.preferOpenUpward = false,
     this.searchable = false,
-    this.searchHint = 'بحث...',
+    this.searchHint,
     this.isExpanded = true,
     this.compact = false,
     this.maxMenuHeight = 320,
@@ -89,7 +90,8 @@ class _AppModernDropdownState<T> extends State<AppModernDropdown<T>> {
         menuTitle: widget.menuTitle,
         preferOpenUpward: widget.preferOpenUpward,
         searchable: widget.searchable,
-        searchHint: widget.searchHint,
+        searchHint: widget.searchHint ?? AppStrings.of(context).quranSearchPlaceholder,
+        barrierDismissLabel: AppStrings.of(context).quranCloseMenu,
         maxMenuHeight: widget.maxMenuHeight,
         minMenuWidth: widget.minMenuWidth,
         textDirection: Directionality.of(context),
@@ -251,6 +253,7 @@ class _AppModernIconMenuState<T> extends State<AppModernIconMenu<T>> {
         preferOpenUpward: false,
         searchable: false,
         searchHint: '',
+        barrierDismissLabel: AppStrings.of(context).quranCloseMenu,
         maxMenuHeight: widget.maxMenuHeight,
         minMenuWidth: widget.minMenuWidth,
         textDirection: Directionality.of(context),
@@ -282,6 +285,7 @@ class _ModernDropdownRoute<T> extends PopupRoute<T> {
   final bool preferOpenUpward;
   final bool searchable;
   final String searchHint;
+  final String barrierDismissLabel;
   final double maxMenuHeight;
   final double minMenuWidth;
   final TextDirection textDirection;
@@ -294,6 +298,7 @@ class _ModernDropdownRoute<T> extends PopupRoute<T> {
     required this.preferOpenUpward,
     required this.searchable,
     required this.searchHint,
+    required this.barrierDismissLabel,
     required this.maxMenuHeight,
     required this.minMenuWidth,
     required this.textDirection,
@@ -306,7 +311,7 @@ class _ModernDropdownRoute<T> extends PopupRoute<T> {
   bool get barrierDismissible => true;
 
   @override
-  String? get barrierLabel => 'إغلاق القائمة';
+  String? get barrierLabel => barrierDismissLabel;
 
   @override
   Duration get transitionDuration => const Duration(milliseconds: 240);
@@ -540,7 +545,7 @@ class _ModernDropdownMenuCardState<T> extends State<_ModernDropdownMenuCard<T>> 
                       ? Padding(
                           padding: const EdgeInsets.all(20),
                           child: Text(
-                            'لا توجد نتائج مطابقة',
+                            AppStrings.of(context).quranNoMatchingResults,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,

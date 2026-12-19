@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../../../core/utils/enums/enums.dart';
@@ -10,11 +11,12 @@ class QuranQuestionsSelectDifferentTestType extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return Row(
       children: [
-        const Expanded(
+        Expanded(
           child: Text(
-            'نوع الاختبار:',
+            s.quizTestTypeColon,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -28,15 +30,15 @@ class QuranQuestionsSelectDifferentTestType extends StatelessWidget {
                 value: state.questionType,
                 compact: true,
                 minMenuWidth: 165,
-                menuTitle: 'نوع الاختبار',
+                menuTitle: s.quizTestType,
                 onChanged: (val) {
                   if (state.questionType != val) {
                     context.read<QuranQuestionsCubit>().changeQuestionType(val);
                   }
                 },
-                items: const [
-                  AppModernDropdownItem(value: QuestionType.ayahInJuzAndPage, label: 'الآيات'),
-                  AppModernDropdownItem(value: QuestionType.surahInJuz, label: 'السور'),
+                items: [
+                  AppModernDropdownItem(value: QuestionType.ayahInJuzAndPage, label: s.ayahs),
+                  AppModernDropdownItem(value: QuestionType.surahInJuz, label: s.surahs),
                 ],
               );
             },

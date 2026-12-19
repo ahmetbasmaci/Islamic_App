@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import '../../../../core/widget/app_scaffold.dart';
 import '../../../../core/widget/progress_indicator/progress_indicator.dart';
@@ -21,7 +22,7 @@ class TafseeerPage extends StatelessWidget {
       },
       builder: (context, state) {
         return AppScaffold(
-          title: 'تفاسير القرآن',
+          title: AppStrings.of(context).quranTafseersPageTitle,
           usePadding: false,
           body: body(context.read<TafseerCubit>().state),
         );

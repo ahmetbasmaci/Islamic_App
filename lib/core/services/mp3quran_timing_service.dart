@@ -35,14 +35,16 @@ class AyahTimingSegment {
 class Mp3QuranReciterSource {
   final int? timingReadId;
   final String folderUrl;
+  final bool padSurahCode;
 
   const Mp3QuranReciterSource({
     required this.timingReadId,
     required this.folderUrl,
+    this.padSurahCode = true,
   });
 
   String surahUrl(int surahNumber) {
-    final code = surahNumber.toString().padLeft(3, '0');
+    final code = padSurahCode ? surahNumber.toString().padLeft(3, '0') : '$surahNumber';
     return '$folderUrl$code.mp3';
   }
 }
@@ -55,7 +57,7 @@ class Mp3QuranTimingService {
   static final Map<String, List<AyahTimingSegment>> _memoryCache = {};
 
   static const Map<QuranReader, Mp3QuranReciterSource> _sources = {
-    // --- Shu'bah 'an 'Asim ---
+    // --- Shu'bah 'an 'Asim (13 verified complete 114-surah reciters) ---
     QuranReader.shubahAlHudhaifi: Mp3QuranReciterSource(
       timingReadId: 305,
       folderUrl: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/',
@@ -67,6 +69,47 @@ class Mp3QuranTimingService {
     QuranReader.shubahSaberAbdulhakam: Mp3QuranReciterSource(
       timingReadId: null,
       folderUrl: 'https://cdn.mp3quran.net/audio/saber-abdulhakam/r7/',
+    ),
+    QuranReader.shubahMisharyAlafasy: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/mishary-alafasy/shubah-an-asim/',
+    ),
+    QuranReader.shubahAbdulRashidSufi: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/abdul-rashid-soufi/shubah-an-asim/',
+      padSurahCode: false,
+    ),
+    QuranReader.shubahAdelAlkalbani: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/adel-alkalbani/shubah-an-asim/',
+    ),
+    QuranReader.shubahMahmoudAlShimi: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/mahmoud-al-shimi/shubah-an-asim/',
+    ),
+    QuranReader.shubahMuftahAlSaltani: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/muftah-al-saltani/shubah-an-asim/',
+    ),
+    QuranReader.shubahAbdulhakimAbdullatif: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/abdulhakim-abdulatif-abdullah/shubah-an-asim/',
+    ),
+    QuranReader.shubahAhmedAlHaddad: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/ahmed-al-haddad/shubah-an-asim/',
+    ),
+    QuranReader.shubahShayaAlTamimi: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/shaya-al-tamimi/shubah-an-asim/',
+    ),
+    QuranReader.shubahTariqAlMasri: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/tariq-mohamed-al-masri/shubah-an-asim/',
+    ),
+    QuranReader.shubahMohammedAlAqlawi: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/mohammed-azzouz-al-aqlawi/shubah-an-asim/',
     ),
 
     // --- Hafs 'an 'Asim (all 114-surah verified MP3Quran timed reads) ---

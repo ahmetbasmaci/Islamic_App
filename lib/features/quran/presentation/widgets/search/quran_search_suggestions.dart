@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/quran/presentation/widgets/search/quran_search_tafseer_fts_result.dart';
@@ -22,6 +23,7 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final trimmed = widget.query.trim();
     final primary = context.themeColors.primary;
     final isDark = context.isDark;
@@ -30,67 +32,64 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
 
     return BlocProvider(
       create: (context) => GetItManager.instance.quranSearchCubit,
-      child: Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: border),
-                  ),
-                  child: Row(
-                    children: [
-                      _scopeTab(
-                        context: context,
-                        scope: _QuranSearchScope.quran,
-                        icon: Icons.menu_book_rounded,
-                        label: 'بحث في القرآن',
-                        primary: primary,
-                        isDark: isDark,
-                      ),
-                      const SizedBox(width: 4),
-                      _scopeTab(
-                        context: context,
-                        scope: _QuranSearchScope.tafseer,
-                        icon: Icons.bolt_rounded,
-                        label: 'بحث في التفسير',
-                        primary: primary,
-                        isDark: isDark,
-                      ),
-                    ],
-                  ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border),
+                ),
+                child: Row(
+                  children: [
+                    _scopeTab(
+                      context: context,
+                      scope: _QuranSearchScope.quran,
+                      icon: Icons.menu_book_rounded,
+                      label: s.quranSearchTabQuran,
+                      primary: primary,
+                      isDark: isDark,
+                    ),
+                    const SizedBox(width: 4),
+                    _scopeTab(
+                      context: context,
+                      scope: _QuranSearchScope.tafseer,
+                      icon: Icons.bolt_rounded,
+                      label: s.quranSearchTabTafseer,
+                      primary: primary,
+                      isDark: isDark,
+                    ),
+                  ],
                 ),
               ),
-              Expanded(
-                child: trimmed.isEmpty
-                    ? _emptyPrompt(context, primary)
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 200),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          child: _scope == _QuranSearchScope.quran
-                              ? KeyedSubtree(
-                                  key: const ValueKey('search_quran'),
-                                  child: QuranSearchSuggestionResultOrder(query: trimmed),
-                                )
-                              : KeyedSubtree(
-                                  key: const ValueKey('search_tafseer'),
-                                  child: QuranSearchTafseerFtsResult(query: trimmed),
-                                ),
-                        ),
+            ),
+            Expanded(
+              child: trimmed.isEmpty
+                  ? _emptyPrompt(context, primary)
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        child: _scope == _QuranSearchScope.quran
+                            ? KeyedSubtree(
+                                key: const ValueKey('search_quran'),
+                                child: QuranSearchSuggestionResultOrder(query: trimmed),
+                              )
+                            : KeyedSubtree(
+                                key: const ValueKey('search_tafseer'),
+                                child: QuranSearchTafseerFtsResult(query: trimmed),
+                              ),
                       ),
-              ),
-            ],
-          ),
+                    ),
+            ),
+          ],
         ),
       ),
     );
@@ -150,6 +149,7 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
   }
 
   Widget _emptyPrompt(BuildContext context, Color primary) {
+    final s = AppStrings.of(context);
     final muted = context.themeColors.onBackground.withValues(alpha: 0.62);
     final isQuran = _scope == _QuranSearchScope.quran;
     return Center(
@@ -173,7 +173,7 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
             ),
             const SizedBox(height: 14),
             Text(
-              isQuran ? 'البحث السريع في القرآن الكريم' : 'البحث الفوري في تفسير الجلالين',
+              isQuran ? s.quranSearchEmptyTitleQuran : s.quranSearchEmptyTitleTafseer,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -182,9 +182,7 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
             ),
             const SizedBox(height: 6),
             Text(
-              isQuran
-                  ? 'اكتب كلمة من آية، أو اسم سورة، أو رقم صفحة لتظهر جميع النتائج تلقائياً.'
-                  : 'اكتب أي موضوع أو معنى أو كلمة للبحث الفوري في تفسير الجلالين أوفلاين.',
+              isQuran ? s.quranSearchEmptyHintQuran : s.quranSearchEmptyHintTafseer,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5, height: 1.55, color: muted),
             ),

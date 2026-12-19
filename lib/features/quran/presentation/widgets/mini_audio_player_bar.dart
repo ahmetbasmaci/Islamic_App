@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
@@ -46,12 +47,19 @@ class MiniQuranAudioBar extends StatelessWidget {
         final primary = context.themeColors.primary;
         final onSurface = context.themeColors.onBackground;
 
-        final surahName = activeAyah != null
+        final s = AppStrings.of(context);
+        final rawSurahName = activeAyah != null
             ? activeAyah.surahName.removeTashkil.trim()
-            : 'تلاوة القرآن الكريم';
+            : '';
+        final bareSurahName = rawSurahName.startsWith('سورة ')
+            ? rawSurahName.substring(5).trim()
+            : rawSurahName;
         final surahTitle = activeAyah != null
-            ? '${surahName.startsWith('سورة') ? surahName : 'سورة $surahName'} • آية ${activeAyah.number.arabicNumber}'
-            : surahName;
+            ? s.quranSurahAyahLabel(
+                s.quranSurahPrefix(bareSurahName),
+                context.isArabicLang ? activeAyah.number.arabicNumber : '${activeAyah.number}',
+              )
+            : s.quranRecitationChannelName;
         final readerLabel = activeReader.translatedName;
         final hasAyahSkip = !activeReader.isSurahLevelAudio ||
             Mp3QuranTimingService.timingReadId(activeReader) != null;
@@ -156,7 +164,7 @@ class MiniQuranAudioBar extends StatelessWidget {
                             icon: hasAyahSkip
                                 ? Icons.skip_next_rounded
                                 : Icons.replay_10_rounded,
-                            tooltip: hasAyahSkip ? 'الآية السابقة' : 'تراجع ١٠ ثوانٍ',
+                            tooltip: hasAyahSkip ? s.quranPreviousAyah : s.quranRewind10s,
                             color: onSurface.withValues(alpha: 0.78),
                             onTap: () {
                               HapticFeedback.selectionClick();
@@ -198,7 +206,7 @@ class MiniQuranAudioBar extends StatelessWidget {
                             icon: hasAyahSkip
                                 ? Icons.skip_previous_rounded
                                 : Icons.forward_10_rounded,
-                            tooltip: hasAyahSkip ? 'الآية التالية' : 'تقديم ١٠ ثوانٍ',
+                            tooltip: hasAyahSkip ? s.quranNextAyah : s.quranForward10s,
                             color: onSurface.withValues(alpha: 0.78),
                             onTap: () {
                               HapticFeedback.selectionClick();
@@ -208,7 +216,7 @@ class MiniQuranAudioBar extends StatelessWidget {
                           // Stop & close
                           _MiniIconButton(
                             icon: Icons.close_rounded,
-                            tooltip: 'إيقاف التلاوة',
+                            tooltip: s.quranStopRecitation,
                             color: onSurface.withValues(alpha: 0.58),
                             onTap: () {
                               HapticFeedback.lightImpact();

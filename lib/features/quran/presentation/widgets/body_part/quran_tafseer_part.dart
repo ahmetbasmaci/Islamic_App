@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
@@ -21,13 +22,14 @@ class QuranTafseerPart extends StatelessWidget {
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final onBg = context.themeColors.onBackground;
 
+    final s = AppStrings.of(context);
     final tafseerCubit = context.watch<TafseerCubit>();
     final hasCustomTafseer = tafseerCubit.state.tafseerDataModel.surahs.isNotEmpty;
     final selectedId = tafseerCubit.selectedTafseerId;
     final matchingBooks = tafseerCubit.state.tafseerModels.where((m) => m.id == selectedId);
     final activeTafseerLabel = hasCustomTafseer && matchingBooks.isNotEmpty
         ? matchingBooks.first.name
-        : 'تفسير الجلالين (أوفلاين)';
+        : s.quranOfflineJalalaynLabel;
 
     final visibleAyahs = ayahs.where((a) => !a.isBasmalah || a.surahNumber == 1).toList();
 
@@ -53,7 +55,7 @@ class QuranTafseerPart extends StatelessWidget {
               child: Row(
                 children: [
                   IconButton(
-                    tooltip: 'العودة إلى المصحف',
+                    tooltip: s.quranBackToMushaf,
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -79,7 +81,7 @@ class QuranTafseerPart extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     ),
                     onPressed: () => NavigatorHelper.pushNamed(AppRoutes.tafseer),
-                    child: const Text('تغيير التفسير'),
+                    child: Text(s.quranChangeTafseer),
                   ),
                 ],
               ),
@@ -108,7 +110,10 @@ class QuranTafseerPart extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${ayah.surahName.removeTashkil.trim()} • آية ${ayah.number.arabicNumber}',
+                        s.quranSurahAyahLabel(
+                          ayah.surahName.removeTashkil.trim(),
+                          context.isArabicLang ? ayah.number.arabicNumber : '${ayah.number}',
+                        ),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w700,

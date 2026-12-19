@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 
 /// Supported Quran narrations (Riwayat).
 /// Designed under Open/Closed principle so adding Warsh, Qalun, Duri, etc.
@@ -30,6 +31,40 @@ class RiwayahProfile extends Equatable {
     required this.countingSystemAr,
     required this.counterpart,
   });
+
+  String localizedName(AppStrings s) {
+    switch (riwayah) {
+      case QiraahRiwayah.hafsAsim:
+        return s.quranRiwayahHafs;
+      case QiraahRiwayah.shubahAsim:
+        return s.quranRiwayahShubah;
+    }
+  }
+
+  String localizedShortLabel(AppStrings s) {
+    switch (riwayah) {
+      case QiraahRiwayah.hafsAsim:
+        return s.quranRiwayahHafsShort;
+      case QiraahRiwayah.shubahAsim:
+        return s.quranRiwayahShubahShort;
+    }
+  }
+
+  String localizedImam(AppStrings s) {
+    switch (riwayah) {
+      case QiraahRiwayah.hafsAsim:
+      case QiraahRiwayah.shubahAsim:
+        return s.quranImamAsim;
+    }
+  }
+
+  String localizedCountingSystem(AppStrings s) {
+    switch (riwayah) {
+      case QiraahRiwayah.hafsAsim:
+      case QiraahRiwayah.shubahAsim:
+        return s.quranKufiCounting;
+    }
+  }
 
   @override
   List<Object?> get props => [riwayah, storageKey, fontFamily, totalPages];

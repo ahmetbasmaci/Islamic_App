@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -146,7 +147,7 @@ class AudioPlayer implements IAudioPlayer {
     List<Ayah>? timingAyahs,
   }) async {
     if (audioFiles.isEmpty) {
-      throw Exception('Audio files list is empty');
+      throw Exception(_safeLocalized((s) => s.quranNoAyahsToPlay, 'No ayahs available to play'));
     }
 
     final player = await _ensurePlayer();
@@ -414,12 +415,22 @@ class AudioPlayer implements IAudioPlayer {
     );
   }
 
+  String _safeLocalized(String Function(AppStrings) getter, String fallback) {
+    try {
+      return getter(AppStrings.current);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
   just_audio.AudioSource _buildAudioSource(AudioFile file, int index) {
+    final defaultTitle = _safeLocalized((s) => s.quran, 'Quran');
+    final defaultAppName = _safeLocalized((s) => s.appName, 'Zad-Almumin');
     final mediaTag = MediaItem(
       id: '${file.path}#$index',
-      title: file.metasTitle.isNotEmpty ? file.metasTitle : 'القرآن الكريم',
-      artist: file.metasArtist.isNotEmpty ? file.metasArtist : 'زاد المؤمن',
-      album: file.metasAlbum.isNotEmpty ? file.metasAlbum : 'زاد المؤمن',
+      title: file.metasTitle.isNotEmpty ? file.metasTitle : defaultTitle,
+      artist: file.metasArtist.isNotEmpty ? file.metasArtist : defaultAppName,
+      album: file.metasAlbum.isNotEmpty ? file.metasAlbum : defaultAppName,
     );
     if (file.path.startsWith('http://') || file.path.startsWith('https://')) {
       return just_audio.AudioSource.uri(Uri.parse(file.path), tag: mediaTag);

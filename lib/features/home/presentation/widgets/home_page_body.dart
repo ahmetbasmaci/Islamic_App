@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
@@ -36,6 +37,7 @@ class _DailyPrayerBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final isDark = context.isDark;
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
@@ -80,7 +82,7 @@ class _DailyPrayerBanner extends StatelessWidget {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              'الصلاة القادمة: $nextPrayerName',
+                              strings.appHomeNextPrayer(nextPrayerName),
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
@@ -106,7 +108,7 @@ class _DailyPrayerBanner extends StatelessWidget {
                         if (hijriDate.isNotEmpty) ...[
                           const SizedBox(height: 4),
                           Text(
-                            '$dayName • $hijriDate هـ',
+                            strings.appHomeHijriBanner(dayName, hijriDate),
                             style: TextStyle(
                               fontSize: 12,
                               color: Colors.white.withValues(alpha: 0.74),
@@ -144,27 +146,28 @@ class _HomeQuickAccessStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final shortcuts = [
       (
-        label: 'القراءات',
+        label: strings.appHomeQuickQiraat,
         icon: Icons.compare_arrows_rounded,
         route: AppRoutes.qiraatGuide,
         accent: context.themeColors.primary,
       ),
       (
-        label: 'مراجعة الحفظ',
+        label: strings.appHomeQuickRevision,
         icon: Icons.quiz_outlined,
         route: AppRoutes.quranQuestions,
         accent: context.themeColors.secondary,
       ),
       (
-        label: 'التنبيهات',
+        label: strings.appHomeQuickAlarms,
         icon: Icons.notifications_active_outlined,
         route: AppRoutes.alarm,
         accent: context.themeColors.third,
       ),
       (
-        label: 'المفضلة',
+        label: strings.favorite,
         icon: Icons.favorite_border_rounded,
         route: AppRoutes.favorite,
         accent: context.themeColors.error,

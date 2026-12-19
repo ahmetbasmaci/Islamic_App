@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 
 /// Ensures `JustAudioBackground.init()` runs once before any `just_audio.AudioPlayer`
 /// is created, without blocking cold startup before `runApp()`.
@@ -19,11 +20,19 @@ class BackgroundAudioBootstrap {
     return _initFuture ??= _init();
   }
 
+  static String _resolveChannelName() {
+    try {
+      return AppStrings.current.quranRecitationChannelName;
+    } catch (_) {
+      return 'Quran recitation';
+    }
+  }
+
   static Future<void> _init() async {
     try {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'com.ahmet.zad_almumin.channel.audio',
-        androidNotificationChannelName: 'تلاوة القرآن الكريم',
+        androidNotificationChannelName: _resolveChannelName(),
         androidNotificationOngoing: true,
         androidStopForegroundOnPause: true,
       );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
@@ -156,34 +157,35 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
   }
 
   Future<void> _showAddCustomDhikrDialog() async {
+    final s = AppStrings.of(context);
     final ctrl = TextEditingController();
     final added = await showDialog<String>(
       context: context,
-      builder: (dialogCtx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('إضافة ذكر مخصص', style: TextStyle(fontWeight: FontWeight.w700)),
-          content: TextField(
-            controller: ctrl,
-            autofocus: true,
-            maxLength: 80,
-            decoration: InputDecoration(
-              hintText: 'مثال: سبحان الله وبحمده، سبحان الله العظيم',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(),
-              child: const Text('إلغاء'),
-            ),
-            ElevatedButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(ctrl.text.trim()),
-              child: const Text('إضافة'),
-            ),
-          ],
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(
+          s.azkarAddCustomDhikrTitle,
+          style: const TextStyle(fontWeight: FontWeight.w700),
         ),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLength: 80,
+          decoration: InputDecoration(
+            hintText: s.azkarAddCustomDhikrHint,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(s.cancel),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(ctrl.text.trim()),
+            child: Text(s.azkarAddButton),
+          ),
+        ],
       ),
     );
     ctrl.dispose();
@@ -197,12 +199,15 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
         _cycleCount = 0;
       });
       _persistState();
-      ToatsHelper.show('تمت إضافة الذكر إلى المسبحة');
+      if (!mounted) return;
+      ToatsHelper.show(AppStrings.of(context).azkarCustomDhikrAddedToast);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
     final isDark = context.isDark;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
@@ -217,11 +222,11 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
         : ((_currentCount % 100) / 100.0);
 
     return AppScaffold(
-      title: 'المسبحة الذكية',
+      title: s.azkarSmartTasbihTitle,
       usePadding: false,
       actions: [
         IconButton(
-          tooltip: _hapticEnabled ? 'إيقاف الاهتزاز' : 'تفعيل الاهتزاز',
+          tooltip: _hapticEnabled ? s.azkarDisableHapticTooltip : s.azkarEnableHapticTooltip,
           icon: Icon(
             _hapticEnabled ? Icons.vibration_rounded : Icons.smartphone_rounded,
             color: _hapticEnabled ? primary : onBg.withValues(alpha: 0.45),
@@ -232,7 +237,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
           },
         ),
         IconButton(
-          tooltip: 'تصفير العداد الحالي',
+          tooltip: s.azkarResetCounterTooltip,
           icon: const Icon(Icons.refresh_rounded),
           onPressed: _resetCurrent,
         ),
@@ -248,8 +253,8 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                   child: _statBox(
                     surface: surface,
                     border: border,
-                    label: 'تسبيح اليوم',
-                    value: _todayTotal.arabicNumber,
+                    label: s.azkarTodayTasbihStat,
+                    value: _todayTotal.localizedNumber(locale),
                     accent: primary,
                     onBg: onBg,
                   ),
@@ -259,8 +264,8 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                   child: _statBox(
                     surface: surface,
                     border: border,
-                    label: 'الدورات المكتملة',
-                    value: _cycleCount.arabicNumber,
+                    label: s.azkarCompletedCyclesStat,
+                    value: _cycleCount.localizedNumber(locale),
                     accent: secondary,
                     onBg: onBg,
                   ),
@@ -270,8 +275,8 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                   child: _statBox(
                     surface: surface,
                     border: border,
-                    label: 'الإجمالي الكلي',
-                    value: _allTimeTotal.arabicNumber,
+                    label: s.azkarAllTimeTotalStat,
+                    value: _allTimeTotal.localizedNumber(locale),
                     accent: success,
                     onBg: onBg,
                   ),
@@ -293,7 +298,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                   return ActionChip(
                     avatar: Icon(Icons.add_rounded, size: 17, color: primary),
                     label: Text(
-                      'إضافة ذكر',
+                      s.azkarAddDhikrChip,
                       style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: primary),
                     ),
                     onPressed: _showAddCustomDhikrDialog,
@@ -414,7 +419,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                                 child: Text(
                                   _justHitMilestone
                                       ? '✓'
-                                      : _currentCount.arabicNumber,
+                                      : _currentCount.localizedNumber(locale),
                                   key: ValueKey<String>(
                                     _justHitMilestone ? 'done' : '$_currentCount',
                                   ),
@@ -428,8 +433,8 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                               const SizedBox(height: 2),
                               Text(
                                 _target > 0
-                                    ? 'من ${_target.arabicNumber}'
-                                    : 'عدّ مفتوح',
+                                    ? s.azkarOfTarget(_target.localizedNumber(locale))
+                                    : s.azkarOpenCount,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -459,11 +464,26 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
               ),
               child: Row(
                 children: [
-                  _targetPill(label: '٣٣ تسبيحة', value: 33, primary: primary, onBg: onBg),
+                  _targetPill(
+                    label: s.azkarTargetCountPill(33.localizedNumber(locale)),
+                    value: 33,
+                    primary: primary,
+                    onBg: onBg,
+                  ),
                   const SizedBox(width: 6),
-                  _targetPill(label: '١٠٠ تسبيحة', value: 100, primary: primary, onBg: onBg),
+                  _targetPill(
+                    label: s.azkarTargetCountPill(100.localizedNumber(locale)),
+                    value: 100,
+                    primary: primary,
+                    onBg: onBg,
+                  ),
                   const SizedBox(width: 6),
-                  _targetPill(label: 'مفتوح ∞', value: 0, primary: primary, onBg: onBg),
+                  _targetPill(
+                    label: s.azkarTargetOpenPill,
+                    value: 0,
+                    primary: primary,
+                    onBg: onBg,
+                  ),
                 ],
               ),
             ),

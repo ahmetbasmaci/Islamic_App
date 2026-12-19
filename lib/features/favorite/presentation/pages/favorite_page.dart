@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import '../../../../core/utils/resources/resources.dart';
 import '../../../../core/widget/app_scaffold.dart';
@@ -17,7 +18,7 @@ class FavoritePage extends StatelessWidget {
       },
       builder: (context, state) {
         return AppScaffold(
-          title: 'المفضلة',
+          title: AppStrings.of(context).favorite,
           usePadding: false,
           actions: _actions(context),
           body: const FavoriteBody(),

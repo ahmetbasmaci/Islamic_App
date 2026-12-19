@@ -5,6 +5,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_compass/flutter_compass.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
@@ -91,6 +92,7 @@ class _QiblaPageState extends State<QiblaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
     final success = context.themeColors.success;
@@ -98,11 +100,11 @@ class _QiblaPageState extends State<QiblaPage> {
     final border = AppThemes.hairlineBorder(context.theme.brightness);
 
     return AppScaffold(
-      title: 'بوصلة القبلة',
+      title: s.prayerQiblaCompass,
       usePadding: false,
       actions: [
         IconButton(
-          tooltip: 'تحديث الموقع',
+          tooltip: s.prayerUpdateLocationTooltip,
           onPressed: _loadingLocation ? null : () => _resolveCoordinates(forceRefresh: true),
           icon: const Icon(Icons.my_location_rounded),
         ),
@@ -155,10 +157,10 @@ class _QiblaPageState extends State<QiblaPage> {
                                   size: 20,
                                 ),
                                 const SizedBox(width: 10),
-                                const Expanded(
+                                Expanded(
                                   child: Text(
-                                    'يرجى تفعيل صلاحية الموقع لحساب اتجاه القبلة لمدينتك بدقة.',
-                                    style: TextStyle(fontSize: 12.5),
+                                    s.prayerQiblaLocationWarning,
+                                    style: const TextStyle(fontSize: 12.5),
                                   ),
                                 ),
                                 TextButton(
@@ -167,7 +169,7 @@ class _QiblaPageState extends State<QiblaPage> {
                                         .requestPermissionOrOpenSettings();
                                     await _resolveCoordinates(forceRefresh: true);
                                   },
-                                  child: const Text('تفعيل'),
+                                  child: Text(s.prayerEnableAction),
                                 ),
                               ],
                             ),
@@ -199,12 +201,12 @@ class _QiblaPageState extends State<QiblaPage> {
                                 ),
                                 child: Text(
                                   !hasSensor
-                                      ? 'حساس البوصلة غير متاح على هذا الجهاز'
+                                      ? s.prayerQiblaNoSensor
                                       : isAligned
-                                          ? 'أنت متجه نحو القبلة تماماً ✓'
+                                          ? s.prayerQiblaAligned
                                           : (delta > 0
-                                              ? 'أدر الهاتف نحو اليمين ${delta.abs().round()}°'
-                                              : 'أدر الهاتف نحو اليسار ${delta.abs().round()}°'),
+                                              ? s.prayerQiblaTurnRight(delta.abs().round())
+                                              : s.prayerQiblaTurnLeft(delta.abs().round())),
                                   style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
@@ -214,7 +216,7 @@ class _QiblaPageState extends State<QiblaPage> {
                               ),
                               const SizedBox(height: 10),
                               Text(
-                                'زاوية القبلة من الشمال: ${qiblaAngle.toStringAsFixed(1)}°',
+                                s.prayerQiblaAngleFromNorth(qiblaAngle.toStringAsFixed(1)),
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: context.themeColors.onBackground.withValues(alpha: 0.72),
@@ -254,6 +256,11 @@ class _QiblaPageState extends State<QiblaPage> {
                                       surface: surface,
                                       border: border,
                                       textColor: context.themeColors.onBackground,
+                                      northLabel: s.prayerCardinalNorth,
+                                      eastLabel: s.prayerCardinalEast,
+                                      southLabel: s.prayerCardinalSouth,
+                                      westLabel: s.prayerCardinalWest,
+                                      textDirection: Directionality.of(context),
                                     ),
                                   ),
                                 ),
@@ -330,8 +337,8 @@ class _QiblaPageState extends State<QiblaPage> {
                               const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  'لأعلى دقة: ضع الهاتف بشكل مسطّح وبعيداً عن المعادن، أو حرّكه بشكل رقم ٨ لمعايرة البوصلة.'
-                                  '${_latitude != null ? '\nالإحداثيات: ${_latitude!.toStringAsFixed(3)}, ${_longitude!.toStringAsFixed(3)}' : ''}',
+                                  '${s.prayerQiblaCalibrationTip}'
+                                  '${_latitude != null ? '\n${s.prayerQiblaCoordinates(_latitude!.toStringAsFixed(3), _longitude!.toStringAsFixed(3))}' : ''}',
                                   style: TextStyle(
                                     fontSize: 12,
                                     height: 1.5,
@@ -359,6 +366,11 @@ class _QiblaDialPainter extends CustomPainter {
     required this.surface,
     required this.border,
     required this.textColor,
+    required this.northLabel,
+    required this.eastLabel,
+    required this.southLabel,
+    required this.westLabel,
+    required this.textDirection,
   });
 
   final Color primary;
@@ -366,6 +378,11 @@ class _QiblaDialPainter extends CustomPainter {
   final Color surface;
   final Color border;
   final Color textColor;
+  final String northLabel;
+  final String eastLabel;
+  final String southLabel;
+  final String westLabel;
+  final TextDirection textDirection;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -410,12 +427,12 @@ class _QiblaDialPainter extends CustomPainter {
       );
     }
 
-    // Draw Arabic cardinal labels
-    const labels = [
-      (0, 'ش'),
-      (90, 'ق'),
-      (180, 'ج'),
-      (270, 'غ'),
+    // Draw localized cardinal labels
+    final labels = [
+      (0, northLabel),
+      (90, eastLabel),
+      (180, southLabel),
+      (270, westLabel),
     ];
     for (final (deg, label) in labels) {
       final rad = (deg - 90) * math.pi / 180;
@@ -430,7 +447,7 @@ class _QiblaDialPainter extends CustomPainter {
             fontWeight: FontWeight.w800,
           ),
         ),
-        textDirection: TextDirection.rtl,
+        textDirection: textDirection,
       )..layout();
       tp.paint(canvas, pos - Offset(tp.width / 2, tp.height / 2));
     }
@@ -438,5 +455,11 @@ class _QiblaDialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _QiblaDialPainter oldDelegate) =>
-      oldDelegate.primary != primary || oldDelegate.surface != surface;
+      oldDelegate.primary != primary ||
+      oldDelegate.surface != surface ||
+      oldDelegate.northLabel != northLabel ||
+      oldDelegate.eastLabel != eastLabel ||
+      oldDelegate.southLabel != southLabel ||
+      oldDelegate.westLabel != westLabel ||
+      oldDelegate.textDirection != textDirection;
 }

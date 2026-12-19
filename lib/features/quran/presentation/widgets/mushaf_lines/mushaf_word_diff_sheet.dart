@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/buttons/buttons.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
@@ -58,6 +59,7 @@ class MushafAyahActionSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final isDark = context.isDark;
     final sheetBg = isDark ? const Color(0xFF1F2428) : const Color(0xFFFFFCF5);
     final primary = context.themeColors.primary;
@@ -65,98 +67,96 @@ class MushafAyahActionSheet extends StatelessWidget {
         ? tappedWord
         : (ayahDiffWords.isNotEmpty ? ayahDiffWords.first : null);
     final tafseerText = _resolveTafseerText(context);
+    final ayahNumStr = context.isArabicLang ? ayah.number.arabicNumber : '${ayah.number}';
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Container(
-        constraints: BoxConstraints(maxHeight: context.height * 0.78),
-        decoration: BoxDecoration(
-          color: sheetBg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.25),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
+    return Container(
+      constraints: BoxConstraints(maxHeight: context.height * 0.78),
+      decoration: BoxDecoration(
+        color: sheetBg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.25),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 10),
+          Container(
+            width: 42,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(4),
             ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 10),
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: primary.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      '${ayah.surahName} • آية ${ayah.number.arabicNumber}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: primary,
-                        fontSize: 14,
-                      ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    s.quranSurahAyahLabel(ayah.surahName, ayahNumStr),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: primary,
+                      fontSize: 14,
                     ),
                   ),
-                  const Spacer(),
-                  _quickActionsRow(context),
+                ),
+                const Spacer(),
+                _quickActionsRow(context),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (focusedDiffWord != null) ...[
+                    _buildWordDiffComparisonCard(context, focusedDiffWord),
+                    const SizedBox(height: 12),
+                  ],
+                  if (ayahDiffWords.length > 1) ...[
+                    _buildOtherDiffWordsChips(context, ayahDiffWords),
+                    const SizedBox(height: 12),
+                  ],
+                  _buildAyahTextCard(context),
+                  const SizedBox(height: 12),
+                  if (tafseerText.isNotEmpty)
+                    _buildTafseerCard(context, tafseerText, title: s.quranSelectedTafseerTitle)
+                  else
+                    FutureBuilder<String?>(
+                      future: context
+                          .read<MushafQiraatCubit>()
+                          .getOfflineMuyassarTafseer(ayah.surahNumber, ayah.number),
+                      builder: (context, snapshot) {
+                        final muyassar = snapshot.data ?? '';
+                        if (muyassar.isEmpty) return const SizedBox.shrink();
+                        return _buildTafseerCard(
+                          context,
+                          muyassar,
+                          title: s.quranDefaultOfflineTafseerTitle,
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
-            const Divider(height: 1),
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (focusedDiffWord != null) ...[
-                      _buildWordDiffComparisonCard(context, focusedDiffWord),
-                      const SizedBox(height: 12),
-                    ],
-                    if (ayahDiffWords.length > 1) ...[
-                      _buildOtherDiffWordsChips(context, ayahDiffWords),
-                      const SizedBox(height: 12),
-                    ],
-                    _buildAyahTextCard(context),
-                    const SizedBox(height: 12),
-                    if (tafseerText.isNotEmpty)
-                      _buildTafseerCard(context, tafseerText, title: 'التفسير المختار')
-                    else
-                      FutureBuilder<String?>(
-                        future: context
-                            .read<MushafQiraatCubit>()
-                            .getOfflineMuyassarTafseer(ayah.surahNumber, ayah.number),
-                        builder: (context, snapshot) {
-                          final muyassar = snapshot.data ?? '';
-                          if (muyassar.isEmpty) return const SizedBox.shrink();
-                          return _buildTafseerCard(
-                            context,
-                            muyassar,
-                            title: 'تفسير الجلالين (افتراضي • أوفلاين)',
-                          );
-                        },
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -188,6 +188,7 @@ class MushafAyahActionSheet extends StatelessWidget {
   }
 
   Widget _buildWordDiffComparisonCard(BuildContext context, MushafWord diffWord) {
+    final s = AppStrings.of(context);
     final isDark = context.isDark;
     final activeProfile = RiwayahCatalog.byType(activeRiwayah);
     final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
@@ -211,7 +212,11 @@ class MushafAyahActionSheet extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'في ${counterpartProfile.nameAr}: «$counterpartWord» بدل «$activeWord»',
+                  s.quranInCounterpartInsteadOf(
+                    counterpartProfile.localizedName(s),
+                    counterpartWord,
+                    activeWord,
+                  ),
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 13.5,
@@ -227,7 +232,7 @@ class MushafAyahActionSheet extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    diffWord.diffCategory!.arabicLabel,
+                    diffWord.diffCategory!.localizedLabel(s),
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -243,8 +248,8 @@ class MushafAyahActionSheet extends StatelessWidget {
               Expanded(
                 child: _riwayahWordTile(
                   context: context,
-                  title: activeProfile.nameAr,
-                  badge: 'الرواية الحالية',
+                  title: activeProfile.localizedName(s),
+                  badge: s.quranCurrentRiwayahBadge,
                   word: activeWord,
                   fontFamily: activeProfile.fontFamily,
                   highlightColor: context.themeColors.primary,
@@ -254,8 +259,8 @@ class MushafAyahActionSheet extends StatelessWidget {
               Expanded(
                 child: _riwayahWordTile(
                   context: context,
-                  title: counterpartProfile.nameAr,
-                  badge: 'الراوي الآخر عن ${activeProfile.imamNameAr}',
+                  title: counterpartProfile.localizedName(s),
+                  badge: s.quranOtherNarratorFromImam(activeProfile.localizedImam(s)),
                   word: counterpartWord,
                   fontFamily: counterpartProfile.fontFamily,
                   highlightColor: diffAccent,
@@ -363,9 +368,9 @@ class MushafAyahActionSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'جميع الكلمات المختلفة في هذه الآية:',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          Text(
+            AppStrings.of(context).quranAllDifferentWordsInAyah,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Wrap(
@@ -436,8 +441,9 @@ class MushafAyahActionSheet extends StatelessWidget {
   Widget _buildTafseerCard(
     BuildContext context,
     String tafseerText, {
-    String title = 'التفسير المختار',
+    String? title,
   }) {
+    final resolvedTitle = title ?? AppStrings.of(context).quranSelectedTafseerTitle;
     final primary = context.themeColors.primary;
     return Container(
       padding: const EdgeInsets.all(14),
@@ -454,7 +460,7 @@ class MushafAyahActionSheet extends StatelessWidget {
               Icon(Icons.menu_book_rounded, size: 18, color: primary),
               const SizedBox(width: 6),
               Text(
-                title,
+                resolvedTitle,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,

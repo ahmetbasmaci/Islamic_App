@@ -184,7 +184,7 @@ class ZikrCardWidget extends StatelessWidget {
                                 child: isDone
                                     ? Icon(Icons.check_rounded, color: accent, size: 18)
                                     : Text(
-                                        remaining.arabicNumber,
+                                        remaining.localizedNumber(context.localeCode),
                                         style: TextStyle(
                                           fontSize: 13.5,
                                           fontWeight: FontWeight.w800,

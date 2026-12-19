@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_staggered_animations/flutter_staggered_animations.dart';
+import '../../../../config/local/l10n.dart';
 import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/navigator_helper.dart';
@@ -169,6 +170,8 @@ class _AzkarPageState extends State<AzkarPage> {
   }
 
   Widget _buildProgressHeader(BuildContext context) {
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
     final completed = (_totalCount - _activeEntries.length).clamp(0, _totalCount);
     final progress = _totalCount > 0 ? completed / _totalCount : 0.0;
     final primary = context.themeColors.primary;
@@ -190,7 +193,10 @@ class _AzkarPageState extends State<AzkarPage> {
               Icon(Icons.spa_rounded, size: 17, color: primary),
               const SizedBox(width: 8),
               Text(
-                'المتبقي ${_activeEntries.length.arabicNumber} من ${_totalCount.arabicNumber}',
+                s.azkarRemainingProgress(
+                  _activeEntries.length.localizedNumber(locale),
+                  _totalCount.localizedNumber(locale),
+                ),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -199,7 +205,7 @@ class _AzkarPageState extends State<AzkarPage> {
               ),
               const Spacer(),
               Text(
-                '${(progress * 100).round().arabicNumber}%',
+                '${(progress * 100).round().localizedNumber(locale)}%',
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w800,
@@ -231,9 +237,10 @@ class _AzkarPageState extends State<AzkarPage> {
   @override
   Widget build(BuildContext context) {
     final isAllahNames = widget.zikrCategoryModel.category == ZikrCategories.allahNames;
+    final categoryTitle = widget.zikrCategoryModel.localizedTitle(context);
 
     return AppScaffold(
-      title: widget.zikrCategoryModel.title,
+      title: categoryTitle,
       usePadding: false,
       body: BlocConsumer<AzkarCubit, AzkarState>(
         listener: (context, state) {
@@ -272,7 +279,7 @@ class _AzkarPageState extends State<AzkarPage> {
 
           if (_completedAll) {
             return AzkarCompletionCelebration(
-              categoryTitle: widget.zikrCategoryModel.title,
+              categoryTitle: categoryTitle,
               onFinish: () => NavigatorHelper.pop(context),
             );
           }
@@ -320,6 +327,8 @@ class _ModernZikrCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
     final isDark = context.isDark;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
@@ -385,7 +394,9 @@ class _ModernZikrCard extends StatelessWidget {
                               child: Text(
                                 cleanTitle.isNotEmpty
                                     ? cleanTitle
-                                    : 'الذكر ${entry.orderNumber.arabicNumber}',
+                                    : s.azkarItemDefaultTitle(
+                                        entry.orderNumber.localizedNumber(locale),
+                                      ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -397,7 +408,7 @@ class _ModernZikrCard extends StatelessWidget {
                             ),
                             if (entry.initialCount > 1)
                               Text(
-                                '${completed.arabicNumber} / ${entry.initialCount.arabicNumber}',
+                                '${completed.localizedNumber(locale)} / ${entry.initialCount.localizedNumber(locale)}',
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -491,10 +502,12 @@ class _ModernZikrCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           isDone
-                              ? 'تقبل الله ذكرك'
+                              ? s.azkarAcceptedLabel
                               : (entry.initialCount == 1
-                                  ? 'اضغط على البطاقة لإتمام الذكر'
-                                  : 'اضغط للعد • متبقي ${entry.remainingCount.arabicNumber}'),
+                                  ? s.azkarTapToComplete
+                                  : s.azkarTapToCountRemaining(
+                                      entry.remainingCount.localizedNumber(locale),
+                                    )),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -598,7 +611,7 @@ class _ZikrRadialCounter extends StatelessWidget {
                       size: 20,
                     )
                   : Text(
-                      remaining.arabicNumber,
+                      remaining.localizedNumber(context.localeCode),
                       key: ValueKey<int>(remaining),
                       style: TextStyle(
                         fontSize: remaining >= 100 ? 12 : 15,

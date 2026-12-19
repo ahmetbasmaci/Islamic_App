@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
@@ -15,17 +16,28 @@ class AppDeveloperPage extends StatefulWidget {
   State<AppDeveloperPage> createState() => _AppDeveloperPageState();
 }
 
+enum _SupportTopic {
+  generalInquiry,
+  bugReport,
+  featureSuggestion,
+}
+
 class _AppDeveloperPageState extends State<AppDeveloperPage> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _messageCtrl = TextEditingController();
-  String _selectedTopic = 'استفسار عام';
+  _SupportTopic _selectedTopic = _SupportTopic.generalInquiry;
   bool _sending = false;
 
-  static const List<String> _topics = [
-    'استفسار عام',
-    'الإبلاغ عن خطأ',
-    'اقتراح ميزة',
-  ];
+  String _topicLabel(_SupportTopic topic, AppStrings strings) {
+    switch (topic) {
+      case _SupportTopic.generalInquiry:
+        return strings.appSupportTopicGeneral;
+      case _SupportTopic.bugReport:
+        return strings.appSupportTopicBug;
+      case _SupportTopic.featureSuggestion:
+        return strings.appSupportTopicFeature;
+    }
+  }
 
   @override
   void dispose() {
@@ -36,23 +48,25 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
 
   Future<void> _onSendPressed() async {
     FocusScope.of(context).unfocus();
+    final strings = AppStrings.of(context);
     final name = _nameCtrl.text.trim();
     final message = _messageCtrl.text.trim();
 
     if (name.isEmpty) {
-      ToatsHelper.showError('يرجى كتابة الاسم أولاً');
+      ToatsHelper.showError(strings.appSupportErrorNameRequired);
       return;
     }
     if (message.isEmpty) {
-      ToatsHelper.showError('يرجى كتابة رسالتك أو وصف المشكلة');
+      ToatsHelper.showError(strings.appSupportErrorMessageRequired);
       return;
     }
 
     HapticFeedback.lightImpact();
     setState(() => _sending = true);
 
-    final subject = 'زاد المؤمن — $_selectedTopic ($name)';
-    final body = '$message\n\n— المرسل: $name\n— التصنيف: $_selectedTopic';
+    final topicLabel = _topicLabel(_selectedTopic, strings);
+    final subject = strings.appSupportEmailSubject(topicLabel, name);
+    final body = strings.appSupportEmailBody(message, name, topicLabel);
 
     final opened = await DevicePowerHelper.openEmailComposer(
       to: AppConstants.developerEmail,
@@ -65,21 +79,22 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
 
     if (opened) {
       _messageCtrl.clear();
-      ToatsHelper.show('تم فتح تطبيق البريد الإلكتروني لإرسال رسالتك');
+      ToatsHelper.show(strings.appSupportEmailOpened);
     } else {
-      ToatsHelper.showError('تعذر العثور على تطبيق بريد إلكتروني على جهازك');
+      ToatsHelper.showError(strings.appSupportEmailUnavailable);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final primary = context.themeColors.primary;
     final onBg = context.themeColors.onBackground;
 
     return AppScaffold(
-      title: 'فريق دعم زاد المؤمن',
+      title: strings.appSupportTitle,
       usePadding: false,
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
@@ -109,7 +124,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'تواصل مع فريق دعم زاد المؤمن',
+                      strings.appSupportHeading,
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
@@ -119,7 +134,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'يسعدنا استقبال استفساراتك ومقترحاتك لتحسين التطبيق باستمرار. أرسل لنا استشارتك أو أخبرنا إذا واجهت أي خطأ أثناء الاستخدام وسنعمل على معالجته في أقرب وقت.',
+                      strings.appSupportDescription,
                       style: TextStyle(
                         fontSize: 13.8,
                         height: 1.65,
@@ -144,7 +159,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'نوع الرسالة',
+                      strings.appSupportMessageType,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -155,7 +170,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: _topics.map((topic) {
+                      children: _SupportTopic.values.map((topic) {
                         final selected = topic == _selectedTopic;
                         return InkWell(
                           borderRadius: BorderRadius.circular(12),
@@ -176,7 +191,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                               ),
                             ),
                             child: Text(
-                              topic,
+                              _topicLabel(topic, strings),
                               style: TextStyle(
                                 fontSize: 12.5,
                                 fontWeight: FontWeight.w700,
@@ -193,8 +208,8 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                       maxLength: 50,
                       textInputAction: TextInputAction.next,
                       decoration: InputDecoration(
-                        labelText: 'الاسم',
-                        hintText: 'اكتب اسمك الكريم',
+                        labelText: strings.appSupportNameLabel,
+                        hintText: strings.appSupportNameHint,
                         counterText: '',
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                         border: OutlineInputBorder(
@@ -209,8 +224,8 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                       maxLines: 10,
                       textInputAction: TextInputAction.newline,
                       decoration: InputDecoration(
-                        labelText: 'الرسالة',
-                        hintText: 'اكتب استشارتك أو تفاصيل المشكلة التي واجهتها...',
+                        labelText: strings.appSupportMessageLabel,
+                        hintText: strings.appSupportMessageHint,
                         alignLabelWithHint: true,
                         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                         border: OutlineInputBorder(
@@ -234,7 +249,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                               )
                             : const Icon(Icons.send_rounded, size: 18),
                         label: Text(
-                          _sending ? 'جارٍ التحويل...' : 'إرسال الرسالة',
+                          _sending ? strings.appSupportSending : strings.appSupportSendButton,
                           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                         ),
                         style: ElevatedButton.styleFrom(
@@ -246,7 +261,7 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'عند الضغط على إرسال سيتم تحويلك تلقائياً إلى تطبيق البريد الإلكتروني لإتمام الإرسال.',
+                      strings.appSupportEmailNote,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11.8,

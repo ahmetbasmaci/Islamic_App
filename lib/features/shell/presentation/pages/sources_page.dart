@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
@@ -11,139 +12,137 @@ class SourcesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
     final third = context.themeColors.third;
 
     final sections = [
       _SourceEntry(
-        title: 'مصادر القرآن الكريم والخطوط العثمانية',
+        title: strings.appSourcesQuranTitle,
         icon: Icons.menu_book_rounded,
         accent: primary,
-        points: const [
-          'نص المصحف وخطوط الرسم العثماني (hafsData_v18 و hafs.18.ttf): تم جلبها من إصدارات مجمع الملك فهد لطباعة المصحف الشريف عبر المستودع المفتوح (KFGQPC / thetruetruth/quran-data-kfgqpc).',
-          'توزيع كلمات المصحف على ١٥ سطراً (٦٠٤ صفحات — مصحف المدينة النبوية): تم جلبه عبر واجهة Quran.com API v4.',
-        ],
-      ),
-      const _SourceEntry(
-        title: 'مصادر الروايات واختلاف القراءات',
-        icon: Icons.compare_arrows_rounded,
-        accent: Color(0xFF9E2A2B),
         points: [
-          'نص وخط رواية شعبة عن عاصم (ShoubaData08 و shouba.8.ttf): تم جلبها من إصدارات مجمع الملك فهد لطباعة المصحف الشريف عبر المستودع المفتوح (KFGQPC / thetruetruth/quran-data-kfgqpc).',
-          'تمت مطابقة النصّين كلمةً بكلمة لاستخراج ٦٨٣ موضع فرق في ٥٨٤ آية وفق طريق الشاطبية، مع إعداد أصول الرواية وشرح النطق المختصر لكل كلمة.',
+          strings.appSourcesQuranPoint1,
+          strings.appSourcesQuranPoint2,
         ],
       ),
       _SourceEntry(
-        title: 'مصادر التفسير والتفاسير العربية المتاحة',
+        title: strings.appSourcesQiraatTitle,
+        icon: Icons.compare_arrows_rounded,
+        accent: const Color(0xFF9E2A2B),
+        points: [
+          strings.appSourcesQiraatPoint1,
+          strings.appSourcesQiraatPoint2,
+        ],
+      ),
+      _SourceEntry(
+        title: strings.appSourcesTafseerTitle,
         icon: Icons.my_library_books_outlined,
         accent: secondary,
-        points: const [
-          'مصدر التفسير الافتراضي المدمج أوفلاين: واجهة AlQuran.cloud المفتوحة (تفسير الجلالين — الأصغر حجماً لسرعة التطبيق والبحث الفوري أوفلاين).',
-          'مصدر التفاسير الإضافية القابلة للتحميل: مكتبة التفاسير العربية المستضافة على Firebase Storage للتطبيق.',
+        points: [
+          strings.appSourcesTafseerPoint1,
+          strings.appSourcesTafseerPoint2,
         ],
-        arabicTafseers: const [
+        arabicTafseers: [
           _ArabicTafseerInfo(
-            name: 'تفسير الجلالين',
-            author: 'جلال الدين المحلي والسيوطي',
+            name: strings.appSourcesTafseerJalalaynName,
+            author: strings.appSourcesTafseerJalalaynAuthor,
             isDefault: true,
           ),
           _ArabicTafseerInfo(
-            name: 'تفسير ابن كثير (تفسير القرآن العظيم)',
-            author: 'عماد الدين إسماعيل بن كثير',
+            name: strings.appSourcesTafseerIbnKathirName,
+            author: strings.appSourcesTafseerIbnKathirAuthor,
           ),
           _ArabicTafseerInfo(
-            name: 'تفسير البغوي (معالم التنزيل)',
-            author: 'الحسين بن مسعود البغوي',
+            name: strings.appSourcesTafseerBaghawiName,
+            author: strings.appSourcesTafseerBaghawiAuthor,
           ),
           _ArabicTafseerInfo(
-            name: 'التفسير الوسيط للقرآن الكريم',
-            author: 'د. محمد سيد طنطاوي',
+            name: strings.appSourcesTafseerWaseetName,
+            author: strings.appSourcesTafseerWaseetAuthor,
           ),
           _ArabicTafseerInfo(
-            name: 'تفسير القرطبي (الجامع لأحكام القرآن)',
-            author: 'أبو عبد الله القرطبي',
+            name: strings.appSourcesTafseerQurtubiName,
+            author: strings.appSourcesTafseerQurtubiAuthor,
           ),
           _ArabicTafseerInfo(
-            name: 'تفسير الطبري (جامع البيان)',
-            author: 'الإمام أبو جعفر الطبري',
+            name: strings.appSourcesTafseerTabariName,
+            author: strings.appSourcesTafseerTabariAuthor,
           ),
         ],
-        actionLabel: 'فتح مكتبة التفاسير للتحميل والاختيار',
+        actionLabel: strings.appSourcesOpenTafseerLibrary,
         onActionTap: () => NavigatorHelper.pushNamed(AppRoutes.tafseer),
       ),
       _SourceEntry(
-        title: 'مصادر القراء والتلاوات الصوتية',
+        title: strings.appSourcesRecitersTitle,
         icon: Icons.record_voice_over_rounded,
         accent: primary,
-        points: const [
-          'قراء رواية حفص عن عاصم (آية بآية): تم ربطها بمشروع EveryAyah.com (العفاسي، الحصري، المنشاوي، عبد الباسط، المعيقلي، السديس، الدوسري وغيرهم).',
-          'قراء رواية شعبة عن عاصم (سور كاملة): تم ربطها بمكتبة MP3Quran.net (الشيخ علي الحذيفي، الشيخ صابر عبد الحكم، الشيخ أحمد ديبان).',
+        points: [
+          strings.appSourcesRecitersPoint1,
+          strings.appSourcesRecitersPoint2,
         ],
       ),
       _SourceEntry(
-        title: 'الأحاديث والأذكار ومواقيت الصلاة',
+        title: strings.appSourcesHadithPrayerTitle,
         icon: Icons.verified_outlined,
         accent: third,
-        points: const [
-          'الأحاديث النبوية من صحيح البخاري، والأذكار اليومية من كتاب «حصن المسلم» للشيخ سعيد بن وهف القحطاني.',
-          'مواقيت الصلاة والقبلة: حساب فلكي أوفلاين عبر مكتبة Adhan، مع مزامنة اختيارية عبر AlAdhan API حسب طريقة الحساب والمذهب.',
+        points: [
+          strings.appSourcesHadithPrayerPoint1,
+          strings.appSourcesHadithPrayerPoint2,
         ],
       ),
     ];
 
     return AppScaffold(
-      title: 'المراجع والمصادر',
+      title: strings.appSourcesTitle,
       usePadding: false,
       showSettingsBtn: false,
-      body: Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          top: false,
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-            itemCount: sections.length + 1,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return AppFadeSlideIn(
-                  index: 0,
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: primary.withValues(alpha: context.isDark ? 0.16 : 0.08),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: primary.withValues(alpha: 0.25)),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.info_outline_rounded, color: primary, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'نحرص في تطبيق زاد المؤمن على الشفافية والاعتماد على مصادر قرآنية وعلمية موثوقة ومفتوحة؛ فيما يلي بيان مختصر لمصادر البيانات المستخدمة في التطبيق.',
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.55,
-                              color: context.themeColors.onBackground.withValues(alpha: 0.88),
-                            ),
+      body: SafeArea(
+        top: false,
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          itemCount: sections.length + 1,
+          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            if (index == 0) {
+              return AppFadeSlideIn(
+                index: 0,
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: context.isDark ? 0.16 : 0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: primary.withValues(alpha: 0.25)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: primary, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          strings.appSourcesIntro,
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.55,
+                            color: context.themeColors.onBackground.withValues(alpha: 0.88),
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                );
-              }
-
-              final item = sections[index - 1];
-              return AppFadeSlideIn(
-                index: index,
-                child: _SourceCard(entry: item),
+                ),
               );
-            },
-          ),
+            }
+
+            final item = sections[index - 1];
+            return AppFadeSlideIn(
+              index: index,
+              child: _SourceCard(entry: item),
+            );
+          },
         ),
       ),
     );
@@ -157,6 +156,7 @@ class _SourceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final onBg = context.themeColors.onBackground;
@@ -242,7 +242,7 @@ class _SourceCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'التفاسير العربية المتاحة في التطبيق:',
+                    strings.appSourcesAvailableArabicTafseers,
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -292,7 +292,7 @@ class _SourceCard extends StatelessWidget {
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         child: Text(
-                                          'افتراضي • مدمج أوفلاين',
+                                          strings.appSourcesDefaultOfflineBadge,
                                           style: TextStyle(
                                             fontSize: 10.5,
                                             fontWeight: FontWeight.w700,

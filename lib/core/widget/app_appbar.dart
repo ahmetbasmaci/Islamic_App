@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import '../helpers/navigator_helper.dart';
 import '../utils/app_router.dart';
 import '../utils/resources/app_icons.dart';
@@ -70,7 +71,7 @@ class AppAppBar extends StatelessWidget implements PreferredSizeWidget {
     if (showSettingsBtn) {
       actionItems.add(
         IconButton(
-          tooltip: 'الإعدادات',
+          tooltip: AppStrings.of(context).settings,
           icon: AppIcons.settings,
           onPressed: () => NavigatorHelper.pushNamed(AppRoutes.settings),
         ),

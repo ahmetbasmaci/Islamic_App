@@ -103,16 +103,17 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
     NotificationPermissionStatus notif,
   ) async {
     if (!mounted) return;
+    final s = AppStrings.of(context);
     final reasons = <String>[];
     if (!loc.serviceEnabled) {
-      reasons.add('• خدمة الموقع (GPS) مغلقة لحساب مواقيت مدينتك بدقة.');
+      reasons.add(s.prayerReasonGpsOff);
     } else if (!loc.permissionGranted) {
-      reasons.add('• صلاحية الموقع مرفوضة لحساب مواقيت الصلاة لمنطقتك.');
+      reasons.add(s.prayerReasonLocationDenied);
     }
     if (!notif.notificationsGranted) {
-      reasons.add('• صلاحية الإشعارات مرفوضة ولن يعمل صوت الأذان بدونها.');
+      reasons.add(s.prayerReasonNotifDenied);
     } else if (!notif.exactAlarmsGranted) {
-      reasons.add('• صلاحية المنبهات الدقيقة مطلوبة ليعمل الأذان في وقته.');
+      reasons.add(s.prayerReasonExactAlarmDenied);
     }
 
     if (reasons.isEmpty) return;
@@ -120,19 +121,19 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('صلاحيات مطلوبة لمواقيت الصلاة والأذان'),
+        title: Text(s.prayerPermissionsDialogTitle),
         content: Text(reasons.join('\n')),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('لاحقاً'),
+            child: Text(s.prayerLater),
           ),
           ElevatedButton(
             onPressed: () async {
               Navigator.of(dialogContext).pop();
               await _fixPermissions();
             },
-            child: const Text('تفعيل الآن'),
+            child: Text(s.prayerEnableNow),
           ),
         ],
       ),
@@ -171,13 +172,14 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
     var selectedMadhab = cubit.selectedMadhab;
     final localOffsets = Map<PrayTimeType, int>.from(cubit.prayerMinuteOffsets);
 
-    const methodLabels = <CalculationMethod, String>{
-      CalculationMethod.muslim_world_league: 'رابطة العالم الإسلامي',
-      CalculationMethod.umm_al_qura: 'أم القرى (مكة المكرمة)',
-      CalculationMethod.turkey: 'رئاسة الشؤون الدينية التركية (ديانت)',
-      CalculationMethod.egyptian: 'الهيئة المصرية العامة للمساحة',
-      CalculationMethod.karachi: 'جامعة العلوم الإسلامية (كراتشي)',
-      CalculationMethod.north_america: 'أمريكا الشمالية (ISNA)',
+    final s = AppStrings.of(context);
+    final methodLabels = <CalculationMethod, String>{
+      CalculationMethod.muslim_world_league: s.prayerMethodMwl,
+      CalculationMethod.umm_al_qura: s.prayerMethodUmmAlQura,
+      CalculationMethod.turkey: s.prayerMethodTurkey,
+      CalculationMethod.egyptian: s.prayerMethodEgyptian,
+      CalculationMethod.karachi: s.prayerMethodKarachi,
+      CalculationMethod.north_america: s.prayerMethodNorthAmerica,
     };
 
     await showModalBottomSheet<void>(
@@ -188,106 +190,111 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
         return StatefulBuilder(
           builder: (context, setModalState) {
             final primary = context.themeColors.primary;
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: SafeArea(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'إعدادات حساب المواقيت',
-                        textAlign: TextAlign.center,
-                        style: context.theme.textTheme.titleMedium?.copyWith(color: primary),
+            final sheetStrings = AppStrings.of(context);
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      sheetStrings.prayerCalcSettingsTitle,
+                      textAlign: TextAlign.center,
+                      style: context.theme.textTheme.titleMedium?.copyWith(color: primary),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      sheetStrings.prayerCalcMethodLabel,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: primary,
                       ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'طريقة الحساب',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: primary,
+                    ),
+                    const SizedBox(height: 8),
+                    AppModernDropdown<CalculationMethod>(
+                      value: methodLabels.containsKey(selectedMethod)
+                          ? selectedMethod
+                          : CalculationMethod.muslim_world_league,
+                      preferOpenUpward: true,
+                      leadingIcon: Icons.public_rounded,
+                      menuTitle: sheetStrings.prayerCalcMethodMenuTitle,
+                      maxMenuHeight: context.height * 0.45,
+                      items: methodLabels.entries
+                          .map(
+                            (e) => AppModernDropdownItem<CalculationMethod>(
+                              value: e.key,
+                              label: e.value,
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (val) => setModalState(() => selectedMethod = val),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      sheetStrings.prayerMadhabLabel,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<Madhab>(
+                      segments: [
+                        ButtonSegment(
+                          value: Madhab.shafi,
+                          label: Text(sheetStrings.prayerMadhabShafi),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      AppModernDropdown<CalculationMethod>(
-                        value: methodLabels.containsKey(selectedMethod)
-                            ? selectedMethod
-                            : CalculationMethod.muslim_world_league,
-                        preferOpenUpward: true,
-                        leadingIcon: Icons.public_rounded,
-                        menuTitle: 'طريقة حساب المواقيت',
-                        maxMenuHeight: context.height * 0.45,
-                        items: methodLabels.entries
-                            .map(
-                              (e) => AppModernDropdownItem<CalculationMethod>(
-                                value: e.key,
-                                label: e.value,
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (val) => setModalState(() => selectedMethod = val),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'المذهب الفقهي (وقت العصر)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: primary,
+                        ButtonSegment(
+                          value: Madhab.hanafi,
+                          label: Text(sheetStrings.prayerMadhabHanafi),
                         ),
+                      ],
+                      selected: {selectedMadhab},
+                      onSelectionChanged: (set) {
+                        if (set.isNotEmpty) setModalState(() => selectedMadhab = set.first);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      sheetStrings.prayerManualOffsetsTitle,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: primary,
                       ),
-                      const SizedBox(height: 8),
-                      SegmentedButton<Madhab>(
-                        segments: const [
-                          ButtonSegment(value: Madhab.shafi, label: Text('الجمهور (الشافعي)')),
-                          ButtonSegment(value: Madhab.hanafi, label: Text('الحنفي')),
-                        ],
-                        selected: {selectedMadhab},
-                        onSelectionChanged: (set) {
-                          if (set.isNotEmpty) setModalState(() => selectedMadhab = set.first);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'تعديل دقائق الأذان يدوياً (±٥ دقائق)',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
-                          color: primary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      PrayerMinuteOffsetsEditor(
-                        offsets: localOffsets,
-                        onChanged: (type, val) {
-                          setModalState(() => localOffsets[type] = val);
-                        },
-                        onResetAll: () {
-                          setModalState(() {
-                            for (final key in localOffsets.keys.toList()) {
-                              localOffsets[key] = 0;
-                            }
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 20),
-                      ElevatedButton(
-                        onPressed: () async {
-                          Navigator.of(sheetContext).pop();
-                          await cubit.updateCalculationSettings(
-                            method: selectedMethod,
-                            madhab: selectedMadhab,
-                            minuteOffsets: localOffsets,
-                          );
-                          ToatsHelper.show('تم تحديث المواقيت وإعادة جدولة الأذان وشريط الإشعارات');
-                        },
-                        child: const Text('حفظ وتحديث المواقيت'),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    PrayerMinuteOffsetsEditor(
+                      offsets: localOffsets,
+                      onChanged: (type, val) {
+                        setModalState(() => localOffsets[type] = val);
+                      },
+                      onResetAll: () {
+                        setModalState(() {
+                          for (final key in localOffsets.keys.toList()) {
+                            localOffsets[key] = 0;
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final toastMsg = sheetStrings.prayerUpdatedToast;
+                        Navigator.of(sheetContext).pop();
+                        await cubit.updateCalculationSettings(
+                          method: selectedMethod,
+                          madhab: selectedMadhab,
+                          minuteOffsets: localOffsets,
+                        );
+                        ToatsHelper.show(toastMsg);
+                      },
+                      child: Text(sheetStrings.prayerSaveAndUpdateTimes),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -299,25 +306,26 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final hasMissingPermissions = !_locationStatus.isReady || !_notifStatus.allGranted;
 
     return AppScaffold(
-      title: AppStrings.of(context).prayTimes,
+      title: s.prayTimes,
       usePadding: false,
       isRootTab: true,
       actions: [
         IconButton(
-          tooltip: 'بوصلة القبلة',
+          tooltip: s.prayerQiblaCompass,
           icon: const Icon(Icons.explore_outlined),
           onPressed: () => NavigatorHelper.pushNamed(AppRoutes.qibla),
         ),
         IconButton(
-          tooltip: 'التقويم الهجري والأيام البيض',
+          tooltip: s.prayerHijriCalendarTooltip,
           icon: const Icon(Icons.calendar_month_rounded),
           onPressed: () => NavigatorHelper.pushNamed(AppRoutes.hijriCalendar),
         ),
         IconButton(
-          tooltip: 'طريقة الحساب والمذهب',
+          tooltip: s.prayerCalcMethodTooltip,
           icon: const Icon(Icons.tune_rounded),
           onPressed: () => _showCalculationSettingsSheet(context),
         ),
@@ -325,7 +333,7 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
           buildWhen: (prev, curr) => prev.isLoading != curr.isLoading,
           builder: (context, state) {
             return IconButton(
-              tooltip: 'تحديث المواقيت',
+              tooltip: s.prayerRefreshTimesTooltip,
               onPressed: state.isLoading
                   ? null
                   : () => context
@@ -345,7 +353,10 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
       body: BlocConsumer<PrayTimesCubit, PrayTimesState>(
         listener: (context, state) {
           if (state.errorMessage.isNotEmpty) {
-            ToatsHelper.showError(state.errorMessage);
+            final msg = state.errorMessage == PrayTimesCubit.fallbackMakkahErrorKey
+                ? AppStrings.of(context).prayerLocationFallbackMakkah
+                : state.errorMessage;
+            ToatsHelper.showError(msg);
           }
         },
         builder: (context, state) {
@@ -390,13 +401,14 @@ class _PrayPermissionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final warning = context.themeColors.warning;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final message = !locationReady && !notifReady
-        ? 'يرجى تفعيل الموقع والإشعارات لحساب مواقيت مدينتك وتشغيل الأذان في وقته.'
+        ? s.prayerBannerBothMissing
         : !locationReady
-            ? 'يرجى تفعيل صلاحية الموقع لحساب مواقيت الصلاة بدقة لمنطقتك.'
-            : 'يرجى تفعيل صلاحية الإشعارات والمنبهات الدقيقة لتشغيل الأذان.';
+            ? s.prayerBannerLocationMissing
+            : s.prayerBannerNotifMissing;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -423,7 +435,7 @@ class _PrayPermissionBanner extends StatelessWidget {
           TextButton(
             onPressed: onTapFix,
             child: Text(
-              'تفعيل',
+              s.prayerEnableAction,
               style: TextStyle(fontWeight: FontWeight.w700, color: warning),
             ),
           ),

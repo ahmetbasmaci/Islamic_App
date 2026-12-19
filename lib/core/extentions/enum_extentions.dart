@@ -140,22 +140,41 @@ extension QuranReadersExtentions on QuranReader {
       case QuranReader.abdullahMatroud:
         return AppStrings.of(AppConstants.context).abdullahMatroud;
       case QuranReader.shubahAlHudhaifi:
-        return 'علي الحذيفي (شعبة)';
+        return AppStrings.of(AppConstants.context).shubahAlHudhaifi;
       case QuranReader.shubahSaberAbdulhakam:
-        return 'صابر عبدالحكم (شعبة)';
+        return AppStrings.of(AppConstants.context).shubahSaberAbdulhakam;
       case QuranReader.shubahAhmadDeeban:
-        return 'أحمد ديبان (شعبة)';
+        return AppStrings.of(AppConstants.context).shubahAhmadDeeban;
+      case QuranReader.shubahMisharyAlafasy:
+        return AppStrings.of(AppConstants.context).shubahMisharyAlafasy;
+      case QuranReader.shubahAbdulRashidSufi:
+        return AppStrings.of(AppConstants.context).shubahAbdulRashidSufi;
+      case QuranReader.shubahAdelAlkalbani:
+        return AppStrings.of(AppConstants.context).shubahAdelAlkalbani;
+      case QuranReader.shubahMahmoudAlShimi:
+        return AppStrings.of(AppConstants.context).shubahMahmoudAlShimi;
+      case QuranReader.shubahMuftahAlSaltani:
+        return AppStrings.of(AppConstants.context).shubahMuftahAlSaltani;
+      case QuranReader.shubahAbdulhakimAbdullatif:
+        return AppStrings.of(AppConstants.context).shubahAbdulhakimAbdullatif;
+      case QuranReader.shubahAhmedAlHaddad:
+        return AppStrings.of(AppConstants.context).shubahAhmedAlHaddad;
+      case QuranReader.shubahShayaAlTamimi:
+        return AppStrings.of(AppConstants.context).shubahShayaAlTamimi;
+      case QuranReader.shubahTariqAlMasri:
+        return AppStrings.of(AppConstants.context).shubahTariqAlMasri;
+      case QuranReader.shubahMohammedAlAqlawi:
+        return AppStrings.of(AppConstants.context).shubahMohammedAlAqlawi;
     }
   }
 
   /// Maps each reciter to its Qira'ah Riwayah so the Mushaf dropdown only shows
   /// matching reciters for the active Riwayah (Hafs vs Shu'bah).
   QiraahRiwayah? get supportedRiwayah {
+    if (name.startsWith('shubah')) {
+      return QiraahRiwayah.shubahAsim;
+    }
     switch (this) {
-      case QuranReader.shubahAlHudhaifi:
-      case QuranReader.shubahSaberAbdulhakam:
-      case QuranReader.shubahAhmadDeeban:
-        return QiraahRiwayah.shubahAsim;
       case QuranReader.ibrahimAldosary:
       case QuranReader.warshAbdulBasit:
         return null; // Reserved for Warsh 'an Nafi' when enabled
@@ -165,10 +184,7 @@ extension QuranReadersExtentions on QuranReader {
   }
 
   /// True for reciters served as complete Surah MP3 streams (e.g. MP3Quran Shu'bah CDN).
-  bool get isSurahLevelAudio =>
-      this == QuranReader.shubahAlHudhaifi ||
-      this == QuranReader.shubahSaberAbdulhakam ||
-      this == QuranReader.shubahAhmadDeeban;
+  bool get isSurahLevelAudio => name.startsWith('shubah');
 
   static List<QuranReader> readersForRiwayah(QiraahRiwayah riwayah) {
     return QuranReader.values.where((r) => r.supportedRiwayah == riwayah).toList();
