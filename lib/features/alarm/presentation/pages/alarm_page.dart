@@ -235,25 +235,27 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             children: [
-              AppFadeSlideIn(
-                index: 0,
-                child: _AdhanReadinessCard(
-                  readiness: _readiness,
-                  permissionStatus: _permissionStatus,
-                  onFixNotifications: _handleFixPermissions,
-                  onFixBattery: () async {
-                    await DevicePowerHelper.requestIgnoreBatteryOptimizations();
-                    await _checkAndPromptPermissions(autoPrompt: false);
-                  },
-                  onFixAutostart: () async {
-                    _waitingForAutostartReturn = true;
-                    await DevicePowerHelper.openXiaomiAutostartSettings();
-                  },
-                  onOpenNotificationSettings: () =>
-                      DevicePowerHelper.openNotificationSettings(),
+              if (!_readiness.allCompleted) ...[
+                AppFadeSlideIn(
+                  index: 0,
+                  child: _AdhanReadinessCard(
+                    readiness: _readiness,
+                    permissionStatus: _permissionStatus,
+                    onFixNotifications: _handleFixPermissions,
+                    onFixBattery: () async {
+                      await DevicePowerHelper.requestIgnoreBatteryOptimizations();
+                      await _checkAndPromptPermissions(autoPrompt: false);
+                    },
+                    onFixAutostart: () async {
+                      _waitingForAutostartReturn = true;
+                      await DevicePowerHelper.openXiaomiAutostartSettings();
+                    },
+                    onOpenNotificationSettings: () =>
+                        DevicePowerHelper.openNotificationSettings(),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
+                const SizedBox(height: 14),
+              ],
               AppFadeSlideIn(
                 index: 1,
                 child: _AdhanVoiceSelectorCard(
