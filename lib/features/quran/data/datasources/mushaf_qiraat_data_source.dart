@@ -49,8 +49,11 @@ abstract class IMushafQiraatDataSource {
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v3.db';
-  static const String _legacyDbFileName = 'mushaf_qiraat_v2.db';
+  static const String _dbFileName = 'mushaf_qiraat_v4.db';
+  static const List<String> _legacyDbFileNames = [
+    'mushaf_qiraat_v2.db',
+    'mushaf_qiraat_v3.db',
+  ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(
     r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]',
@@ -85,12 +88,14 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
         final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
         await file.writeAsBytes(bytes, flush: true);
 
-        // Clean up older DB version file to save device storage
-        final legacyFile = File(p.join(databasesDir, _legacyDbFileName));
-        if (await legacyFile.exists()) {
-          try {
-            await legacyFile.delete();
-          } catch (_) {}
+        // Clean up older DB version files to save device storage
+        for (final legacyName in _legacyDbFileNames) {
+          final legacyFile = File(p.join(databasesDir, legacyName));
+          if (await legacyFile.exists()) {
+            try {
+              await legacyFile.delete();
+            } catch (_) {}
+          }
         }
       }
 

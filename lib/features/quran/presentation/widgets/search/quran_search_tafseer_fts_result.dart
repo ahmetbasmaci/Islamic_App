@@ -22,7 +22,7 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
         child: Text(
-          'اكتب حرفين على الأقل للبحث في التفسير الميسّر',
+          'اكتب حرفين على الأقل للبحث في تفسير الجلالين',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
@@ -55,7 +55,7 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
             child: Text(
-              'لا توجد نتائج مطابقة في التفسير الميسّر',
+              'لا توجد نتائج مطابقة في تفسير الجلالين',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13.5,
@@ -75,7 +75,7 @@ class QuranSearchTafseerFtsResult extends StatelessWidget {
                   Icon(Icons.bolt_rounded, size: 18, color: secondary),
                   const SizedBox(width: 6),
                   Text(
-                    'التفسير الميسّر (بحث فوري • ${hits.length.arabicNumber} نتيجة)',
+                    'تفسير الجلالين (بحث فوري • ${hits.length.arabicNumber} نتيجة)',
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,

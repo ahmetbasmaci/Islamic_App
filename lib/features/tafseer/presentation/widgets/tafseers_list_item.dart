@@ -15,11 +15,17 @@ class TafseersListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     bool itemSelected = context.read<TafseerCubit>().selectedTafseerId == tafseerModel.id;
+    final isEmbeddedDefault =
+        tafseerModel.id == SelectedTafseerIdModel.defaultArabicTafseerId;
 
     return ListTile(
       tileColor: Colors.transparent,
       title: Text("${tafseerModel.name} - ${tafseerModel.bookName}"),
-      subtitle: Text(tafseerModel.author),
+      subtitle: Text(
+        isEmbeddedDefault
+            ? '${tafseerModel.author} • افتراضي (مدمج أوفلاين)'
+            : tafseerModel.author,
+      ),
       selected: itemSelected,
       onTap: tafseerModel.downloadState == DownloadState.downloaded
           ? () => context.read<TafseerCubit>().selectTafseer(tafseerModel)

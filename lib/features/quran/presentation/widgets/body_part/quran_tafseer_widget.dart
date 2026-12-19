@@ -14,7 +14,24 @@ class QuranTafseerWidget extends WidgetSpan {
         );
 
   static Widget body(BuildContext context, Ayah ayah) {
-    String tafseerText = getTafseerText(context, ayah);
+    final downloadedText = getTafseerText(context, ayah);
+    if (downloadedText.isNotEmpty) {
+      return _buildBox(context, downloadedText);
+    }
+
+    return FutureBuilder<String?>(
+      future: context
+          .read<MushafQiraatCubit>()
+          .getOfflineMuyassarTafseer(ayah.surahNumber, ayah.number),
+      builder: (context, snapshot) {
+        final fallbackText = snapshot.data ?? '';
+        if (fallbackText.isEmpty) return const SizedBox.shrink();
+        return _buildBox(context, fallbackText);
+      },
+    );
+  }
+
+  static Widget _buildBox(BuildContext context, String tafseerText) {
     return Container(
       width: double.maxFinite,
       decoration: BoxDecoration(

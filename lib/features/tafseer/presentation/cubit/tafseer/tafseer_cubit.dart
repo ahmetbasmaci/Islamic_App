@@ -87,6 +87,13 @@ class TafseerCubit extends Cubit<TafseerState> {
   }
 
   Future<TafseersDataModel> _updateTafseerData(int tafseerId) async {
+    // Embedded default offline Tafseer Al-Jalalayn (id = 2) is served directly
+    // from SQLite (`mushaf_qiraat_v4.db`) unless a separate file was downloaded.
+    if (tafseerId == SelectedTafseerIdModel.defaultArabicTafseerId) {
+      final result = await tafseerGetTafseerDataUseCase.call(TafseerIdParams(tafseerId: tafseerId));
+      return result.fold((_) => TafseersDataModel.init(), (r) => r);
+    }
+
     var result = await tafseerGetTafseerDataUseCase.call(TafseerIdParams(tafseerId: tafseerId));
 
     TafseersDataModel tafseerDataModel = TafseersDataModel.init();

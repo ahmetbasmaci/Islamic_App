@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
 
 class SelectedTafseerIdModel extends Equatable {
+  /// Default embedded offline Arabic Tafseer: Tafseer Al-Jalalayn (id = 2, smallest size).
+  static const int defaultArabicTafseerId = 2;
+
   final int arabicId;
   final int englishId;
 
@@ -9,13 +12,13 @@ class SelectedTafseerIdModel extends Equatable {
     required this.englishId,
   });
   const SelectedTafseerIdModel.init()
-      : arabicId = 0,
+      : arabicId = defaultArabicTafseerId,
         englishId = 0;
   factory SelectedTafseerIdModel.fromJson(Map<String, dynamic> json) {
-    
+    final parsedArabic = (json['arabicId'] as int?) ?? 0;
     return SelectedTafseerIdModel(
-      arabicId: json['arabicId'],
-      englishId: json['englishId'],
+      arabicId: parsedArabic > 0 ? parsedArabic : defaultArabicTafseerId,
+      englishId: (json['englishId'] as int?) ?? 0,
     );
   }
 
