@@ -58,7 +58,7 @@ class QuranSearchAyahsSuggestionResult extends StatelessWidget {
             ayah.text,
             textAlign: TextAlign.justify,
             style: AppStyles.bodyMedium(context).copyWith(
-              fontFamily: AppFonts.uthmanic.name,
+              fontFamily: AppFonts.kfgqpcHafs.name,
               fontSize: 25,
             ),
           ),

@@ -17,7 +17,6 @@ import '../../features/pray_times/pray_times.dart';
 import '../../features/quran/quran.dart';
 import '../../features/settings/settings.dart';
 import '../../features/azkar/azkar.dart';
-import '../../features/onboarding/pages/onboarding_page.dart';
 import '../../src/injection_container.dart';
 import 'resources/app_constants.dart';
 
@@ -33,7 +32,6 @@ enum AppRoutes {
 
   // Pushed Secondary Screens
   settings("/settings"),
-  onboarding("/Onboarding"),
   azkar("/azkar"),
   alarm("/alarm"),
   qiraatGuide("/qiraatGuide"),
@@ -63,15 +61,6 @@ GoRouter appRouter = GoRouter(
   ],
   debugLogDiagnostics: kDebugMode,
   routes: [
-    GoRoute(
-      path: AppRoutes.onboarding.path,
-      name: AppRoutes.onboarding.name,
-      pageBuilder: (context, state) => buildAppTransitionPage(
-        state: state,
-        child: const Onboardingpage(),
-      ),
-    ),
-
     // Primary 5-Tab Navigation Shell (preserves state across tabs)
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) => MainShellPage(
