@@ -51,7 +51,7 @@ class MiniQuranAudioBar extends StatelessWidget {
         final surahTitle = activeAyah != null
             ? '${surahName.startsWith('سورة') ? surahName : 'سورة $surahName'} • آية ${activeAyah.number.arabicNumber}'
             : surahName;
-        final readerLabel = activeReader.name;
+        final readerLabel = activeReader.translatedName;
         final isSurahLevel = activeReader.isSurahLevelAudio;
 
         return Padding(

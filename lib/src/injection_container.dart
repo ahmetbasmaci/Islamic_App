@@ -71,6 +71,7 @@ class GetItManager {
   ILocalStorage get localStorage => _sl<ILocalStorage>();
   IAudioPlayer get audioPlayer => _sl<IAudioPlayer>();
   IFilesService get filesService => _sl<IFilesService>();
+  DownloadReaderSurahUseCase get downloadReaderSurahUseCase => _sl<DownloadReaderSurahUseCase>();
 
   final _sl = GetIt.instance;
 

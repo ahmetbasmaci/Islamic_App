@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:zad_almumin/core/error/exceptions/app_exceptions.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
@@ -29,10 +32,51 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
       throw ServerException('No Internet Connection');
     }
 
+    await filesService.ensureInitialized();
+
+    // Shu'bah reciters stream direct full-surah MP3s from MP3Quran CDN.
+    if (quranReader.isSurahLevelAudio) {
+      final url = ayahApi.getSurahStreamUrl(surahNumber, quranReader);
+      final response = await apiConsumer.getStream(url);
+      if (response.statusCode != 200) {
+        throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
+      }
+      final targetPath = filesService.surahFullMp3Path(surahNumber, quranReader);
+      final targetFile = File(targetPath);
+      await targetFile.parent.create(recursive: true);
+      final partFile = File('$targetPath.part');
+      if (await partFile.exists()) await partFile.delete();
+
+      final sink = partFile.openWrite();
+      final totalDataLength = response.contentLength ?? 0;
+      int downloadedDataLength = 0;
+      try {
+        await for (final chunk in response.stream) {
+          sink.add(chunk);
+          downloadedDataLength += chunk.length;
+          if (totalDataLength > 0) {
+            final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
+            yield double.parse(rawProgress.toStringAsFixed(2));
+          }
+        }
+        await sink.flush();
+        await sink.close();
+        if (await targetFile.exists()) await targetFile.delete();
+        await partFile.rename(targetPath);
+        yield 1.0;
+      } catch (_) {
+        await sink.close();
+        if (await partFile.exists()) await partFile.delete();
+        rethrow;
+      }
+      return;
+    }
+
     String url = ayahApi.getSurahZipDownloadUrl(surahNumber, quranReader);
     var response = await apiConsumer.getStream(url);
-    if (response.statusCode != 200)
+    if (response.statusCode != 200) {
       throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
+    }
 
     await filesService.deleteSurahFileIfExists(surahNumber, quranReader);
 
