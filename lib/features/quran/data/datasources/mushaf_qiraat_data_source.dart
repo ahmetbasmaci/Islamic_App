@@ -56,7 +56,7 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(
-    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]',
+    r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640\u08F0-\u08F2]',
   );
 
   final ILocalStorage _localStorage;

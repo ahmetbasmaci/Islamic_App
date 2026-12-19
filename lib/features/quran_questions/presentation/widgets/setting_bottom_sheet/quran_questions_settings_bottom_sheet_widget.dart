@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/core/extentions/dart_extention.dart';
-import 'package:zad_almumin/core/utils/resources/resources.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import '../../../../../core/utils/enums/enums.dart';
 import '../../../quran_questions.dart';
 
@@ -10,65 +10,87 @@ class QuranQuestionsSettingsBottomSheetWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _backgroundContainer(
-      context: context,
-      child: _body(context),
-    );
-  }
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final primary = context.themeColors.primary;
 
-  Widget _backgroundContainer({required BuildContext context, required Widget child}) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      height: MediaQuery.of(context).size.height * 0.5,
-      width: MediaQuery.of(context).size.width,
-      padding: EdgeInsets.all(AppSizes.screenPadding),
-      decoration: BoxDecoration(
-        color: context.themeColors.background,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(AppSizes.cardRadius),
-          topRight: Radius.circular(AppSizes.cardRadius),
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+            builder: (context, state) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Center(
+                    child: Container(
+                      width: 42,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Icon(Icons.tune_rounded, color: primary, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'إعدادات الاختبار',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  const QuranQuestionSelectQuestionTypeWidget(),
+                  const SizedBox(height: 14),
+                  const QuranQuestionsSelectDifferentTestType(),
+                  if (state.questionType != QuestionType.ayahInJuzAndPage) ...[
+                    const SizedBox(height: 14),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        QuranQuestionsSelectFromOption(isPage: false),
+                        QuranQuestionsSelectToOption(isPage: false),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      QuranQuestionsSelectFromOption(isPage: true),
+                      QuranQuestionsSelectToOption(isPage: true),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      context.read<QuranQuestionsCubit>().getNextQuestion();
+                    },
+                    child: const Text('تطبيق وتحديث السؤال'),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
-      child: child,
-    );
-  }
-
-  Widget _body(BuildContext context) {
-    return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
-      builder: (context, state) {
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
-            const QuranQuestionSelectQuestionTypeWidget(),
-            const QuranQuestionsSelectDifferentTestType(),
-            selectSpecificJuz(context),
-            selectSpecificPage(context),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget selectSpecificJuz(BuildContext context) {
-    if (context.read<QuranQuestionsCubit>().state.questionType == QuestionType.ayahInJuzAndPage) return Container();
-
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: <Widget>[
-        QuranQuestionsSelectFromOption(isPage: false),
-        QuranQuestionsSelectToOption(isPage: false),
-      ],
-    );
-  }
-
-  Widget selectSpecificPage(BuildContext context) {
-    return const Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: <Widget>[
-        QuranQuestionsSelectFromOption(isPage: true),
-        QuranQuestionsSelectToOption(isPage: true),
-      ],
     );
   }
 }

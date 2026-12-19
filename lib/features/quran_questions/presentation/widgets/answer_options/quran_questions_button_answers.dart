@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import '../../../quran_questions.dart';
 
 class QuranQuestionsButtonAnswers extends StatelessWidget {
@@ -8,27 +7,27 @@ class QuranQuestionsButtonAnswers extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: context.height * 0.2,
-      child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
-        builder: (context, state) {
-          return GridView.builder(
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              childAspectRatio: 3.5,
-              crossAxisSpacing: 30,
-              mainAxisSpacing: 30,
-            ),
-            itemCount: 4,
-            itemBuilder: (context, index) {
-              return QuranQuestionsButtonAnswerItem(
-                quranQuestionButtonModel: context.read<QuranQuestionsCubit>().quranQuestionButtonModels[index],
-              );
-            },
-          );
-        },
-      ),
+    return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+      builder: (context, state) {
+        final models = context.read<QuranQuestionsCubit>().quranQuestionButtonModels;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 1.95,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: models.length,
+          itemBuilder: (context, index) {
+            return QuranQuestionsButtonAnswerItem(
+              key: ValueKey('opt_${state.quastionNumber}_$index'),
+              quranQuestionButtonModel: models[index],
+            );
+          },
+        );
+      },
     );
   }
 }

@@ -1,11 +1,13 @@
 package com.ahmet.zad_almumin
 
+import android.app.AppOpsManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -54,6 +56,20 @@ class MainActivity : AudioServiceActivity() {
                         }
                         result.success(opened)
                     }
+                    "checkXiaomiAutostart" -> {
+                        result.success(checkXiaomiAutostartOp())
+                    }
+                    "isXiaomiDevice" -> {
+                        val manufacturer = (Build.MANUFACTURER ?: "").lowercase()
+                        val brand = (Build.BRAND ?: "").lowercase()
+                        val isXiaomi = manufacturer.contains("xiaomi") ||
+                            manufacturer.contains("redmi") ||
+                            manufacturer.contains("poco") ||
+                            brand.contains("xiaomi") ||
+                            brand.contains("redmi") ||
+                            brand.contains("poco")
+                        result.success(isXiaomi)
+                    }
                     "openNotificationSettings" -> {
                         openNotificationSettings()
                         result.success(true)
@@ -65,6 +81,23 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun checkXiaomiAutostartOp(): Boolean? {
+        return try {
+            val mgr = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+            val method = AppOpsManager::class.java.getMethod(
+                "checkOpNoThrow",
+                Int::class.javaPrimitiveType,
+                Int::class.javaPrimitiveType,
+                String::class.java
+            )
+            // MIUI/HyperOS OP_AUTO_START = 10008
+            val mode = method.invoke(mgr, 10008, Process.myUid(), packageName) as Int
+            mode == AppOpsManager.MODE_ALLOWED
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun tryOpenXiaomiAutostart(): Boolean {

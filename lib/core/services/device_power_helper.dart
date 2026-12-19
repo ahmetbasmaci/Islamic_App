@@ -2,9 +2,34 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 
-/// Native helper for Android/Xiaomi HyperOS battery optimization & autostart settings,
-/// ensuring Fajr & daily Adhan alarms fire reliably overnight.
+class AdhanReadinessStatus {
+  final bool notificationsReady;
+  final bool batteryExempt;
+  final bool autostartReady;
+  final bool isXiaomi;
+
+  const AdhanReadinessStatus({
+    required this.notificationsReady,
+    required this.batteryExempt,
+    required this.autostartReady,
+    required this.isXiaomi,
+  });
+
+  int get completedCount =>
+      (notificationsReady ? 1 : 0) +
+      (batteryExempt ? 1 : 0) +
+      (autostartReady ? 1 : 0);
+
+  int get totalCount => 3;
+
+  bool get allCompleted => completedCount == totalCount;
+}
+
+/// Native helper for Android/Xiaomi HyperOS battery optimization, autostart,
+/// notification settings, and 3-step Adhan readiness verification.
 class DevicePowerHelper {
   DevicePowerHelper._();
 
@@ -17,6 +42,54 @@ class DevicePowerHelper {
     } catch (_) {
       return true;
     }
+  }
+
+  static Future<bool> isXiaomiDevice() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>('isXiaomiDevice') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Checks MIUI/HyperOS OP_AUTO_START (10008) natively when readable,
+  /// falling back to the user's confirmed flag on restricted OS builds.
+  static Future<bool> isAutostartEnabled() async {
+    if (kIsWeb || !Platform.isAndroid) return true;
+    try {
+      final nativeResult = await _channel.invokeMethod<bool?>('checkXiaomiAutostart');
+      if (nativeResult != null) {
+        return nativeResult;
+      }
+    } catch (_) {}
+
+    final xiaomi = await isXiaomiDevice();
+    if (!xiaomi) return true;
+    return GetItManager.instance.localStorage
+            .read<bool>(AppStorageKeys.xiaomiAutostartConfirmed) ??
+        false;
+  }
+
+  static Future<void> setAutostartConfirmed(bool confirmed) async {
+    await GetItManager.instance.localStorage.write(
+      AppStorageKeys.xiaomiAutostartConfirmed,
+      confirmed,
+    );
+  }
+
+  static Future<AdhanReadinessStatus> evaluateAdhanReadiness({
+    required bool notificationsReady,
+  }) async {
+    final battery = await isIgnoringBatteryOptimizations();
+    final xiaomi = await isXiaomiDevice();
+    final autostart = await isAutostartEnabled();
+    return AdhanReadinessStatus(
+      notificationsReady: notificationsReady,
+      batteryExempt: battery,
+      autostartReady: autostart,
+      isXiaomi: xiaomi,
+    );
   }
 
   static Future<void> requestIgnoreBatteryOptimizations() async {

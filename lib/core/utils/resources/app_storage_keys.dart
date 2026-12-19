@@ -29,6 +29,8 @@ class AppStorageKeys {
   static const String lastKnownLongitude = 'lastKnownLongitude';
   static const String prayerCalculationMethod = 'prayerCalculationMethod';
   static const String prayerMadhab = 'prayerMadhab';
+  static const String xiaomiAutostartConfirmed = 'xiaomiAutostartConfirmed';
+  static const String selectedAdhanVoice = 'selectedAdhanVoice';
   static String downloadedReaderSurah(int surahNumber, QuranReader reader) =>
       '${reader.translatedName}-${surahNumber.formated3}';
 }

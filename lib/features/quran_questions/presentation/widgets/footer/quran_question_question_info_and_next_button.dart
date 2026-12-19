@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-
-import '../../../../../core/utils/resources/resources.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import '../../../quran_questions.dart';
 
 class QuranQuestionQuestionInfoAndNextButton extends StatelessWidget {
@@ -9,22 +9,52 @@ class QuranQuestionQuestionInfoAndNextButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: <Widget>[
-        ElevatedButton(
-          onPressed: () => context.read<QuranQuestionsCubit>().getNextQuestion(),
-          child: Row(
-            children: [
-              const Text('تحديث'),
-              SizedBox(width: AppSizes.spaceBetweanWidgets),
-              AppIcons.refresh,
-            ],
-          ),
-        )
+    final primary = context.themeColors.primary;
 
-        //Text.normal(title: ' السؤال رقم ${ayahsQuestionsCtr.quastionNumber.value}', color: context.themeColors.whiteBlack)
-      ],
+    return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+      buildWhen: (prev, curr) => prev.isPressed != curr.isPressed,
+      builder: (context, state) {
+        final answered = state.isPressed;
+        return SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: answered
+              ? ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    context.read<QuranQuestionsCubit>().getNextQuestion();
+                  },
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+                  label: const Text(
+                    'السؤال التالي',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                )
+              : OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: primary,
+                    side: BorderSide(color: primary.withValues(alpha: 0.38)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    context.read<QuranQuestionsCubit>().getNextQuestion();
+                  },
+                  icon: const Icon(Icons.refresh_rounded, size: 19),
+                  label: const Text(
+                    'تغيير السؤال',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+        );
+      },
     );
   }
 }

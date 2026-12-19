@@ -127,6 +127,9 @@ extension StringExtentions on String {
         .replaceAll('\u065E', '') //ARABIC FATHA WITH TWO DOTS
         .replaceAll('\u065F', '') //ARABIC WAVY HAMZA BELOW
         .replaceAll('\u0670', '') //ARABIC LETTER SUPERSCRIPT ALEF
+        .replaceAll('\u08F0', '') //ARABIC OPEN FATHATAN (KFGQPC v18)
+        .replaceAll('\u08F1', '') //ARABIC OPEN DAMMATAN (KFGQPC v18)
+        .replaceAll('\u08F2', '') //ARABIC OPEN KASRATAN (KFGQPC v18)
 
         .replaceAll('\u064A\u0653', 'يا') //ARABIC MADDAH ABOVE
         .replaceAll('\u0653', '') //ARABIC MADDAH ABOVE

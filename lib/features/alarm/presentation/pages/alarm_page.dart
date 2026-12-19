@@ -12,6 +12,7 @@ import '../../../../core/services/notification_scheduler.dart';
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/widget/animations/app_motion.dart';
 import '../../../../core/widget/app_scaffold.dart';
+import '../../../../core/widget/modern_dropdown.dart';
 import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../cubit/alarm_cubit.dart';
 import '../widgets/alarm_category_part.dart';
@@ -28,14 +29,24 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     notificationsGranted: true,
     exactAlarmsGranted: true,
   );
-  bool _ignoringBatteryOptimizations = true;
+  AdhanReadinessStatus _readiness = const AdhanReadinessStatus(
+    notificationsReady: true,
+    batteryExempt: true,
+    autostartReady: true,
+    isXiaomi: false,
+  );
+  AdhanVoice _selectedVoice = AdhanVoice.makkah;
   bool _promptedOnOpen = false;
+  bool _waitingForAutostartReturn = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _checkAndPromptPermissions(autoPrompt: true));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _selectedVoice = context.read<AlarmCubit>().selectedAdhanVoice;
+      _checkAndPromptPermissions(autoPrompt: true);
+    });
   }
 
   @override
@@ -47,7 +58,44 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _checkAndPromptPermissions(autoPrompt: false);
+      _onResumedFromSettings();
+    }
+  }
+
+  Future<void> _onResumedFromSettings() async {
+    await _checkAndPromptPermissions(autoPrompt: false);
+    if (!mounted || !_waitingForAutostartReturn) return;
+    _waitingForAutostartReturn = false;
+
+    if (!_readiness.autostartReady) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => Directionality(
+          textDirection: TextDirection.rtl,
+          child: AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: const Text('تأكيد تفعيل التشغيل التلقائي'),
+            content: const Text(
+              'هل قمت بتفعيل خيار «التشغيل التلقائي» لتطبيق زاد المؤمن في إعدادات شاومي؟',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('ليس بعد'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('نعم، تم التفعيل'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (confirmed == true && mounted) {
+        await DevicePowerHelper.setAutostartConfirmed(true);
+        await _checkAndPromptPermissions(autoPrompt: false);
+        ToatsHelper.show('ممتاز! تم تأكيد تفعيل التشغيل التلقائي');
+      }
     }
   }
 
@@ -57,7 +105,6 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     final prayCubit = context.read<PrayTimesCubit>();
 
     var status = await alarmCubit.checkPermissions();
-    final ignoringBattery = await DevicePowerHelper.isIgnoringBatteryOptimizations();
     if (!mounted) return;
 
     if (!status.allGranted && autoPrompt && !_promptedOnOpen) {
@@ -69,10 +116,15 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
       }
     }
 
+    final readiness = await DevicePowerHelper.evaluateAdhanReadiness(
+      notificationsReady: status.allGranted,
+    );
     if (!mounted) return;
+
     setState(() {
       _permissionStatus = status;
-      _ignoringBatteryOptimizations = ignoringBattery;
+      _readiness = readiness;
+      _selectedVoice = alarmCubit.selectedAdhanVoice;
     });
 
     if (status.notificationsGranted) {
@@ -88,22 +140,26 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('تفعيل صلاحيات الأذان والمنبهات'),
-        content: Text(missingText),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('لاحقاً'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(dialogContext).pop();
-              await _handleFixPermissions();
-            },
-            child: const Text('تفعيل الآن'),
-          ),
-        ],
+      builder: (dialogContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Text('تفعيل صلاحيات الأذان والمنبهات'),
+          content: Text(missingText),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('لاحقاً'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.of(dialogContext).pop();
+                await _handleFixPermissions();
+              },
+              child: const Text('تفعيل الآن'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -114,7 +170,16 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     final after = await alarmCubit.requestPermissions();
     if (!mounted) return;
 
-    setState(() => _permissionStatus = after);
+    final readiness = await DevicePowerHelper.evaluateAdhanReadiness(
+      notificationsReady: after.allGranted,
+    );
+    if (!mounted) return;
+
+    setState(() {
+      _permissionStatus = after;
+      _readiness = readiness;
+    });
+
     if (!after.allGranted &&
         before.notificationsGranted == after.notificationsGranted &&
         before.exactAlarmsGranted == after.exactAlarmsGranted) {
@@ -170,40 +235,57 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             children: [
-              if (!_permissionStatus.allGranted)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _PermissionAlertBanner(
-                    title: !_permissionStatus.notificationsGranted
-                        ? 'الإشعارات غير مفعّلة'
-                        : 'صلاحية المنبهات الدقيقة مطلوبة',
-                    subtitle: !_permissionStatus.notificationsGranted
-                        ? 'فعّل صلاحية الإشعارات حتى يعمل الأذان والمنبهات في موعدها.'
-                        : 'فعّل المنبهات الدقيقة لضمان عمل الأذان في وقته دون تأخير.',
-                    onAction: _handleFixPermissions,
-                  ),
+              AppFadeSlideIn(
+                index: 0,
+                child: _AdhanReadinessCard(
+                  readiness: _readiness,
+                  permissionStatus: _permissionStatus,
+                  onFixNotifications: _handleFixPermissions,
+                  onFixBattery: () async {
+                    await DevicePowerHelper.requestIgnoreBatteryOptimizations();
+                    await _checkAndPromptPermissions(autoPrompt: false);
+                  },
+                  onFixAutostart: () async {
+                    _waitingForAutostartReturn = true;
+                    await DevicePowerHelper.openXiaomiAutostartSettings();
+                  },
+                  onOpenNotificationSettings: () =>
+                      DevicePowerHelper.openNotificationSettings(),
                 ),
+              ),
+              const SizedBox(height: 14),
+              AppFadeSlideIn(
+                index: 1,
+                child: _AdhanVoiceSelectorCard(
+                  selectedVoice: _selectedVoice,
+                  onSelectVoice: (voice) async {
+                    final prayCubit = context.read<PrayTimesCubit>();
+                    setState(() => _selectedVoice = voice);
+                    await cubit.selectAdhanVoice(
+                      voice,
+                      todayPrayers: prayCubit.state.currentDayPrayDetailesModel,
+                    );
+                    ToatsHelper.show('تم اختيار ${voice.titleAr} وتحديث جدول الأذان');
+                  },
+                  onPreviewVoice: () async {
+                    final status = await cubit.checkPermissions();
+                    if (!status.notificationsGranted) {
+                      await _handleFixPermissions();
+                      return;
+                    }
+                    await cubit.showTestAdhanNotification();
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
               ...List.generate(parts.length, (index) {
                 return AppFadeSlideIn(
-                  index: index,
+                  index: index + 2,
                   child: AlarmCategoryPart(
                     alarmPartModel: cubit.getAlarmPart(parts[index]),
                   ),
                 );
               }),
-              const SizedBox(height: 4),
-              _BatteryReliabilityCard(
-                isBatteryExempt: _ignoringBatteryOptimizations,
-                onRequestBatteryExemption: () async {
-                  await DevicePowerHelper.requestIgnoreBatteryOptimizations();
-                  if (mounted) {
-                    final exempt = await DevicePowerHelper.isIgnoringBatteryOptimizations();
-                    setState(() => _ignoringBatteryOptimizations = exempt);
-                  }
-                },
-                onOpenXiaomiAutostart: () => DevicePowerHelper.openXiaomiAutostartSettings(),
-                onOpenNotificationSettings: () => DevicePowerHelper.openNotificationSettings(),
-              ),
             ],
           );
         },
@@ -212,26 +294,135 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
   }
 }
 
-class _BatteryReliabilityCard extends StatelessWidget {
-  const _BatteryReliabilityCard({
-    required this.isBatteryExempt,
-    required this.onRequestBatteryExemption,
-    required this.onOpenXiaomiAutostart,
-    required this.onOpenNotificationSettings,
+class _AdhanVoiceSelectorCard extends StatelessWidget {
+  const _AdhanVoiceSelectorCard({
+    required this.selectedVoice,
+    required this.onSelectVoice,
+    required this.onPreviewVoice,
   });
 
-  final bool isBatteryExempt;
-  final VoidCallback onRequestBatteryExemption;
-  final VoidCallback onOpenXiaomiAutostart;
-  final VoidCallback onOpenNotificationSettings;
+  final AdhanVoice selectedVoice;
+  final ValueChanged<AdhanVoice> onSelectVoice;
+  final VoidCallback onPreviewVoice;
 
   @override
   Widget build(BuildContext context) {
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final primary = context.themeColors.primary;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.volume_up_rounded, color: primary, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'صوت المؤذّن',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: context.themeColors.onBackground,
+                      ),
+                    ),
+                    Text(
+                      'اختر من بين ٥ أصوات أذان مختلفة',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.themeColors.onBackground.withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  foregroundColor: primary,
+                ),
+                onPressed: onPreviewVoice,
+                icon: const Icon(Icons.play_circle_outline_rounded, size: 19),
+                label: const Text('استماع'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          AppModernDropdown<AdhanVoice>(
+            value: selectedVoice,
+            leadingIcon: Icons.mosque_rounded,
+            menuTitle: 'اختر صوت الأذان',
+            maxMenuHeight: context.height * 0.45,
+            onChanged: onSelectVoice,
+            items: AdhanVoice.values
+                .map(
+                  (v) => AppModernDropdownItem<AdhanVoice>(
+                    value: v,
+                    label: v.titleAr,
+                    subtitle: v.subtitleAr,
+                    leading: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: primary.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.graphic_eq_rounded, size: 15, color: primary),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AdhanReadinessCard extends StatelessWidget {
+  const _AdhanReadinessCard({
+    required this.readiness,
+    required this.permissionStatus,
+    required this.onFixNotifications,
+    required this.onFixBattery,
+    required this.onFixAutostart,
+    required this.onOpenNotificationSettings,
+  });
+
+  final AdhanReadinessStatus readiness;
+  final NotificationPermissionStatus permissionStatus;
+  final VoidCallback onFixNotifications;
+  final VoidCallback onFixBattery;
+  final VoidCallback onFixAutostart;
+  final VoidCallback onOpenNotificationSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final primary = context.themeColors.primary;
     final success = context.themeColors.success;
-    final accent = isBatteryExempt ? success : context.themeColors.warning;
+    final warning = context.themeColors.warning;
+    final allDone = readiness.allCompleted;
+    final accent = allDone ? success : warning;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -239,8 +430,8 @@ class _BatteryReliabilityCard extends StatelessWidget {
         color: surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isBatteryExempt ? border : accent.withValues(alpha: 0.65),
-          width: isBatteryExempt ? 1 : 1.2,
+          color: allDone ? success.withValues(alpha: 0.45) : warning.withValues(alpha: 0.65),
+          width: allDone ? 1.1 : 1.3,
         ),
       ),
       child: Column(
@@ -256,156 +447,172 @@ class _BatteryReliabilityCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  isBatteryExempt ? Icons.verified_rounded : Icons.battery_alert_rounded,
+                  allDone ? Icons.verified_rounded : Icons.shield_outlined,
                   color: accent,
-                  size: 20,
+                  size: 21,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isBatteryExempt
-                          ? 'البطارية مهيّأة للأذان بنجاح'
-                          : 'موثوقية الأذان على شاومي وأندرويد',
+                      allDone
+                          ? 'جاهزية الأذان مكتملة'
+                          : 'إعدادات موثوقية الأذان',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: isBatteryExempt ? success : context.themeColors.onBackground,
+                        fontSize: 14,
+                        color: allDone ? success : context.themeColors.onBackground,
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
-                      isBatteryExempt
-                          ? 'التطبيق مستثنى من قيود البطارية؛ يمكنك أيضاً تفعيل التشغيل التلقائي لشاومي.'
-                          : 'استثنِ التطبيق من توفير البطارية وفعّل التشغيل التلقائي لضمان عمل أذان الفجر في وقته.',
+                      allDone
+                          ? 'جميع الإذونات اللازمة مفعّلة بنجاح'
+                          : 'أكمل الخطوات التالية لضمان عمل الأذان في وقته بدقة',
                       style: TextStyle(
                         fontSize: 12,
-                        height: 1.45,
-                        color: context.themeColors.onBackground.withValues(alpha: 0.72),
+                        color: context.themeColors.onBackground.withValues(alpha: 0.65),
                       ),
                     ),
                   ],
                 ),
               ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  allDone
+                      ? 'تم ${readiness.completedCount.arabicNumber} من ${readiness.totalCount.arabicNumber}'
+                      : 'أنجزت ${readiness.completedCount.arabicNumber} من ${readiness.totalCount.arabicNumber}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: accent,
+                  ),
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: readiness.completedCount / readiness.totalCount,
+              minHeight: 6,
+              backgroundColor: accent.withValues(alpha: 0.14),
+              valueColor: AlwaysStoppedAnimation<Color>(accent),
+            ),
+          ),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (!isBatteryExempt)
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  onPressed: onRequestBatteryExemption,
-                  icon: const Icon(Icons.battery_charging_full_rounded, size: 17),
-                  label: const Text('إلغاء قيود البطارية'),
-                ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 38),
-                  foregroundColor: primary,
-                  side: BorderSide(color: primary.withValues(alpha: 0.4)),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
-                onPressed: onOpenXiaomiAutostart,
-                icon: const Icon(Icons.bolt_rounded, size: 17),
-                label: const Text('التشغيل التلقائي (شاومي)'),
+          _stepTile(
+            context: context,
+            done: readiness.notificationsReady,
+            title: 'الإشعارات والمنبهات الدقيقة',
+            actionLabel: 'تفعيل',
+            onTap: onFixNotifications,
+            doneColor: success,
+            pendingColor: warning,
+          ),
+          const SizedBox(height: 6),
+          _stepTile(
+            context: context,
+            done: readiness.batteryExempt,
+            title: 'إلغاء قيود توفير البطارية',
+            actionLabel: 'تفعيل',
+            onTap: onFixBattery,
+            doneColor: success,
+            pendingColor: warning,
+          ),
+          const SizedBox(height: 6),
+          _stepTile(
+            context: context,
+            done: readiness.autostartReady,
+            title: 'إذن التشغيل التلقائي (شاومي)',
+            actionLabel: 'تفعيل الآن',
+            onTap: onFixAutostart,
+            doneColor: success,
+            pendingColor: warning,
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: primary,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
               ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 38),
-                  foregroundColor: primary,
-                  side: BorderSide(color: primary.withValues(alpha: 0.4)),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
-                onPressed: onOpenNotificationSettings,
-                icon: const Icon(Icons.notifications_active_outlined, size: 17),
-                label: const Text('إعدادات إشعارات التطبيق'),
-              ),
-            ],
+              onPressed: onOpenNotificationSettings,
+              icon: const Icon(Icons.notifications_active_outlined, size: 16),
+              label: const Text('إعدادات إشعارات التطبيق والصوت'),
+            ),
           ),
         ],
       ),
     );
   }
-}
 
-class _PermissionAlertBanner extends StatelessWidget {
-  const _PermissionAlertBanner({
-    required this.title,
-    required this.subtitle,
-    required this.onAction,
-  });
-
-  final String title;
-  final String subtitle;
-  final VoidCallback onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final warning = context.themeColors.warning;
-    final surface = AppThemes.cardSurface(context.theme.brightness);
-
+  Widget _stepTile({
+    required BuildContext context,
+    required bool done,
+    required String title,
+    required String actionLabel,
+    required VoidCallback onTap,
+    required Color doneColor,
+    required Color pendingColor,
+  }) {
+    final onBg = context.themeColors.onBackground;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: warning.withValues(alpha: 0.65), width: 1.2),
+        color: (done ? doneColor : pendingColor).withValues(alpha: context.isDark ? 0.1 : 0.06),
+        borderRadius: BorderRadius.circular(11),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: warning.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(Icons.notifications_off_outlined, color: warning, size: 21),
+          Icon(
+            done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            size: 19,
+            color: done ? doneColor : pendingColor,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 8),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    color: warning,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    height: 1.45,
-                    color: context.themeColors.onBackground.withValues(alpha: 0.8),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                  ),
-                  onPressed: onAction,
-                  child: const Text('تفعيل الصلاحيات'),
-                ),
-              ],
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: done ? FontWeight.w600 : FontWeight.w700,
+                color: done ? onBg.withValues(alpha: 0.78) : onBg,
+              ),
             ),
           ),
+          if (!done)
+            TextButton(
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                foregroundColor: pendingColor,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              ),
+              onPressed: onTap,
+              child: Text(
+                actionLabel,
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
+              ),
+            )
+          else
+            Text(
+              'مفعّل',
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+                color: doneColor,
+              ),
+            ),
         ],
       ),
     );
