@@ -6,6 +6,7 @@ import '../../../domain/entities/mushaf_page_layout.dart';
 import '../../../domain/entities/qiraah_riwayah.dart';
 import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import '../../cubit/quran/quran_cubit.dart';
+import 'qiraat_diff_highlighter.dart';
 
 class MushafPageDiffsSheet extends StatefulWidget {
   final int currentPage;
@@ -175,7 +176,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
   ) {
     final isDark = context.isDark;
     final primary = context.themeColors.primary;
-    final diffAccent = isDark ? const Color(0xFFE57373) : const Color(0xFFB71C1C);
+    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
 
     final firstLabel = activeRiwayah == QiraahRiwayah.hafsAsim ? 'حفص عن عاصم' : 'شعبة عن عاصم';
     final secondLabel = activeRiwayah == QiraahRiwayah.hafsAsim ? 'شعبة عن عاصم' : 'حفص عن عاصم';
@@ -187,6 +188,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
     final secondFont = activeRiwayah == QiraahRiwayah.hafsAsim
         ? RiwayahCatalog.shubahFontFamily
         : RiwayahCatalog.hafsFontFamily;
+    final diffPairs = QiraatDiffHighlighter.extractDiffPairs(firstText, secondText);
 
     return InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -223,25 +225,79 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            if (diffPairs.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: diffPairs
+                    .map(
+                      (pair) => Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: diffAccent.withValues(alpha: isDark ? 0.18 : 0.08),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: diffAccent.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              pair.firstWord,
+                              style: TextStyle(
+                                fontFamily: firstFont,
+                                fontSize: 15,
+                                color: diffAccent,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 5),
+                              child: Icon(
+                                Icons.compare_arrows_rounded,
+                                size: 14,
+                                color: diffAccent.withValues(alpha: 0.8),
+                              ),
+                            ),
+                            Text(
+                              pair.secondWord,
+                              style: TextStyle(
+                                fontFamily: secondFont,
+                                fontSize: 15,
+                                color: primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+            const SizedBox(height: 10),
             Text(
               firstLabel,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: primary),
             ),
-            Text(
-              firstText,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontFamily: firstFont, fontSize: 19, height: 1.6),
+            const SizedBox(height: 2),
+            QiraatDiffHighlightedText(
+              text: firstText,
+              counterpartText: secondText,
+              fontFamily: firstFont,
+              highlightColor: diffAccent,
             ),
-            const Divider(height: 14),
+            const Divider(height: 16),
             Text(
               secondLabel,
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: diffAccent),
             ),
-            Text(
-              secondText,
-              textDirection: TextDirection.rtl,
-              style: TextStyle(fontFamily: secondFont, fontSize: 19, height: 1.6),
+            const SizedBox(height: 2),
+            QiraatDiffHighlightedText(
+              text: secondText,
+              counterpartText: firstText,
+              fontFamily: secondFont,
+              highlightColor: diffAccent,
             ),
           ],
         ),

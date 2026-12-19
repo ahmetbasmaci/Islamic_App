@@ -7,10 +7,10 @@ class QuranFooterSelectReaderAndSurahParts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Row(
-      mainAxisAlignment: MainAxisAlignment.spaceAround,
       children: <Widget>[
-        QuranSelectReaderDropDown(),
-        QuranSelectSurahDropDown(),
+        Expanded(flex: 3, child: QuranSelectReaderDropDown()),
+        SizedBox(width: 8),
+        Expanded(flex: 2, child: QuranSelectSurahDropDown()),
       ],
     );
   }
