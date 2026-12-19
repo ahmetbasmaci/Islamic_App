@@ -1,10 +1,15 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
 import 'package:zad_almumin/features/pray_times/data/models/praies_in_day_model.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
+import 'package:zad_almumin/features/quran/data/models/surah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
 
@@ -19,8 +24,8 @@ void main() {
       );
     });
 
-    test('Ayah.fromJson correctly parses haveSajda key', () {
-      final ayah = Ayah.fromJson({
+    test('Ayah.fromJson correctly parses haveSajda bool and sajda Map object', () {
+      final ayahBool = Ayah.fromJson({
         'numberInQuran': 1160,
         'numberInSurah': 206,
         'text': 'إِنَّ ٱلَّذِينَ عِندَ رَبِّكَ',
@@ -29,7 +34,37 @@ void main() {
         'haveSajda': true,
         'surahNumber': 7,
       });
-      expect(ayah.haveSajda, isTrue);
+      expect(ayahBool.haveSajda, isTrue);
+
+      final ayahMap = Ayah.fromJson({
+        'number': 1160,
+        'numberInSurah': 206,
+        'text': 'إِنَّ ٱلَّذِينَ عِندَ رَبِّكَ',
+        'juz': 9,
+        'page': 176,
+        'sajda': {'id': 1, 'recommended': true, 'obligatory': false},
+        'surahNumber': 7,
+      });
+      expect(ayahMap.haveSajda, isTrue);
+    });
+
+    test('All 114 surahs and first-ayahs JSON assets parse cleanly', () {
+      final rawQuran = File(AppJsonPaths.allQuranPath).readAsStringSync();
+      final surahList = json.decode(rawQuran) as List<dynamic>;
+      final surahs = surahList.map((e) => Surah.fromJson(e)).toList();
+      expect(surahs.length, 114);
+      final sajdaCount = surahs.expand((s) => s.ayahs).where((a) => a.haveSajda).length;
+      expect(sajdaCount, greaterThanOrEqualTo(14));
+
+      final rawFirstAyahs = File(AppJsonPaths.firstAyahsFromEachPage).readAsStringSync();
+      final juzList = json.decode(rawFirstAyahs) as List<dynamic>;
+      expect(juzList.length, 30);
+      for (final juz in juzList) {
+        for (final ayahJson in juz as List<dynamic>) {
+          final parsed = Ayah.fromJson(ayahJson);
+          expect(parsed.page, greaterThan(0));
+        }
+      }
     });
 
     test('AyahApi builds valid HTTPS URLs without double slashes', () {

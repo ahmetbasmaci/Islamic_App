@@ -80,9 +80,11 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
   Future<void> _setInitMethod() async {
     await GetStorage.init();
     Bloc.observer = AppBlocObserver();
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp();
-    }
+    try {
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp();
+      }
+    } catch (_) {}
   }
 
   @override
