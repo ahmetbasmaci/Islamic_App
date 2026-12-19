@@ -1,3 +1,4 @@
+import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
@@ -159,6 +160,103 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
     }
   }
 
+  Future<void> _showCalculationSettingsSheet(BuildContext context) async {
+    final cubit = context.read<PrayTimesCubit>();
+    var selectedMethod = cubit.selectedMethod;
+    var selectedMadhab = cubit.selectedMadhab;
+
+    const methodLabels = <CalculationMethod, String>{
+      CalculationMethod.muslim_world_league: 'رابطة العالم الإسلامي',
+      CalculationMethod.umm_al_qura: 'أم القرى (مكة المكرمة)',
+      CalculationMethod.turkey: 'رئاسة الشؤون الدينية التركية (ديانت)',
+      CalculationMethod.egyptian: 'الهيئة المصرية العامة للمساحة',
+      CalculationMethod.karachi: 'جامعة العلوم الإسلامية (كراتشي)',
+      CalculationMethod.north_america: 'أمريكا الشمالية (ISNA)',
+    };
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final primary = context.themeColors.primary;
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'إعدادات حساب المواقيت',
+                      textAlign: TextAlign.center,
+                      style: context.theme.textTheme.titleMedium?.copyWith(color: primary),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'طريقة الحساب',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<CalculationMethod>(
+                      initialValue: methodLabels.containsKey(selectedMethod)
+                          ? selectedMethod
+                          : CalculationMethod.muslim_world_league,
+                      isExpanded: true,
+                      items: methodLabels.entries
+                          .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                          .toList(),
+                      onChanged: (val) {
+                        if (val != null) setModalState(() => selectedMethod = val);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'المذهب الفقهي (وقت العصر)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    SegmentedButton<Madhab>(
+                      segments: const [
+                        ButtonSegment(value: Madhab.shafi, label: Text('الجمهور (الشافعي)')),
+                        ButtonSegment(value: Madhab.hanafi, label: Text('الحنفي')),
+                      ],
+                      selected: {selectedMadhab},
+                      onSelectionChanged: (set) {
+                        if (set.isNotEmpty) setModalState(() => selectedMadhab = set.first);
+                      },
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () async {
+                        Navigator.of(sheetContext).pop();
+                        await cubit.updateCalculationSettings(
+                          method: selectedMethod,
+                          madhab: selectedMadhab,
+                        );
+                        ToatsHelper.show('تم تحديث طريقة الحساب وإعادة جدولة الأذان');
+                      },
+                      child: const Text('حفظ وتحديث المواقيت'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasMissingPermissions = !_locationStatus.isReady || !_notifStatus.allGranted;
@@ -168,6 +266,11 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
       usePadding: false,
       isRootTab: true,
       actions: [
+        IconButton(
+          tooltip: 'طريقة الحساب والمذهب',
+          icon: const Icon(Icons.tune_rounded),
+          onPressed: () => _showCalculationSettingsSheet(context),
+        ),
         BlocBuilder<PrayTimesCubit, PrayTimesState>(
           buildWhen: (prev, curr) => prev.isLoading != curr.isLoading,
           builder: (context, state) {

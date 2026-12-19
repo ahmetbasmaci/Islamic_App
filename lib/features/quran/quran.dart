@@ -75,6 +75,5 @@ export 'presentation/widgets/search/quran_search_suggestions.dart';
 export 'presentation/widgets/search/quran_search_surahs_suggestion_result.dart';
 export 'presentation/widgets/top_part/quran_page_top.dart';
 export 'presentation/widgets/top_part/quran_top_end_drawer_button.dart';
-export 'presentation/widgets/top_part/quran_top_home_button.dart';
 export 'presentation/widgets/top_part/quran_top_menu_button.dart';
 export 'presentation/widgets/top_part/quran_top_search_button.dart';

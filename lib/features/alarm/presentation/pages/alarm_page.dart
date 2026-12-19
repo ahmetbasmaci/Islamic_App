@@ -178,9 +178,77 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                   ),
                 );
               }),
+              const SizedBox(height: 4),
+              _BatteryReliabilityCard(
+                onOpenSettings: () => Geolocator.openAppSettings(),
+              ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _BatteryReliabilityCard extends StatelessWidget {
+  const _BatteryReliabilityCard({required this.onOpenSettings});
+
+  final VoidCallback onOpenSettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.battery_saver_rounded, color: primary, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'لضمان عمل أذان الفجر على أجهزة شاومي وأندرويد',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                    color: context.themeColors.onBackground,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'اجعل موفر البطارية «بلا قيود» وفعّل التشغيل التلقائي من إعدادات التطبيق.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.themeColors.onBackground.withValues(alpha: 0.68),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          TextButton(
+            onPressed: onOpenSettings,
+            child: const Text('الإعدادات'),
+          ),
+        ],
       ),
     );
   }

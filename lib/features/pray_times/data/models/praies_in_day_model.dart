@@ -88,12 +88,14 @@ class PraiesInDayModel {
     required Position position,
     required DateTime date,
     CalculationMethod method = CalculationMethod.muslim_world_league,
+    Madhab madhab = Madhab.shafi,
   }) {
     return PraiesInDayModel.fromOfflineCalculation(
       latitude: position.latitude,
       longitude: position.longitude,
       date: date,
       method: method,
+      madhab: madhab,
     );
   }
 

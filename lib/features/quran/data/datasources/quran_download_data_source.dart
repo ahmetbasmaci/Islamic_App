@@ -34,6 +34,8 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
     if (response.statusCode != 200)
       throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
 
+    await filesService.deleteSurahFileIfExists(surahNumber, quranReader);
+
     final int totalDataLength = response.contentLength ?? 0;
     int downloadedDataLength = 0;
 
@@ -60,6 +62,8 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
     var response = await apiConsumer.getStream(url);
     if (response.statusCode != 200)
       throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
+
+    await filesService.deleteAyahFileIfExists(surahNumber, ayahNumber, quranReader);
 
     final int totalDataLength = response.contentLength ?? 0;
     int downloadedDataLength = 0;

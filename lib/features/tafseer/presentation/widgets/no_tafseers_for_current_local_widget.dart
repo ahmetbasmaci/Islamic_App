@@ -8,21 +8,32 @@ class NoTafseersForCurrentLocalWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Icon(
-            AppIcons.warning.icon,
-            size: context.width * 0.6,
-          ),
-          Text(
-            'لا يوجد تفاسير للغة المحددة حاليا ستتم إضافة التفاسير لاحقا ان شاء الله',
-            style: AppStyles.titleLarge(context),
-            textAlign: TextAlign.center,
-          ),
-          AppGifs.sadFace,
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: context.themeColors.primary.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.menu_book_outlined,
+                size: 36,
+                color: context.themeColors.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'لا يوجد تفاسير للغة المحددة حالياً، ستتم إضافة المزيد قريباً إن شاء الله',
+              style: AppStyles.titleMedium(context),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
       ),
     );
   }

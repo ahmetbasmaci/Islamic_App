@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:zad_almumin/core/utils/resources/app_gifs.dart';
 
 class AppCircularProgressIndicator extends StatelessWidget {
   const AppCircularProgressIndicator({super.key});
@@ -7,10 +6,13 @@ class AppCircularProgressIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: AnimatedOpacity(
-        duration: const Duration(milliseconds: 400),
-        opacity: 1,
-        child: AppGifs.loading,
+      child: SizedBox(
+        width: 34,
+        height: 34,
+        child: CircularProgressIndicator(
+          strokeWidth: 2.6,
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     );
   }

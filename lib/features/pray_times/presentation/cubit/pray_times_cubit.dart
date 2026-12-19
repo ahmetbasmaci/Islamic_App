@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:adhan/adhan.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
@@ -35,6 +36,37 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     this.localStorage,
     this.notificationScheduler,
   }) : super(PrayTimesState.initial());
+
+  CalculationMethod get selectedMethod {
+    final saved = localStorage?.read<String>(AppStorageKeys.prayerCalculationMethod);
+    if (saved == null || saved.isEmpty) return CalculationMethod.muslim_world_league;
+    return CalculationMethod.values.firstWhere(
+      (m) => m.name == saved,
+      orElse: () => CalculationMethod.muslim_world_league,
+    );
+  }
+
+  Madhab get selectedMadhab {
+    final saved = localStorage?.read<String>(AppStorageKeys.prayerMadhab);
+    if (saved == null || saved.isEmpty) return Madhab.shafi;
+    return Madhab.values.firstWhere(
+      (m) => m.name == saved,
+      orElse: () => Madhab.shafi,
+    );
+  }
+
+  Future<void> updateCalculationSettings({
+    CalculationMethod? method,
+    Madhab? madhab,
+  }) async {
+    if (method != null) {
+      await localStorage?.write(AppStorageKeys.prayerCalculationMethod, method.name);
+    }
+    if (madhab != null) {
+      await localStorage?.write(AppStorageKeys.prayerMadhab, madhab.name);
+    }
+    await _updatePrayerTimes(currentPageDate);
+  }
 
   Future<LocationPermissionStatus> checkLocationPermission() =>
       locationDetector.checkPermissionStatus();
@@ -153,6 +185,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
         latitude: fallback.$1,
         longitude: fallback.$2,
         date: date,
+        method: selectedMethod,
+        madhab: selectedMadhab,
       );
       final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
       _markNextPrayer(dayModel, DateTime.now());
@@ -173,6 +207,34 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       return;
     }
 
+    final hasCustomSettings =
+        localStorage?.hasData(AppStorageKeys.prayerCalculationMethod) == true ||
+            localStorage?.hasData(AppStorageKeys.prayerMadhab) == true;
+
+    if (hasCustomSettings) {
+      final offlineDay = PraiesInDayModel.fromPositionOffline(
+        position: position,
+        date: date,
+        method: selectedMethod,
+        madhab: selectedMadhab,
+      );
+      final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
+      _markNextPrayer(dayModel, DateTime.now());
+      emit(state.copyWith(
+        isLoading: false,
+        currentDayPrayDetailesModel: dayModel,
+        errorMessage: '',
+      ));
+      if (_isSameCalendarDay(date, DateTime.now())) {
+        unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
+          dayModel,
+          enabledMap: _readAdhanEnabledMap(),
+        ));
+      }
+      _startCountdownTimer();
+      return;
+    }
+
     final result = await getPrayTimeseCase.call(
       GetPrayTimeParams(position: position, date: date),
     );
@@ -182,6 +244,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
         final offlineDay = PraiesInDayModel.fromPositionOffline(
           position: position!,
           date: date,
+          method: selectedMethod,
+          madhab: selectedMadhab,
         );
         final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
         _markNextPrayer(dayModel, DateTime.now());

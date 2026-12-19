@@ -347,6 +347,13 @@ class LocalNotificationScheduler implements INotificationScheduler {
         audioAttributesUsage: AudioAttributesUsage.alarm,
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
+        actions: <AndroidNotificationAction>[
+          AndroidNotificationAction(
+            'stop_adhan',
+            'إيقاف الأذان',
+            cancelNotification: true,
+          ),
+        ],
       ),
       iOS: DarwinNotificationDetails(presentSound: true),
     );
