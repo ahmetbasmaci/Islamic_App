@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
@@ -8,6 +11,7 @@ import '../../../../core/utils/resources/resources.dart';
 import '../../quran.dart';
 
 abstract class IQuranDataDataSource {
+  Future<void> ensureLoaded();
   List<Surah> get alSurahs;
   bool get isEmpty;
   bool get isNotEmpty;
@@ -57,6 +61,13 @@ class QuranDataDataSource implements IQuranDataDataSource {
     // _loadSurahs();
   }
   List<Surah> _surahs = [];
+  Future<void>? _loadFuture;
+
+  @override
+  Future<void> ensureLoaded() {
+    if (_surahs.isNotEmpty) return Future.value();
+    return _loadFuture ??= loadSurahs();
+  }
   @override
   bool get isEmpty => _surahs.isEmpty;
   @override
@@ -181,9 +192,15 @@ class QuranDataDataSource implements IQuranDataDataSource {
   }
 
   Future<void> loadSurahs() async {
-    List<dynamic> data = await _jsonService.readJson(AppJsonPaths.allQuranPath);
-    if (data.isEmpty) return;
-    _surahs = data.map((e) => Surah.fromJson(e)).toList();
+    if (_surahs.isNotEmpty) return;
+    try {
+      final rawJson = await rootBundle.loadString(AppJsonPaths.allQuranPath);
+      _surahs = await compute(_parseSurahsInIsolate, rawJson);
+    } catch (_) {
+      final List<dynamic> data = await _jsonService.readJson(AppJsonPaths.allQuranPath);
+      if (data.isEmpty) return;
+      _surahs = data.map((e) => Surah.fromJson(e)).toList();
+    }
   }
 
   @override
@@ -295,4 +312,9 @@ class QuranDataDataSource implements IQuranDataDataSource {
     bool fileExist = await _fileService.checkIfAyahFileDownloaded(surahNumber, ayahNumber, reader);
     return fileExist;
   }
+}
+
+List<Surah> _parseSurahsInIsolate(String rawJson) {
+  final List<dynamic> data = json.decode(rawJson) as List<dynamic>;
+  return data.map((e) => Surah.fromJson(e)).toList();
 }

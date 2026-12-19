@@ -18,13 +18,11 @@ import '../../features/quran/quran.dart';
 import '../../features/settings/settings.dart';
 import '../../features/azkar/azkar.dart';
 import '../../features/onboarding/pages/onboarding_page.dart';
-import '../../features/splash/pages/splash_page.dart';
 import '../../src/injection_container.dart';
 import 'resources/app_constants.dart';
 
 enum AppRoutes {
-  root("/Splash"),
-  splash("/Splash"),
+  root("/quran"),
 
   // Primary Bottom Shell Tabs
   quran("/quran"),
@@ -58,18 +56,13 @@ enum AppRoutes {
 }
 
 GoRouter appRouter = GoRouter(
-  initialLocation: AppRoutes.root.path,
+  initialLocation: AppRoutes.quran.path,
   navigatorKey: AppConstants.navigatorKey,
   observers: [
     BotToastNavigatorObserver(),
   ],
   debugLogDiagnostics: kDebugMode,
   routes: [
-    GoRoute(
-      path: AppRoutes.root.path,
-      name: AppRoutes.root.name,
-      builder: (context, state) => SplashPage(),
-    ),
     GoRoute(
       path: AppRoutes.onboarding.path,
       name: AppRoutes.onboarding.name,

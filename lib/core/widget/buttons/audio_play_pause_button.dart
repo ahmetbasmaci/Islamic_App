@@ -98,23 +98,29 @@ class AudioPlayPauseButton extends StatelessWidget {
     );
   }
 
-  void _singleAudioButoonPressed(BuildContext context , HomeQuranAudioButtonState stateBtn) {
-    var homeQuranCardCubit = context.read<HomeQuranCardCubit>();
-    HomeQuranCardState cardState = homeQuranCardCubit.state;
-    QuranCardModel quranCardModel =
+  Future<void> _singleAudioButoonPressed(
+    BuildContext context,
+    HomeQuranAudioButtonState stateBtn,
+  ) async {
+    final homeQuranCardCubit = context.read<HomeQuranCardCubit>();
+    final audioBtnCubit = context.read<HomeQuranAudioButtonCubit>();
+    final progressCubit = context.read<HomeQuranAudioProgressCubit>();
+    final reader = context.read<QuranReaderCubit>().state.selectedQuranReader;
+    final cardState = homeQuranCardCubit.state;
+    final quranCardModel =
         cardState is HomeQuranCardLoadedState ? cardState.quranCardModel : QuranCardModel.empty();
 
-    context.read<HomeQuranAudioButtonCubit>().playPause(
-          quranCardModel: quranCardModel,
-          quranReader: context.read<QuranReaderCubit>().state.selectedQuranReader,
-          onComplate: () => _onComplateSingleAudio(
-            context: context,
-            homeQuranCardCubit: homeQuranCardCubit,
-            quranCardModel: quranCardModel,
-          ),
-        );
-    if (stateBtn is! HomeQuranAudioButtonPlayingState) {
-      context.read<HomeQuranAudioProgressCubit>().updatePorgress();
+    final isNowPlaying = await audioBtnCubit.playPause(
+      quranCardModel: quranCardModel,
+      quranReader: reader,
+      onComplate: () => _onComplateSingleAudio(
+        audioBtnCubit: audioBtnCubit,
+        homeQuranCardCubit: homeQuranCardCubit,
+        quranCardModel: quranCardModel,
+      ),
+    );
+    if (isNowPlaying && !progressCubit.isClosed) {
+      progressCubit.updatePorgress();
     }
   }
 
@@ -178,11 +184,11 @@ class AudioPlayPauseButton extends StatelessWidget {
   }
 
   void _onComplateSingleAudio({
-    required BuildContext context,
+    required HomeQuranAudioButtonCubit audioBtnCubit,
     required HomeQuranCardCubit homeQuranCardCubit,
     required QuranCardModel quranCardModel,
   }) {
-    context.read<HomeQuranAudioButtonCubit>().pause();
+    audioBtnCubit.pause();
     homeQuranCardCubit.setNextAyah(
       quranCardModel.surahNumber,
       quranCardModel.ayahNumber,

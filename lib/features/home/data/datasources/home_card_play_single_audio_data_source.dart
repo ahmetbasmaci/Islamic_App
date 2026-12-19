@@ -40,37 +40,102 @@ class HomeCardPlayPauseSingleAudioDataSource
     QuranReader quranReader,
     Function onComplate,
   ) async {
-    try {
-      final localPath = fileService.ayahPath(
-        quranCardModel.surahNumber,
-        quranCardModel.ayahNumber,
-        quranReader,
-      );
-      String sourcePath;
-      if (File(localPath).existsSync()) {
-        sourcePath = localPath;
-      } else {
-        final conn = await appInternetConnection.checkAppConnectivity();
-        if (conn == AppConnectivityResult.none) {
-          throw AudioException('لا يوجد اتصال بالإنترنت');
-        }
-        sourcePath = ayahApi.getAyahDownloadUrl(
-          quranCardModel.surahNumber,
-          quranCardModel.ayahNumber,
-          quranReader,
-        );
-      }
-
-      final audioFile = AudioFile(
-        path: sourcePath,
-        metasTitle: quranCardModel.surahName,
-        metasArtist: '${quranCardModel.surahNumber}:${quranCardModel.ayahNumber}',
-        metasAlbum: quranCardModel.ayahNumber.toString(),
-      );
-      return await audioService.playPauseSingleAudio(audioFile, onComplate);
-    } catch (e) {
-      if (e is AudioException) rethrow;
-      throw AudioException(e.toString());
+    if (quranCardModel.surahNumber <= 0 || quranCardModel.ayahNumber <= 0) {
+      throw AudioException('تعذّر تحميل بيانات الآية؛ يرجى تحديث البطاقة.');
     }
+
+    await fileService.ensureInitialized();
+
+    final localAyahPath = fileService.ayahPath(
+      quranCardModel.surahNumber,
+      quranCardModel.ayahNumber,
+      quranReader,
+    );
+    final localSurahAyahPath = fileService.ayahFromSurahPath(
+      quranCardModel.surahNumber,
+      quranCardModel.ayahNumber,
+      quranReader,
+    );
+
+    // 1. Prefer valid non-empty cached local MP3 if already downloaded
+    final validLocalPath = _resolveValidLocalFile(localAyahPath) ??
+        _resolveValidLocalFile(localSurahAyahPath);
+
+    if (validLocalPath != null) {
+      try {
+        return await _playFromSource(
+          sourcePath: validLocalPath,
+          quranCardModel: quranCardModel,
+          onComplate: onComplate,
+        );
+      } catch (_) {
+        // Corrupt local file -> delete it and seamlessly fall back to live streaming
+        try {
+          await File(validLocalPath).delete();
+        } catch (_) {}
+      }
+    }
+
+    // 2. Stream directly over HTTPS without forcing a slow pre-download
+    final conn = await appInternetConnection.checkAppConnectivity();
+    if (conn == AppConnectivityResult.none) {
+      throw AudioException('لا يوجد اتصال بالإنترنت لتشغيل التلاوة.');
+    }
+
+    final primaryUrl = ayahApi.getAyahDownloadUrl(
+      quranCardModel.surahNumber,
+      quranCardModel.ayahNumber,
+      quranReader,
+    );
+
+    try {
+      return await _playFromSource(
+        sourcePath: primaryUrl,
+        quranCardModel: quranCardModel,
+        onComplate: onComplate,
+      );
+    } catch (_) {
+      // 3. Automatic fallback to Alafasy mirror if selected reader URL failed
+      if (quranReader != QuranReader.alafasi) {
+        try {
+          final fallbackUrl = ayahApi.getAyahDownloadUrl(
+            quranCardModel.surahNumber,
+            quranCardModel.ayahNumber,
+            QuranReader.alafasi,
+          );
+          return await _playFromSource(
+            sourcePath: fallbackUrl,
+            quranCardModel: quranCardModel,
+            onComplate: onComplate,
+          );
+        } catch (_) {}
+      }
+      throw AudioException('تعذّر تشغيل تلاوة الآية؛ يرجى التحقق من الاتصال بالإنترنت.');
+    }
+  }
+
+  String? _resolveValidLocalFile(String path) {
+    final file = File(path);
+    if (!file.existsSync()) return null;
+    try {
+      if (file.lengthSync() > 1024) return path;
+      // Clean up empty/corrupt partial file left by older builds
+      file.deleteSync();
+    } catch (_) {}
+    return null;
+  }
+
+  Future<bool> _playFromSource({
+    required String sourcePath,
+    required QuranCardModel quranCardModel,
+    required Function onComplate,
+  }) async {
+    final audioFile = AudioFile(
+      path: sourcePath,
+      metasTitle: quranCardModel.surahName,
+      metasArtist: '${quranCardModel.surahNumber}:${quranCardModel.ayahNumber}',
+      metasAlbum: quranCardModel.ayahNumber.toString(),
+    );
+    return audioService.playPauseSingleAudio(audioFile, onComplate);
   }
 }

@@ -8,103 +8,30 @@ part 'home_quran_audio_button_state.dart';
 
 class HomeQuranAudioButtonCubit extends Cubit<HomeQuranAudioButtonState> {
   final HomeCardPlayPauseSingleAudioUseCase _playPauseSingleAudioUseCase;
-  final CheckIfAyahDownloadedBeforeUseCase _checkIfAyahDownloadedBeforeUsecase;
-  final DownloadReaderAyahUseCase _downloadReaderAyahUseCase;
 
   HomeQuranAudioButtonCubit({
     required HomeCardPlayPauseSingleAudioUseCase playPauseSingleAudioUseCase,
     required CheckIfAyahDownloadedBeforeUseCase checkIfAyahDownloadedBeforeUsecase,
     required DownloadReaderAyahUseCase downloadReaderAyahUseCase,
   })  : _playPauseSingleAudioUseCase = playPauseSingleAudioUseCase,
-        _checkIfAyahDownloadedBeforeUsecase = checkIfAyahDownloadedBeforeUsecase,
-        _downloadReaderAyahUseCase = downloadReaderAyahUseCase,
         super(HomeQuranAudioButtonPausingState());
 
-  void playPause({
+  Future<bool> playPause({
     required QuranCardModel quranCardModel,
     required QuranReader quranReader,
     required Function onComplate,
   }) async {
-    bool fileDownloaded = state is HomeQuranAudioButtonPlayingState ? true : false;
-
-    if (state is! HomeQuranAudioButtonPlayingState) {
-      //if not playing then check if ayah downloaded before, if not download it
-      fileDownloaded = await _checkIfFileDownloaded(quranCardModel.surahNumber, quranCardModel.ayahNumber, quranReader);
-    }
-    if (!fileDownloaded) {
-      var result = await _downloadReaderAyahUseCase.call(
-        DownloadAyahParams(
-          surahNumber: quranCardModel.surahNumber,
-          ayahNumber: quranCardModel.ayahNumber,
-          quranReader: quranReader,
-        ),
-      );
-
-      result.fold(
-        (l) => emit(HomeQuranAudioButtonFieldState(l.message)),
-        (downloadStream) async {
-          await downloadStream.forEach(
-            (value) async {
-              if (value >= 1) {
-                fileDownloaded =
-                    await _checkIfFileDownloaded(quranCardModel.surahNumber, quranCardModel.ayahNumber, quranReader);
-                if (!fileDownloaded) {
-                  emit(HomeQuranAudioButtonFieldState('Error while downloading ayah: ${quranCardModel.surahName}'));
-                  return;
-                }
-                _callPlyPauseMethod(
-                  quranCardModel: quranCardModel,
-                  quranReader: quranReader,
-                  onComplate: onComplate,
-                );
-              } else {
-                emit(HomeQuranAudioButtonLoadingState(downloadValue: value));
-              }
-            },
-          );
-        },
-      );
-    } else {
-      _callPlyPauseMethod(
-        quranCardModel: quranCardModel,
-        quranReader: quranReader,
-        onComplate: onComplate,
-      );
+    if (quranCardModel.surahNumber <= 0 || quranCardModel.ayahNumber <= 0) {
+      emit(const HomeQuranAudioButtonFieldState('يرجى الانتظار حتى يتم تحميل الآية'));
+      return false;
     }
 
-    // var operationSuccesState = state is HomeQuranAudioButtonPlayingState
-    //     ? HomeQuranAudioButtonPausingState()
-    //     : HomeQuranAudioButtonPlayingState();
+    final wasPlaying = state is HomeQuranAudioButtonPlayingState;
+    if (!wasPlaying) {
+      emit(const HomeQuranAudioButtonLoadingState(downloadValue: 0.4));
+    }
 
-    // emit(HomeQuranAudioButtonLoadingState());
-
-    // var result = await playPauseSingleAudioUseCase.call(
-    //   PlayAudioParams(
-    //     ayahs: quranCardModel,
-    //     quranReader: quranReader,
-    //     onComplated: () => _onAudioComplated(onComplate),
-    //   ),
-    // );
-
-    // result.fold(
-    //   (l) {
-    //     // emit(HomeQuranAudioButtonPausingState());
-    //     emit(HomeQuranAudioButtonFieldState(l.message));
-    //   },
-    //   (r) => emit(operationSuccesState),
-    // );
-  }
-
-  void _callPlyPauseMethod({
-    required QuranCardModel quranCardModel,
-    required QuranReader quranReader,
-    required Function onComplate,
-  }) async {
-    var operationSuccesState = state is HomeQuranAudioButtonPlayingState
-        ? HomeQuranAudioButtonPausingState()
-        : HomeQuranAudioButtonPlayingState();
-
-    var result = await _playPauseSingleAudioUseCase.call(
+    final result = await _playPauseSingleAudioUseCase.call(
       PlayAudioParams(
         ayahs: quranCardModel,
         quranReader: quranReader,
@@ -112,34 +39,32 @@ class HomeQuranAudioButtonCubit extends Cubit<HomeQuranAudioButtonState> {
       ),
     );
 
+    if (isClosed) return false;
+
+    bool startedPlaying = false;
     result.fold(
-      (l) {
-        // emit(QuranAudioButtonPausingState());
-        emit(HomeQuranAudioButtonFieldState(l.message));
+      (failure) {
+        emit(HomeQuranAudioButtonFieldState(failure.message));
+        emit(HomeQuranAudioButtonPausingState());
       },
-      (r) => emit(operationSuccesState),
+      (isNowPlaying) {
+        startedPlaying = isNowPlaying;
+        emit(
+          isNowPlaying
+              ? HomeQuranAudioButtonPlayingState()
+              : HomeQuranAudioButtonPausingState(),
+        );
+      },
     );
-  }
-
-  Future<bool> _checkIfFileDownloaded(int surahNumber, int ayahNumebr, QuranReader quranReader) async {
-    bool fileDownloaded = false;
-    var resultCheckAyahIdDownload = await _checkIfAyahDownloadedBeforeUsecase.call(
-        CheckIfAyahDownloadedBeforeParams(surahNumber: surahNumber, ayahNumber: ayahNumebr, quranReader: quranReader));
-
-    resultCheckAyahIdDownload.fold(
-      (l) => emit(HomeQuranAudioButtonFieldState(l.message)),
-      (isDownloaded) => fileDownloaded = isDownloaded,
-    );
-
-    return fileDownloaded;
+    return startedPlaying;
   }
 
   void pause() {
-    emit(HomeQuranAudioButtonPausingState());
+    if (!isClosed) emit(HomeQuranAudioButtonPausingState());
   }
 
   void _onAudioComplated(Function onComplate) {
-    // emit(HomeQuranAudioButtonPausingState());
+    if (!isClosed) emit(HomeQuranAudioButtonPausingState());
     onComplate();
   }
 }

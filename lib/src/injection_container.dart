@@ -70,25 +70,43 @@ class GetItManager {
 
   final _sl = GetIt.instance;
 
-  Future<void> init() async {
-    await _initExternal();
-
-    await _initTheme();
-    await _initLcoale();
-    await _initQuran();
-    await _initAzkar();
-    await _initAlarm();
-    await _initPrayTimes();
-    await _initHome();
-    await _initTafseer();
-    await _initQuranReaderSurahDownload();
-    await _initQuranQuestions();
-    await _initAppDeveloper();
-    await _initFavorite();
-    await _initFavoriteButton();
+  void initSync() {
+    _initExternalSync();
+    _initTheme();
+    _initLcoale();
+    _initQuranSync();
+    _initAzkar();
+    _initAlarm();
+    _initPrayTimes();
+    _initHome();
+    _initTafseer();
+    _initQuranReaderSurahDownload();
+    _initQuranQuestionsSync();
+    _initAppDeveloper();
+    _initFavorite();
+    _initFavoriteButton();
   }
 
-  Future _initExternal() async {
+  /// Warms up heavy JSON/DB/notification data in background isolates after first frame.
+  Future<void> warmUpBackgroundData() async {
+    await Future.wait([
+      ensureQuranDataLoaded(),
+      _sl<INotificationScheduler>().init(),
+      ensureQuranQuestionsLoaded(),
+    ]);
+  }
+
+  Future<void> ensureQuranDataLoaded() => _sl<IQuranDataDataSource>().ensureLoaded();
+
+  Future<void> ensureQuranQuestionsLoaded() =>
+      _sl<IQuranQuestionGetRandomPageStartAyahDataSource>().ensureLoaded();
+
+  Future<void> init() async {
+    initSync();
+    await warmUpBackgroundData();
+  }
+
+  void _initExternalSync() {
     //!External
     _sl.registerLazySingleton<IAudioPlayer>(() => AudioPlayer());
     _sl.registerLazySingleton<IAyahApi>(() => AyahApi());
@@ -98,12 +116,9 @@ class GetItManager {
     _sl.registerLazySingleton<ILocationDetector>(() => LocationDetector());
     _sl.registerLazySingleton<IJsonService>(() => JsonService());
     _sl.registerLazySingleton<IFilesService>(() => FilesService());
-    final notificationScheduler = LocalNotificationScheduler();
-    await notificationScheduler.init();
-    _sl.registerLazySingleton<INotificationScheduler>(() => notificationScheduler);
+    _sl.registerLazySingleton<INotificationScheduler>(() => LocalNotificationScheduler());
     _sl.registerLazySingleton<IDatabaseManager>(
       () => DatabaseManager(),
-      // () => DatabaseManager()..deleteDB(),//when you want to delete the database
       dispose: (databaseManager) async {
         await databaseManager.closeDatabase();
       },
@@ -257,15 +272,15 @@ class GetItManager {
         ));
   }
 
-  Future _initQuran() async {
+  void _initQuranSync() {
     //!DataSource
-    QuranDataDataSource quranDataDataSource = QuranDataDataSource(
-      localStorage: _sl(),
-      jsonService: _sl(),
-      fileService: _sl(),
+    _sl.registerLazySingleton<IQuranDataDataSource>(
+      () => QuranDataDataSource(
+        localStorage: _sl(),
+        jsonService: _sl(),
+        fileService: _sl(),
+      ),
     );
-    await quranDataDataSource.loadSurahs();
-    _sl.registerLazySingleton<IQuranDataDataSource>(() => quranDataDataSource);
     _sl.registerLazySingleton<IMushafQiraatDataSource>(
       () => MushafQiraatDataSource(localStorage: _sl()),
     );
@@ -429,13 +444,10 @@ class GetItManager {
     );
   }
 
-  Future _initQuranQuestions() async {
+  void _initQuranQuestionsSync() {
     //!DataSource
-    QuranQuestionGetRandomPageStartAyahDataSource quranQuestionGetRandomPageStartAyahDataSource =
-        QuranQuestionGetRandomPageStartAyahDataSource(jsonService: _sl());
-    await quranQuestionGetRandomPageStartAyahDataSource.loadPagesFirstAyahs();
     _sl.registerLazySingleton<IQuranQuestionGetRandomPageStartAyahDataSource>(
-      () => quranQuestionGetRandomPageStartAyahDataSource,
+      () => QuranQuestionGetRandomPageStartAyahDataSource(jsonService: _sl()),
     );
 
     _sl.registerLazySingleton<IQuranQuestionSaveToDbDataSource>(

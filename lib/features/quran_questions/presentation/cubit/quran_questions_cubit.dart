@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:zad_almumin/core/utils/params/params.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 import '../../../../core/utils/enums/enums.dart';
 import '../../../quran/quran.dart';
 import '../../quran_questions.dart';
@@ -136,8 +137,10 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
     emit(state.copyWith(selectedDropDownAnswerPage: newVal));
   }
 
-  void updateAyah() {
-    Ayah ayah = getRandomPageStartAyah;
+  Future<void> updateAyah() async {
+    await GetItManager.instance.ensureQuranQuestionsLoaded();
+    if (isClosed) return;
+    final Ayah ayah = getRandomPageStartAyah;
 
     emit(
       state.copyWith(

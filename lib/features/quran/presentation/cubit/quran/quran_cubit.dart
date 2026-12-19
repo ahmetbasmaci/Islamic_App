@@ -9,6 +9,7 @@ import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 
 import '../../../../tafseer/tafseer.dart';
 part 'quran_state.dart';
@@ -52,6 +53,14 @@ class QuranCubit extends Cubit<QuranState> {
     ));
 
     _updateCurrentPageInfo(initialIndex);
+
+    // If allQuran.json is still parsing in background isolate on cold start,
+    // refresh page metadata seamlessly once it finishes.
+    if (isEmpty) {
+      GetItManager.instance.ensureQuranDataLoaded().then((_) {
+        if (!isClosed) _updateCurrentPageInfo(_currentPageIndex);
+      });
+    }
   }
 
   void disposePage() {
