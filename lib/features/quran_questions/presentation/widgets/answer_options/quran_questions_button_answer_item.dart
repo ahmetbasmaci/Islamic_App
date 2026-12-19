@@ -140,29 +140,42 @@ class _QuranQuestionsButtonAnswerItemState extends State<QuranQuestionsButtonAns
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'الجزء ${model.juz.arabicNumber}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w800,
-                          color: isCorrect || isWrong ? textColor : primary,
-                        ),
-                      ),
-                      if (state.questionType == QuestionType.ayahInJuzAndPage) ...[
-                        const SizedBox(height: 3),
+                      if (state.answerStep == QuizAnswerStep.selectPage ||
+                          (state.answerStep == QuizAnswerStep.completed &&
+                              state.juzAnsweredCorrectly &&
+                              state.questionType == QuestionType.ayahInJuzAndPage)) ...[
                         Text(
                           'صفحة ${model.page.arabicNumber}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: textColor.withValues(alpha: 0.8),
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: isCorrect || isWrong ? textColor : primary,
                           ),
                         ),
-                      ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'في الجزء ${model.juz.arabicNumber}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: textColor.withValues(alpha: 0.72),
+                          ),
+                        ),
+                      ] else
+                        Text(
+                          'الجزء ${model.juz.arabicNumber}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w800,
+                            color: isCorrect || isWrong ? textColor : primary,
+                          ),
+                        ),
                     ],
                   ),
                 ),

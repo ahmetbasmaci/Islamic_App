@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/extentions/enum_extentions.dart';
 import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
+import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
@@ -360,6 +361,61 @@ void main() {
       );
       expect(LocalNotificationScheduler.mondayThursdayFastingHadiths.length, greaterThanOrEqualTo(10));
       expect(LocalNotificationScheduler.whiteDaysFastingHadiths.length, greaterThanOrEqualTo(8));
+    });
+
+    test('Hadith, Azkar JSON assets & notifications contain zero modern Al-Albani/Salafi grading tags', () {
+      final banned = RegExp(r'ألباني|الباني|الألباني|الالباني|ابن باز|بن باز|عثيمين|العثيمين|الفوزان');
+      final azkarText = File('assets/database/azkar/allazkar.json').readAsStringSync();
+      final hadithText = File('assets/database/hadith/allHadith.json').readAsStringSync();
+      expect(banned.hasMatch(azkarText), isFalse);
+      expect(banned.hasMatch(hadithText), isFalse);
+      for (final pool in [
+        LocalNotificationScheduler.dailyQuranVirtueHadiths,
+        LocalNotificationScheduler.mondayThursdayFastingHadiths,
+        LocalNotificationScheduler.whiteDaysFastingHadiths,
+        LocalNotificationScheduler.palestineDuas,
+      ]) {
+        expect(pool.any((s) => banned.hasMatch(s)), isFalse);
+      }
+    });
+
+    test('first_ayahs_from_each_page.json maps all 604 pages to authentic Madinah Juz & Surahs', () {
+      final raw = json.decode(
+        File('assets/database/quran/first_ayahs_from_each_page.json').readAsStringSync(),
+      ) as List<dynamic>;
+      expect(raw.length, 30);
+      final totalPages = raw.fold<int>(0, (sum, juz) => sum + (juz as List).length);
+      expect(totalPages, 604);
+
+      // Regression: Juz 5 Page 4 MUST be Surah An-Nisa (surahNumber == 4), NOT Al-Baqarah!
+      final juz5Page4 = (raw[4] as List)[3] as Map<String, dynamic>;
+      expect(juz5Page4['juz'], 5);
+      expect(juz5Page4['page'], 4);
+      expect(juz5Page4['surahNumber'], 4);
+
+      // Juz 1 Page 5 MUST be Al-Baqarah ayah 25
+      final juz1Page5 = (raw[0] as List)[4] as Map<String, dynamic>;
+      expect(juz1Page5['juz'], 1);
+      expect(juz1Page5['page'], 5);
+      expect(juz1Page5['surahNumber'], 2);
+      expect(juz1Page5['numberInSurah'], 25);
+    });
+
+    test('Mp3QuranTimingService provides unified full-surah URLs & exact ayah lookup for Hafs and Shubah', () {
+      expect(Mp3QuranTimingService.timingReadId(QuranReader.shubahAlHudhaifi), 305);
+      expect(Mp3QuranTimingService.timingReadId(QuranReader.shubahAhmadDeeban), 276);
+      expect(Mp3QuranTimingService.timingReadId(QuranReader.alafasi), 123);
+      expect(
+        Mp3QuranTimingService.surahMp3Url(QuranReader.alafasi, 2),
+        'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002.mp3',
+      );
+      const sampleSegments = [
+        AyahTimingSegment(ayahNumber: 1, startMs: 0, endMs: 5000),
+        AyahTimingSegment(ayahNumber: 2, startMs: 5000, endMs: 12000),
+        AyahTimingSegment(ayahNumber: 3, startMs: 12000, endMs: 20000),
+      ];
+      expect(Mp3QuranTimingService.findStartMsForAyah(sampleSegments, 3), 12000);
+      expect(Mp3QuranTimingService.findAyahAtPositionMs(sampleSegments, 15500), 3);
     });
   });
 }

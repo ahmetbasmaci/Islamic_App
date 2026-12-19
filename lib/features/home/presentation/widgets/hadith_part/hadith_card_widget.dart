@@ -1,78 +1,223 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/widget/buttons/copy_button.dart';
+import 'package:zad_almumin/core/widget/buttons/share_button.dart';
+import 'package:zad_almumin/features/favorite_button/presentation/widgets/favorite_button.dart';
 import 'package:zad_almumin/features/home/home.dart';
-
-import '../../../../../config/local/l10n.dart';
-import '../../../../../core/utils/resources/resources.dart';
-import '../../../../../core/widget/app_card_widgets/app_card_widgets.dart';
-import '../../../../../core/widget/space/space.dart';
 
 class HadithCardWidget extends StatelessWidget {
   final HadithCardModel hadithCardModel;
   final bool fromFavoritePage;
-  final Function? onReferesh;
+  final VoidCallback? onReferesh;
 
-  const HadithCardWidget({super.key, required this.hadithCardModel, required this.onReferesh})
-      : fromFavoritePage = false;
-  const HadithCardWidget.fromFavorite({super.key, required this.hadithCardModel})
-      : fromFavoritePage = true,
+  const HadithCardWidget({
+    super.key,
+    required this.hadithCardModel,
+    required this.onReferesh,
+  }) : fromFavoritePage = false;
+
+  const HadithCardWidget.fromFavorite({
+    super.key,
+    required this.hadithCardModel,
+  })  : fromFavoritePage = true,
         onReferesh = null;
 
   @override
   Widget build(BuildContext context) {
-    return AppCardContent(
-      topPartWidget: _toppartWidget(context),
-      centerPartWidget: _centerPartWidget(context),
-      footerPartWidget: _footerPartWidget(),
-    );
-  }
+    final isDark = context.isDark;
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final secondary = context.themeColors.secondary;
+    final onBg = context.themeColors.onBackground;
 
-  Widget _toppartWidget(BuildContext context) {
-    String title = AppStrings.of(context).hadithTitle;
-    return fromFavoritePage
-        ? AppCardTopPartHadith.fromFavorite(title: title)
-        : AppCardTopPartHadith(title: title, onReferesh: onReferesh);
-  }
+    final sanad = hadithCardModel.hadithSanad.trim();
+    final matn = hadithCardModel.hadithText.trim();
+    final bookName = hadithCardModel.hadithBookName.trim();
+    final chapterBook = hadithCardModel.chapterBookname.trim();
+    final chapterName = hadithCardModel.chapterName.trim();
+    final fullCopy = sanad.isNotEmpty ? '$sanad\n$matn' : matn;
 
-  Widget _centerPartWidget(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        AppCardCenterPartWidget(content: '${hadithCardModel.hadithSanad}\n${hadithCardModel.hadithText}'),
-        _hadithProps(context, hadithCardModel),
-      ],
-    );
-  }
+    return Container(
+      margin: fromFavoritePage
+          ? EdgeInsets.zero
+          : const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.045),
+            blurRadius: 14,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(19),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Compact Header Row
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 12, 14, 0),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: secondary.withValues(alpha: isDark ? 0.2 : 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.auto_stories_rounded, size: 14, color: secondary),
+                        const SizedBox(width: 5),
+                        Text(
+                          'حديث اليوم',
+                          style: TextStyle(
+                            fontSize: 12.2,
+                            fontWeight: FontWeight.w800,
+                            color: secondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (bookName.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        bookName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: onBg.withValues(alpha: 0.6),
+                        ),
+                      ),
+                    ),
+                  ] else
+                    const Spacer(),
+                  if (!fromFavoritePage && onReferesh != null)
+                    IconButton(
+                      tooltip: 'حديث آخر',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.refresh_rounded, size: 20, color: primary),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        onReferesh!();
+                      },
+                    ),
+                ],
+              ),
+            ),
 
-  Widget _hadithProps(BuildContext context, HadithCardModel hadithCardModel) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        const Divider(
-          height: 50,
-          indent: 50,
-          endIndent: 50,
+            // Hadith Sanad & Matn Body (tight, readable, zero wasted voids)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (sanad.isNotEmpty) ...[
+                    Text(
+                      sanad,
+                      textAlign: TextAlign.right,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.55,
+                        color: onBg.withValues(alpha: 0.62),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                  ],
+                  Text(
+                    matn,
+                    textAlign: TextAlign.right,
+                    textDirection: TextDirection.rtl,
+                    style: TextStyle(
+                      fontSize: 16.5,
+                      height: 1.8,
+                      fontWeight: FontWeight.w600,
+                      color: onBg.withValues(alpha: 0.94),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Compact Metadata Chips (Book / Chapter / Hadith #)
+            if (chapterBook.isNotEmpty || chapterName.isNotEmpty || hadithCardModel.hadithId > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: isDark ? 0.12 : 0.055),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (chapterBook.isNotEmpty) _metaChip(chapterBook, onBg),
+                      if (chapterName.isNotEmpty) _metaChip('باب: $chapterName', onBg),
+                      if (hadithCardModel.hadithId > 0)
+                        _metaChip('رقم ${hadithCardModel.hadithId.arabicNumber}', primary),
+                    ],
+                  ),
+                ),
+              ),
+
+            // Slim Footer Row
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: onBg.withValues(alpha: isDark ? 0.03 : 0.02),
+                border: Border(top: BorderSide(color: border.withValues(alpha: 0.65))),
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      bookName.isNotEmpty ? bookName : 'حديث شريف',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: onBg.withValues(alpha: 0.56),
+                      ),
+                    ),
+                  ),
+                  CopyButton(content: fullCopy),
+                  ShareButton(content: fullCopy),
+                  FavoriteButton(item: hadithCardModel),
+                ],
+              ),
+            ),
+          ],
         ),
-        _hadithPropItem(context, AppStrings.of(context).hadithBookName, hadithCardModel.hadithBookName),
-        _hadithPropItem(context, AppStrings.of(context).categoryBookname, hadithCardModel.chapterBookname),
-        _hadithPropItem(context, AppStrings.of(context).chapterName, hadithCardModel.chapterName),
-        _hadithPropItem(context, AppStrings.of(context).hadithId, hadithCardModel.hadithId.toString()),
-      ],
+      ),
     );
   }
 
-  Widget _hadithPropItem(BuildContext context, String title, String value) {
-    return Wrap(
-      children: <Widget>[
-        Text('$title:', style: AppStyles.bodyMediumBold(context)),
-        HorizontalSpace(AppSizes.spaceBetweanParts),
-        Text(value),
-      ],
-    );
-  }
-
-  Widget _footerPartWidget() {
-    return AppCardContentFooterPartButtons(
-      content: hadithCardModel.hadithText,
-      item: hadithCardModel,
+  Widget _metaChip(String text, Color color) {
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 11.5,
+        height: 1.4,
+        fontWeight: FontWeight.w600,
+        color: color.withValues(alpha: 0.78),
+      ),
     );
   }
 }

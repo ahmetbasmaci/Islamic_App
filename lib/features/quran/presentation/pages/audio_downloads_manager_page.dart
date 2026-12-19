@@ -13,9 +13,12 @@ import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 
-/// Unified offline Quran audio downloads manager supporting both Hafs (EveryAyah)
-/// and Shu'bah (MP3Quran) reciters, with storage tracking, Juz 'Amma batch download,
-/// and per-surah / per-reciter cache cleanup.
+/// Unified offline Quran audio downloads manager supporting EVERY Riwayah & reciter
+/// on the exact same pattern:
+///   1. Download any single Surah (1..114)
+///   2. Download any complete Juz (1..30)
+///   3. Download the complete Mushaf (all 114 Surahs)
+/// Plus offline millisecond timing pre-caching, storage tracking, and cleanup.
 class AudioDownloadsManagerPage extends StatefulWidget {
   const AudioDownloadsManagerPage({super.key});
 
@@ -26,6 +29,7 @@ class AudioDownloadsManagerPage extends StatefulWidget {
 class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
   late QiraahRiwayah _riwayah;
   late QuranReader _selectedReader;
+  int _selectedJuz = 30;
   Set<int> _downloadedSurahs = {};
   int _usedBytes = 0;
   bool _loadingStats = true;
@@ -35,6 +39,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
   final Map<int, double> _downloadingProgress = {};
   bool _batchDownloading = false;
   bool _cancelBatchRequested = false;
+  String _batchStatusLabel = '';
 
   @override
   void initState() {
@@ -69,6 +74,17 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     return '${mb.toStringAsFixed(1)} م.ب';
   }
 
+  List<int> _surahNumbersInJuz(int juz) {
+    final allSurahs = context.read<QuranCubit>().allSurahs;
+    final result = <int>[];
+    for (final s in allSurahs) {
+      if (s.ayahs.any((a) => a.juz == juz)) {
+        result.add(s.number);
+      }
+    }
+    return result;
+  }
+
   Future<bool> _downloadSingleSurah(int surahNumber) async {
     if (_downloadingProgress.containsKey(surahNumber)) return false;
     setState(() => _downloadingProgress[surahNumber] = 0.01);
@@ -92,7 +108,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
             setState(() => _downloadingProgress[surahNumber] = progress);
           }
           ok = true;
-        } catch (e) {
+        } catch (_) {
           if (mounted) {
             ToatsHelper.showError('انقطع التحميل — تأكد من الاتصال بالإنترنت');
           }
@@ -107,9 +123,18 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     return ok;
   }
 
-  Future<void> _downloadJuzAmma() async {
+  Future<void> _downloadSurahBatch({
+    required List<int> surahNumbers,
+    required String batchTitle,
+  }) async {
     if (_batchDownloading) {
       setState(() => _cancelBatchRequested = true);
+      return;
+    }
+
+    final pending = surahNumbers.where((n) => !_downloadedSurahs.contains(n)).toList();
+    if (pending.isEmpty) {
+      ToatsHelper.show('جميع سور $batchTitle محمّلة مسبقاً لهذا القارئ');
       return;
     }
 
@@ -117,12 +142,16 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     setState(() {
       _batchDownloading = true;
       _cancelBatchRequested = false;
+      _batchStatusLabel = 'جارٍ تحميل $batchTitle (٠ / ${pending.length.arabicNumber})';
     });
 
     int completedCount = 0;
-    for (int surah = 78; surah <= 114; surah++) {
+    for (final surah in pending) {
       if (_cancelBatchRequested || !mounted) break;
-      if (_downloadedSurahs.contains(surah)) continue;
+      setState(() {
+        _batchStatusLabel =
+            'جارٍ تحميل $batchTitle (${completedCount.arabicNumber} / ${pending.length.arabicNumber})';
+      });
       final ok = await _downloadSingleSurah(surah);
       if (ok) {
         completedCount++;
@@ -135,9 +164,53 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     setState(() {
       _batchDownloading = false;
       _cancelBatchRequested = false;
+      _batchStatusLabel = '';
     });
     if (completedCount > 0) {
-      ToatsHelper.show('تم تحميل ${completedCount.arabicNumber} سورة من جزء عمّ');
+      ToatsHelper.show('تم تحميل ${completedCount.arabicNumber} سورة من $batchTitle');
+    }
+  }
+
+  Future<void> _confirmAndDownloadFullQuran() async {
+    if (_batchDownloading) {
+      setState(() => _cancelBatchRequested = true);
+      return;
+    }
+    final remainingCount = 114 - _downloadedSurahs.length;
+    if (remainingCount <= 0) {
+      ToatsHelper.show('المصحف كاملاً محمّل بالفعل لهذا القارئ');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: const Text('تحميل القرآن الكريم كاملاً', style: TextStyle(fontWeight: FontWeight.w700)),
+          content: Text(
+            'سيتم تحميل ${remainingCount.arabicNumber} سورة متبقية للقارئ «${_selectedReader.translatedName}» مع ملفات التوقيت الدقيق للآيات. يُفضّل الاتصال بشبكة Wi-Fi، ويمكنك إيقاف التحميل واستكماله لاحقاً في أي وقت.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('بدء التحميل'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (confirmed == true) {
+      await _downloadSurahBatch(
+        surahNumbers: List<int>.generate(114, (i) => i + 1),
+        batchTitle: 'القرآن الكريم كاملاً',
+      );
     }
   }
 
@@ -202,6 +275,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
     final success = context.themeColors.success;
+    final error = context.themeColors.error;
     final onBg = context.themeColors.onBackground;
 
     final readersForRiwayah = QuranReadersExtentions.readersForRiwayah(_riwayah);
@@ -210,16 +284,15 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     final filteredSurahs = allSurahs.where((s) {
       if (_onlyDownloaded && !_downloadedSurahs.contains(s.number)) return false;
       if (queryNorm.isEmpty) return true;
-      return s.name.removeTashkil.contains(queryNorm) ||
-          s.number.toString() == queryNorm;
+      return s.name.removeTashkil.contains(queryNorm) || s.number.toString() == queryNorm;
     }).toList(growable: false);
 
     return AppScaffold(
-      title: 'إدارة تحميل التلاوات',
+      title: 'إدارة القراء وتحميل التلاوات',
       usePadding: false,
       body: Column(
         children: [
-          // Header Card: Riwayah Switch + Reciter Dropdown + Storage Stats + Batch Actions
+          // Unified Controls Card (Riwayah -> Reciter -> Storage -> Juz / Full Quran Download)
           Container(
             margin: const EdgeInsets.fromLTRB(16, 12, 16, 8),
             padding: const EdgeInsets.all(14),
@@ -278,15 +351,17 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                     }).toList(),
                   ),
                 ),
-                const SizedBox(height: 12),
-                // Reciter Picker using AppModernDropdown
+                const SizedBox(height: 10),
+                // Reciter Picker
                 AppModernDropdown<QuranReader>(
                   value: _selectedReader,
                   items: readersForRiwayah
-                      .map((r) => AppModernDropdownItem<QuranReader>(
-                            value: r,
-                            label: r.translatedName,
-                          ))
+                      .map(
+                        (r) => AppModernDropdownItem<QuranReader>(
+                          value: r,
+                          label: r.translatedName,
+                        ),
+                      )
                       .toList(),
                   leadingIcon: Icons.record_voice_over_rounded,
                   onChanged: (reader) {
@@ -295,7 +370,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                     _refreshStats();
                   },
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 // Storage & Count Stats Row
                 Row(
                   children: [
@@ -317,46 +392,117 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                     const Spacer(),
                     TextButton.icon(
                       onPressed: _batchDownloading ? null : _confirmClearReaderCache,
-                      icon: Icon(
-                        Icons.delete_sweep_outlined,
-                        size: 18,
-                        color: context.themeColors.error,
-                      ),
+                      icon: Icon(Icons.delete_sweep_outlined, size: 17, color: error),
                       label: Text(
                         'تفريغ',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
-                          color: context.themeColors.error,
-                        ),
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: error),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 8),
-                // Batch Juz Amma Download Button
-                OutlinedButton.icon(
-                  onPressed: _downloadJuzAmma,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _batchDownloading ? context.themeColors.error : secondary,
-                    side: BorderSide(
-                      color: (_batchDownloading ? context.themeColors.error : secondary)
-                          .withValues(alpha: 0.5),
+                // Batch Progress Banner OR Unified Juz + Full Quran Controls
+                if (_batchDownloading)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: context.isDark ? 0.18 : 0.09),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: primary.withValues(alpha: 0.35)),
                     ),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            valueColor: AlwaysStoppedAnimation<Color>(primary),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            _batchStatusLabel,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: primary,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () => setState(() => _cancelBatchRequested = true),
+                          child: Text(
+                            'إيقاف',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              color: error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else ...[
+                  // Download any complete Juz (1..30)
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 128,
+                        child: AppModernDropdown<int>(
+                          value: _selectedJuz,
+                          compact: true,
+                          minMenuWidth: 145,
+                          menuTitle: 'اختر الجزء',
+                          items: List.generate(
+                            30,
+                            (i) => AppModernDropdownItem<int>(
+                              value: i + 1,
+                              label: 'الجزء ${(i + 1).arabicNumber}',
+                            ),
+                          ),
+                          onChanged: (v) => setState(() => _selectedJuz = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _downloadSurahBatch(
+                            surahNumbers: _surahNumbersInJuz(_selectedJuz),
+                            batchTitle: 'الجزء ${_selectedJuz.arabicNumber}',
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: secondary,
+                            side: BorderSide(color: secondary.withValues(alpha: 0.5)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                          ),
+                          icon: const Icon(Icons.layers_outlined, size: 17),
+                          label: const Text(
+                            'تحميل الجزء كاملاً',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  icon: Icon(
-                    _batchDownloading ? Icons.stop_circle_outlined : Icons.cloud_download_outlined,
-                    size: 18,
+                  const SizedBox(height: 8),
+                  // Download Complete Mushaf (all 114 surahs)
+                  ElevatedButton.icon(
+                    onPressed: _confirmAndDownloadFullQuran,
+                    style: ElevatedButton.styleFrom(
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                    ),
+                    icon: const Icon(Icons.cloud_download_rounded, size: 18),
+                    label: const Text(
+                      'تحميل القرآن الكريم كاملاً (١١٤ سورة)',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    ),
                   ),
-                  label: Text(
-                    _batchDownloading
-                        ? 'إيقاف تحميل جزء عمّ...'
-                        : 'تحميل جزء عمّ بالكامل أوفلاين (٣٧ سورة)',
-                    style: const TextStyle(fontSize: 12.8, fontWeight: FontWeight.w700),
-                  ),
-                ),
+                ],
               ],
             ),
           ),
@@ -371,7 +517,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                     onChanged: (v) => setState(() => _searchQuery = v),
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: 'ابحث عن سورة...',
+                      hintText: 'ابحث عن سورة لتحميلها...',
                       prefixIcon: const Icon(Icons.search_rounded, size: 19),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -397,7 +543,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
             ),
           ),
 
-          // Surah List
+          // 114-Surah Download List
           Expanded(
             child: filteredSurahs.isEmpty
                 ? Center(
@@ -426,9 +572,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                           color: surface,
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: isDownloaded
-                                ? success.withValues(alpha: 0.35)
-                                : border,
+                            color: isDownloaded ? success.withValues(alpha: 0.35) : border,
                           ),
                         ),
                         child: Row(
@@ -467,7 +611,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                                   const SizedBox(height: 2),
                                   Text(
                                     isDownloaded
-                                        ? 'جاهزة للاستماع بدون إنترنت • ${surah.ayahs.length.arabicNumber} آية'
+                                        ? 'محمّلة مع توقيت الآيات • ${surah.ayahs.length.arabicNumber} آية'
                                         : '${surah.ayahs.length.arabicNumber} آية',
                                     style: TextStyle(
                                       fontSize: 11.8,
@@ -507,7 +651,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                                 tooltip: 'حذف السورة',
                                 icon: Icon(
                                   Icons.delete_outline_rounded,
-                                  color: context.themeColors.error.withValues(alpha: 0.85),
+                                  color: error.withValues(alpha: 0.85),
                                   size: 21,
                                 ),
                                 onPressed: () => _deleteSingleSurah(surah),

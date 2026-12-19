@@ -11,10 +11,15 @@ class QuranQuestionsSelectDifferentTestType extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        const Text('نوع الاختبار:'),
-        const SizedBox(width: 12),
+        const Expanded(
+          child: Text(
+            'نوع الاختبار:',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(width: 10),
         SizedBox(
           width: 150,
           child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(

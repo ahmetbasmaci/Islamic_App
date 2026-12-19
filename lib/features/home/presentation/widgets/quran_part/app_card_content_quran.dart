@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../../config/local/l10n.dart';
-import '../../../../../core/widget/app_card_widgets/app_card_widgets.dart';
+import 'package:zad_almumin/core/widget/animations/card_flip_3d.dart';
 import '../../../home.dart';
 
 class AppCardContentQuran extends StatefulWidget {
@@ -12,6 +11,9 @@ class AppCardContentQuran extends StatefulWidget {
 }
 
 class _AppCardContentQuranState extends State<AppCardContentQuran> {
+  final GlobalKey<CardFlip3DState> _flipKey = GlobalKey<CardFlip3DState>();
+  QuranCardModel? _lastLoaded;
+
   @override
   void initState() {
     super.initState();
@@ -23,38 +25,51 @@ class _AppCardContentQuranState extends State<AppCardContentQuran> {
 
   @override
   Widget build(BuildContext context) {
-    return AppCardWithTitle(
-      outsideTitle: AppStrings.of(context).quranBigTitle,
-      child: BlocBuilder<HomeQuranCardCubit, HomeQuranCardState>(
-        builder: (context, state) {
-          if (state is HomeQuranCardLoadedState) {
-            return QuranCardWidget(
-              quranCardModel: state.quranCardModel,
-              onReferesh: () => context.read<HomeQuranCardCubit>().getRandomAyah(),
-            );
-          }
-          if (state is HomeQuranCardErrorState) {
-            return Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(state.message, textAlign: TextAlign.center),
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: () => context.read<HomeQuranCardCubit>().getRandomAyah(),
-                    child: const Text('إعادة المحاولة'),
-                  ),
-                ],
-              ),
-            );
-          }
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 28),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+    return BlocConsumer<HomeQuranCardCubit, HomeQuranCardState>(
+      listener: (context, state) {
+        if (state is HomeQuranCardLoadedState) {
+          _lastLoaded = state.quranCardModel;
+        }
+      },
+      builder: (context, state) {
+        final model = state is HomeQuranCardLoadedState ? state.quranCardModel : _lastLoaded;
+        if (model != null) {
+          return CardFlip3D(
+            key: _flipKey,
+            child: QuranCardWidget(
+              quranCardModel: model,
+              onReferesh: () {
+                final cubit = context.read<HomeQuranCardCubit>();
+                _flipKey.currentState?.triggerFlip(
+                  onMidpoint: () => cubit.getRandomAyah(),
+                );
+              },
+            ),
           );
-        },
-      ),
+        }
+
+        if (state is HomeQuranCardErrorState) {
+          return Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(state.message, textAlign: TextAlign.center),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () => context.read<HomeQuranCardCubit>().getRandomAyah(),
+                  child: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return const Padding(
+          padding: EdgeInsets.symmetric(vertical: 28),
+          child: Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
+        );
+      },
     );
   }
 }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/core/widget/app_scaffold.dart';
 import 'package:zad_almumin/core/widget/progress_indicator/app_circular_progress_indicator.dart';
@@ -34,7 +36,9 @@ class QuranQuestionsPage extends StatelessWidget {
                       index: 0,
                       child: _ScoreDashboardBar(state: state),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 10),
+                    _QuizModeQuickToggle(state: state),
+                    const SizedBox(height: 10),
                     const Expanded(
                       child: AppFadeSlideIn(
                         index: 1,
@@ -164,6 +168,90 @@ class _ScoreDashboardBar extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuizModeQuickToggle extends StatelessWidget {
+  const _QuizModeQuickToggle({required this.state});
+
+  final QuranQuestionsState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final onBg = context.themeColors.onBackground;
+    final isFreeMode = state.answersType == AyahsAnswersType.dropDownMenu;
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          _pill(
+            label: 'اختيار حر (الجزء ثم الصفحة)',
+            selected: isFreeMode,
+            primary: primary,
+            onBg: onBg,
+            onTap: () {
+              if (!isFreeMode) {
+                HapticFeedback.selectionClick();
+                context.read<QuranQuestionsCubit>().changeAnswerType(AyahsAnswersType.dropDownMenu);
+              }
+            },
+          ),
+          _pill(
+            label: '٤ خيارات سريعة',
+            selected: !isFreeMode,
+            primary: primary,
+            onBg: onBg,
+            onTap: () {
+              if (isFreeMode) {
+                HapticFeedback.selectionClick();
+                context.read<QuranQuestionsCubit>().changeAnswerType(AyahsAnswersType.buttons);
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill({
+    required String label,
+    required bool selected,
+    required Color primary,
+    required Color onBg,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(9),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          decoration: BoxDecoration(
+            color: selected ? primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: selected ? Colors.white : onBg.withValues(alpha: 0.72),
+            ),
+          ),
+        ),
       ),
     );
   }

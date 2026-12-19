@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 import 'package:zad_almumin/src/injection_container.dart';
@@ -52,7 +53,8 @@ class MiniQuranAudioBar extends StatelessWidget {
             ? '${surahName.startsWith('سورة') ? surahName : 'سورة $surahName'} • آية ${activeAyah.number.arabicNumber}'
             : surahName;
         final readerLabel = activeReader.translatedName;
-        final isSurahLevel = activeReader.isSurahLevelAudio;
+        final hasAyahSkip = !activeReader.isSurahLevelAudio ||
+            Mp3QuranTimingService.timingReadId(activeReader) != null;
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -151,10 +153,10 @@ class MiniQuranAudioBar extends StatelessWidget {
                           const SizedBox(width: 4),
                           // Previous ayah / -10s
                           _MiniIconButton(
-                            icon: isSurahLevel
-                                ? Icons.replay_10_rounded
-                                : Icons.skip_next_rounded,
-                            tooltip: isSurahLevel ? 'تراجع ١٠ ثوانٍ' : 'الآية السابقة',
+                            icon: hasAyahSkip
+                                ? Icons.skip_next_rounded
+                                : Icons.replay_10_rounded,
+                            tooltip: hasAyahSkip ? 'الآية السابقة' : 'تراجع ١٠ ثوانٍ',
                             color: onSurface.withValues(alpha: 0.78),
                             onTap: () {
                               HapticFeedback.selectionClick();
@@ -193,10 +195,10 @@ class MiniQuranAudioBar extends StatelessWidget {
                           ),
                           // Next ayah / +10s
                           _MiniIconButton(
-                            icon: isSurahLevel
-                                ? Icons.forward_10_rounded
-                                : Icons.skip_previous_rounded,
-                            tooltip: isSurahLevel ? 'تقديم ١٠ ثوانٍ' : 'الآية التالية',
+                            icon: hasAyahSkip
+                                ? Icons.skip_previous_rounded
+                                : Icons.forward_10_rounded,
+                            tooltip: hasAyahSkip ? 'الآية التالية' : 'تقديم ١٠ ثوانٍ',
                             color: onSurface.withValues(alpha: 0.78),
                             onTap: () {
                               HapticFeedback.selectionClick();

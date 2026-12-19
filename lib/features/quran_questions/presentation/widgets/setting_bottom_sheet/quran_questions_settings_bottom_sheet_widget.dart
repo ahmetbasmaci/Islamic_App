@@ -61,19 +61,19 @@ class QuranQuestionsSettingsBottomSheetWidget extends StatelessWidget {
                   const QuranQuestionsSelectDifferentTestType(),
                   const SizedBox(height: 14),
                   const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      QuranQuestionsSelectFromOption(isPage: false),
-                      QuranQuestionsSelectToOption(isPage: false),
+                      Expanded(child: QuranQuestionsSelectFromOption(isPage: false)),
+                      SizedBox(width: 10),
+                      Expanded(child: QuranQuestionsSelectToOption(isPage: false)),
                     ],
                   ),
                   if (state.questionType == QuestionType.ayahInJuzAndPage) ...[
                     const SizedBox(height: 14),
                     const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: <Widget>[
-                        QuranQuestionsSelectFromOption(isPage: true),
-                        QuranQuestionsSelectToOption(isPage: true),
+                        Expanded(child: QuranQuestionsSelectFromOption(isPage: true)),
+                        SizedBox(width: 10),
+                        Expanded(child: QuranQuestionsSelectToOption(isPage: true)),
                       ],
                     ),
                   ],

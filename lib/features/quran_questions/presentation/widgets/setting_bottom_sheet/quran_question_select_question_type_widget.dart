@@ -12,12 +12,11 @@ class QuranQuestionSelectQuestionTypeWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _title(context),
-        const SizedBox(width: 12),
+        Expanded(child: _title(context)),
+        const SizedBox(width: 10),
         SizedBox(
-          width: 165,
+          width: 160,
           child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
             builder: (context, state) {
               return AppModernDropdown<AyahsAnswersType>(
@@ -42,6 +41,10 @@ class QuranQuestionSelectQuestionTypeWidget extends StatelessWidget {
     );
   }
 
-  Text _title(BuildContext context) =>
-      Text('اختر طريقة الإجابة:', style: AppStyles.bodyMediumBold(context));
+  Text _title(BuildContext context) => Text(
+        'اختر طريقة الإجابة:',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppStyles.bodyMediumBold(context),
+      );
 }

@@ -3,11 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
-import 'package:zad_almumin/core/widget/modern_dropdown.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
 
-import '../../../../../core/utils/enums/enums.dart';
 import '../../../quran_questions.dart';
 
+/// Free-choice 2-step selector (zero multiple-choice spoilers!):
+///  - Step 1: User taps any Juz directly from a clean 1..30 grid (filtered by juzFrom..juzTo).
+///  - Step 2: Once the Juz is confirmed correct, smoothly transitions to a clean 1..maxPage
+///    Page grid for that exact Juz.
 class QuranQuestionsDropDownAnswers extends StatelessWidget {
   const QuranQuestionsDropDownAnswers({super.key});
 
@@ -18,178 +21,177 @@ class QuranQuestionsDropDownAnswers extends StatelessWidget {
     final primary = context.themeColors.primary;
     final success = context.themeColors.success;
     final error = context.themeColors.error;
+    final onBg = context.themeColors.onBackground;
 
     return BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
       builder: (context, state) {
         final cubit = context.read<QuranQuestionsCubit>();
-        final showPagePicker = state.questionType == QuestionType.ayahInJuzAndPage;
-        final juzOptions = _buildRange(state.juzFrom, state.juzTo);
-        final pageOptions = _buildRange(state.pageFrom, state.pageTo);
+        final showPageGrid = state.answerStep == QuizAnswerStep.selectPage ||
+            (state.answerStep == QuizAnswerStep.completed && state.juzAnsweredCorrectly &&
+                state.questionType == QuestionType.ayahInJuzAndPage);
 
-        final selectedJuz = juzOptions.contains(state.selectedDropDownAnswerJuz)
-            ? state.selectedDropDownAnswerJuz
-            : juzOptions.first;
-        final selectedPage = pageOptions.contains(state.selectedDropDownAnswerPage)
-            ? state.selectedDropDownAnswerPage
-            : pageOptions.first;
-
-        final Color confirmBg;
-        if (state.ayahsAnswerStates == AyahsAnswerStates.currect) {
-          confirmBg = success;
-        } else if (state.ayahsAnswerStates == AyahsAnswerStates.wrong) {
-          confirmBg = error;
+        final int start;
+        final int end;
+        final String heading;
+        if (showPageGrid) {
+          final maxInJuz = QuranQuestionsCubit.maxPagesInJuz(state.successQuestionAyah.juz);
+          start = state.pageFrom.clamp(1, maxInJuz);
+          end = state.pageTo.clamp(start, maxInJuz);
+          heading = 'اختر رقم الصفحة في الجزء ${state.successQuestionAyah.juz.arabicNumber}';
         } else {
-          confirmBg = primary;
+          start = state.juzFrom.clamp(1, 30);
+          end = state.juzTo.clamp(start, 30);
+          heading = 'اختر رقم الجزء';
         }
 
-        return Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: border),
+        final numbers = List<int>.generate((end - start) + 1, (i) => start + i);
+        final isCompleted = state.answerStep == QuizAnswerStep.completed;
+
+        return AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.06),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+              child: child,
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _selectOptionRow(
-                context: context,
-                title: 'اختر الجزء',
-                correctValue: state.successQuestionAyah.juz,
-                selectedValue: selectedJuz,
-                showCorrectHint: state.ayahsAnswerStates == AyahsAnswerStates.wrong,
-                disabled: state.isPressed,
-                options: juzOptions,
-                itemLabelBuilder: (v) => 'الجزء ${v.arabicNumber}',
-                onChanged: cubit.updateSelectedDropDownAnswerJuz,
-              ),
-              if (showPagePicker) ...[
+          child: Container(
+            key: ValueKey('picker_${state.quastionNumber}_${showPageGrid ? 'page' : 'juz'}'),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      showPageGrid ? Icons.auto_stories_rounded : Icons.layers_rounded,
+                      size: 17,
+                      color: primary,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        heading,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: onBg,
+                        ),
+                      ),
+                    ),
+                    if (state.juzAnsweredCorrectly && showPageGrid)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: success.withValues(alpha: context.isDark ? 0.22 : 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_circle_rounded, size: 13, color: success),
+                            const SizedBox(width: 4),
+                            Text(
+                              'الجزء ${state.successQuestionAyah.juz.arabicNumber}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: success,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 12),
-                _selectOptionRow(
-                  context: context,
-                  title: 'اختر الصفحة في الجزء',
-                  correctValue: state.successQuestionAyah.page,
-                  selectedValue: selectedPage,
-                  showCorrectHint: state.ayahsAnswerStates == AyahsAnswerStates.wrong,
-                  disabled: state.isPressed,
-                  options: pageOptions,
-                  itemLabelBuilder: (v) => 'صفحة ${v.arabicNumber}',
-                  onChanged: cubit.updateSelectedDropDownAnswerPage,
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: showPageGrid ? 5 : 6,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: showPageGrid ? 1.25 : 1.12,
+                  ),
+                  itemCount: numbers.length,
+                  itemBuilder: (context, idx) {
+                    final value = numbers[idx];
+                    final isCorrectTile = isCompleted &&
+                        (showPageGrid
+                            ? value == state.successQuestionAyah.page
+                            : value == state.successQuestionAyah.juz);
+                    final isWrongTile = isCompleted &&
+                        (showPageGrid
+                            ? value == state.wrongPickedPage
+                            : value == state.wrongPickedJuz);
+
+                    final Color bg;
+                    final Color bd;
+                    final Color fg;
+                    if (isCorrectTile) {
+                      bg = success;
+                      bd = success;
+                      fg = Colors.white;
+                    } else if (isWrongTile) {
+                      bg = error;
+                      bd = error;
+                      fg = Colors.white;
+                    } else {
+                      bg = primary.withValues(alpha: context.isDark ? 0.12 : 0.06);
+                      bd = border;
+                      fg = isCompleted ? onBg.withValues(alpha: 0.35) : onBg;
+                    }
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(11),
+                      onTap: isCompleted
+                          ? null
+                          : () {
+                              HapticFeedback.selectionClick();
+                              if (showPageGrid) {
+                                cubit.submitPageAnswer(value);
+                              } else {
+                                cubit.submitJuzAnswer(value);
+                              }
+                            },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: bg,
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: bd,
+                            width: (isCorrectTile || isWrongTile) ? 1.6 : 1.0,
+                          ),
+                        ),
+                        child: Text(
+                          value.arabicNumber,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: fg,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 48,
-                child: ElevatedButton.icon(
-                  onPressed: state.isPressed
-                      ? null
-                      : () {
-                          HapticFeedback.lightImpact();
-                          cubit.dropDownAnswerPressed();
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: confirmBg,
-                    disabledBackgroundColor: confirmBg.withValues(alpha: 0.72),
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: Icon(
-                    state.ayahsAnswerStates == AyahsAnswerStates.currect
-                        ? Icons.check_circle_rounded
-                        : (state.ayahsAnswerStates == AyahsAnswerStates.wrong
-                            ? Icons.cancel_rounded
-                            : Icons.check_rounded),
-                    size: 20,
-                  ),
-                  label: Text(
-                    state.ayahsAnswerStates == AyahsAnswerStates.currect
-                        ? 'إجابة صحيحة'
-                        : (state.ayahsAnswerStates == AyahsAnswerStates.wrong
-                            ? 'إجابة غير صحيحة'
-                            : 'تأكيد الإجابة'),
-                    style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         );
       },
     );
-  }
-
-  Widget _selectOptionRow({
-    required BuildContext context,
-    required String title,
-    required int correctValue,
-    required int selectedValue,
-    required bool showCorrectHint,
-    required bool disabled,
-    required List<int> options,
-    required String Function(int) itemLabelBuilder,
-    required ValueChanged<int> onChanged,
-  }) {
-    final success = context.themeColors.success;
-    final onBg = context.themeColors.onBackground;
-
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: onBg,
-                ),
-              ),
-              if (showCorrectHint)
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    'الصحيح: ${itemLabelBuilder(correctValue)}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: success,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 10),
-        SizedBox(
-          width: 132,
-          child: AppModernDropdown<int>(
-            value: selectedValue,
-            compact: true,
-            minMenuWidth: 150,
-            menuTitle: title,
-            onChanged: disabled ? null : onChanged,
-            items: options
-                .map(
-                  (v) => AppModernDropdownItem<int>(
-                    value: v,
-                    label: itemLabelBuilder(v),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  List<int> _buildRange(int start, int end) {
-    final s = start <= end ? start : end;
-    final e = end >= start ? end : start;
-    return List<int>.generate((e - s) + 1, (i) => s + i);
   }
 }

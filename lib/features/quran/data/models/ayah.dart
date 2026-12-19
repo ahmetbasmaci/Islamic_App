@@ -80,7 +80,7 @@ class Ayah extends Equatable {
       juz: int.tryParse('${json['juz'] ?? 0}') ?? 0,
       page: int.tryParse('${json['page'] ?? 1}') ?? 1,
       haveSajda: _parseSajda(json['haveSajda'] ?? json['sajda']),
-      surahName: (json['surahName'] ?? '').toString(),
+      surahName: (json['surahName'] ?? json['surah'] ?? '').toString(),
       surahNumber: int.tryParse('${json['surahNumber'] ?? 0}') ?? 0,
       isBasmalah: rawText.isBasmalah,
       isMarked: json['markedAyah'] == true,
@@ -101,5 +101,5 @@ class Ayah extends Equatable {
       };
 
   @override
-  List<Object?> get props => [numberInQuran];
+  List<Object?> get props => [numberInQuran, surahNumber, number, juz, page];
 }

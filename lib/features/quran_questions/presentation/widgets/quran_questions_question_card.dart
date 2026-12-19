@@ -66,10 +66,22 @@ class _QuranQuestionsQuestionCardState extends State<QuranQuestionsQuestionCard>
         final answerState = state.ayahsAnswerStates;
         final isCorrect = answerState == AyahsAnswerStates.currect;
         final isWrong = answerState == AyahsAnswerStates.wrong;
-        final accentColor = isCorrect ? success : (isWrong ? error : primary);
-        final promptText = state.questionType == QuestionType.ayahInJuzAndPage
-            ? 'حدّد الجزء والصفحة لهذه الآية'
-            : 'حدّد الجزء الذي تقع فيه هذه السورة';
+        final isStep2 = state.answerStep == QuizAnswerStep.selectPage;
+        final accentColor = isCorrect
+            ? success
+            : (isWrong ? error : (isStep2 ? success : primary));
+
+        final String promptText;
+        if (state.questionType == QuestionType.surahInJuz) {
+          promptText = 'حدّد الجزء الذي تقع فيه هذه الآية';
+        } else if (state.answerStep == QuizAnswerStep.selectJuz) {
+          promptText = 'الخطوة ١ من ٢ • حدّد الجزء';
+        } else if (state.answerStep == QuizAnswerStep.selectPage) {
+          promptText =
+              'الخطوة ٢ من ٢ • الجزء ${state.successQuestionAyah.juz.arabicNumber} صحيح! اختر الصفحة';
+        } else {
+          promptText = isCorrect ? 'إجابة مكتملة وصحيحة' : 'نتيجة السؤال';
+        }
 
         return AnimatedBuilder(
           animation: _feedbackController,
@@ -124,7 +136,7 @@ class _QuranQuestionsQuestionCardState extends State<QuranQuestionsQuestionCard>
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              isCorrect
+                              (isCorrect || isStep2)
                                   ? Icons.verified_rounded
                                   : (isWrong ? Icons.info_outline_rounded : Icons.auto_awesome_rounded),
                               size: 15,

@@ -12,9 +12,17 @@ class QuranQuestionsSelectFromOption extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(isPage ? 'من الصفحة  ' : 'من الجزء  '),
+        Flexible(
+          child: Text(
+            isPage ? 'من الصفحة' : 'من الجزء',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+          ),
+        ),
+        const SizedBox(width: 6),
         SizedBox(
-          width: 84,
+          width: 72,
           child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
             builder: (context, state) {
               return AppModernDropdown<int>(

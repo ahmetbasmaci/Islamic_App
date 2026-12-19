@@ -1,4 +1,5 @@
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 
 abstract class IAyahApi {
@@ -62,6 +63,10 @@ class AyahApi implements IAyahApi {
 
   @override
   String getSurahStreamUrl(int surahNumber, QuranReader quranReader) {
+    final mp3Url = Mp3QuranTimingService.surahMp3Url(quranReader, surahNumber);
+    if (mp3Url != null && mp3Url.isNotEmpty) {
+      return mp3Url;
+    }
     final String baseUrl = _surahStreamUrls[quranReader] ?? '';
     if (baseUrl.isEmpty) {
       throw Exception('Surah stream url not found for ${quranReader.name}');
