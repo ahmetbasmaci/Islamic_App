@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import '../../../quran.dart';
 
@@ -21,9 +22,12 @@ class QuranTopMenuButton extends StatelessWidget {
         );
         final primary = context.themeColors.primary;
 
+        final s = AppStrings.of(context);
         return QuranAppbarButton(
           child: IconButton(
-            tooltip: isMarked ? 'إزالة العلامة من الصفحة' : 'إضافة الصفحة إلى المفضلة',
+            tooltip: isMarked
+                ? s.quranRemovePageBookmarkTooltip
+                : s.quranAddPageBookmarkTooltip,
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
               transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),

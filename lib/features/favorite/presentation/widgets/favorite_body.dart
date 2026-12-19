@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/utils/resources/app_sizes.dart';
 import 'package:zad_almumin/core/widget/animations/animated_list_item_down_to_up.dart';
 import 'package:zad_almumin/core/widget/progress_indicator/app_circular_progress_indicator.dart';
@@ -67,7 +68,7 @@ class FavoriteBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'لا توجد عناصر محفوظة في المفضلة بعد',
+                  AppStrings.of(context).appFavoriteEmpty,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),

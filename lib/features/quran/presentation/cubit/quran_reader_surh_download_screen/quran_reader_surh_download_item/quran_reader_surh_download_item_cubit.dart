@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -37,7 +38,12 @@ class QuranReaderSurhDownloadItemCubit extends Cubit<QuranReaderSurhDownloadItem
   }
 
   void downlaodSurah(Surah surah, QuranReader reader) async {
-    ToatsHelper.show("Downloading Surah ${surah.name} for ${reader.translatedName} reader");
+    ToatsHelper.show(
+      AppStrings.current.quranDownloadingSurahForReader(
+        surah.name.removeTashkil.trim(),
+        reader.translatedName,
+      ),
+    );
     var result = await _downloadReaderSurahUseCase.call(
       DownloadSurahParams(
         surahNumber: surah.number,

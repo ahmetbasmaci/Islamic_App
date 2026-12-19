@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/dialogs_helper.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
@@ -149,7 +150,7 @@ class QuranCubit extends Cubit<QuranState> {
 
     if (pageProp.isMarked) {
       markedList.removeWhere((element) => element.pageNumber == pageProp.pageNumber);
-      ToatsHelper.show('تم ازالة العلامة');
+      ToatsHelper.show(AppStrings.current.quranBookmarkRemoved);
     } else {
       markedList.add(MarkedPage(
         pageNumber: pageProp.pageNumber,
@@ -157,7 +158,7 @@ class QuranCubit extends Cubit<QuranState> {
         surahName: pageProp.surahName,
         isMarked: true,
       ));
-      ToatsHelper.show('تم اضافة العلامة');
+      ToatsHelper.show(AppStrings.current.quranBookmarkAdded);
     }
     var savingResult = await quranDataRepository.savedMarkedPages(markedList);
 
@@ -172,10 +173,10 @@ class QuranCubit extends Cubit<QuranState> {
 
     if (markedList.contains(ayah)) {
       markedList.remove(ayah);
-      ToatsHelper.show('تم ازالة العلامة');
+      ToatsHelper.show(AppStrings.current.quranBookmarkRemoved);
     } else {
       markedList.add(ayah.copyWith(isMarked: true));
-      ToatsHelper.show('تم اضافة العلامة');
+      ToatsHelper.show(AppStrings.current.quranBookmarkAdded);
     }
     var savingResult = await quranDataRepository.savedMarkedAyahs(markedList);
 
@@ -269,7 +270,7 @@ class QuranCubit extends Cubit<QuranState> {
       ..removeWhere((element) => element.pageNumber == pageNumber);
     await quranDataRepository.savedMarkedPages(markedList);
     emit(state.copyWith(markedPages: markedList));
-    ToatsHelper.show('تمت إزالة الصفحة من الإشارات المرجعية');
+    ToatsHelper.show(AppStrings.current.quranPageRemovedFromBookmarks);
   }
 
   void removeMarkedAyah(Ayah ayah) async {
@@ -281,7 +282,7 @@ class QuranCubit extends Cubit<QuranState> {
       );
     await quranDataRepository.savedMarkedAyahs(markedList);
     emit(state.copyWith(markedAyahs: markedList));
-    ToatsHelper.show('تمت إزالة الآية من الإشارات المرجعية');
+    ToatsHelper.show(AppStrings.current.quranAyahRemovedFromBookmarks);
   }
 
   int _resolveInitialPageIndex(bool showInKahf) {

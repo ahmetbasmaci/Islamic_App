@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 
 import '../../../../quran.dart';
 
@@ -7,11 +8,11 @@ class QuranFooterResitationSettingsSelectReader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
-        Text('القارئ:'),
-        SizedBox(width: 12),
-        Expanded(child: QuranSelectReaderDropDown()),
+        Text(AppStrings.of(context).quranReciterLabel),
+        const SizedBox(width: 12),
+        const Expanded(child: QuranSelectReaderDropDown()),
       ],
     );
   }

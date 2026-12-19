@@ -105,7 +105,8 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
   void cycleMemorizationMode() {
     final nextMode = switch (state.memorizationMode) {
       MemorizationMaskMode.off => MemorizationMaskMode.hideAyahs,
-      MemorizationMaskMode.hideAyahs => MemorizationMaskMode.hideAlternateWords,
+      MemorizationMaskMode.hideAyahs => MemorizationMaskMode.hideAllWords,
+      MemorizationMaskMode.hideAllWords => MemorizationMaskMode.hideAlternateWords,
       MemorizationMaskMode.hideAlternateWords => MemorizationMaskMode.off,
     };
     emit(state.copyWith(

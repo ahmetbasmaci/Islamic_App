@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
@@ -53,32 +54,26 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
     });
   }
 
-  String _formatGregorianShort(DateTime d) {
-    const months = [
-      'يناير',
-      'فبراير',
-      'مارس',
-      'أبريل',
-      'مايو',
-      'يونيو',
-      'يوليو',
-      'أغسطس',
-      'سبتمبر',
-      'أكتوبر',
-      'نوفمبر',
-      'ديسمبر',
-    ];
-    return '${d.day.arabicNumber} ${months[d.month - 1]}';
+  String _formatGregorianShort(DateTime d, AppStrings s, String locale) {
+    final months = HijriCalendarService.gregorianMonthNames(s);
+    return s.prayerDayMonthShort(d.day.localizedNumber(locale), months[d.month - 1]);
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
     final isDark = context.isDark;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
     final onBg = context.themeColors.onBackground;
+
+    final now = DateTime.now();
+    final gregMonths = HijriCalendarService.gregorianMonthNames(s);
+    final viewMonthName = HijriCalendarService.monthName(_viewMonth, strings: s);
+    final weekdays = HijriCalendarService.weekdayShortLabels(strings: s);
 
     final daysCount = HijriCalendarService.daysInHijriMonth(_viewYear, _viewMonth);
     final firstDayGreg = HijriCalendarService.hijriToGregorian(_viewYear, _viewMonth, 1);
@@ -94,14 +89,14 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
         _viewYear == _todayHijri.year && _viewMonth == _todayHijri.month;
 
     return AppScaffold(
-      title: 'التقويم الهجري',
+      title: s.prayerHijriCalendarTitle,
       usePadding: false,
       actions: [
         if (!isViewingCurrentMonth)
           TextButton(
             onPressed: _jumpToToday,
             child: Text(
-              'اليوم',
+              s.prayerToday,
               style: TextStyle(fontWeight: FontWeight.w700, color: primary),
             ),
           ),
@@ -143,7 +138,11 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${_todayHijri.day.arabicNumber} ${_todayHijri.monthNameAr} ${_todayHijri.year.arabicNumber} هـ',
+                          s.prayerHijriFullDate(
+                            _todayHijri.day.localizedNumber(locale),
+                            _todayHijri.monthName(strings: s),
+                            _todayHijri.year.localizedNumber(locale),
+                          ),
                           style: const TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -152,7 +151,11 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'الموافق ${_formatGregorianShort(DateTime.now())} ${DateTime.now().year.arabicNumber} م',
+                          s.prayerCorrespondingGregorian(
+                            now.day.localizedNumber(locale),
+                            gregMonths[now.month - 1],
+                            now.year.localizedNumber(locale),
+                          ),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: Colors.white.withValues(alpha: 0.85),
@@ -183,7 +186,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                   Row(
                     children: [
                       IconButton(
-                        tooltip: 'الشهر السابق',
+                        tooltip: s.prayerPrevMonthTooltip,
                         icon: const Icon(Icons.chevron_left_rounded),
                         onPressed: () => _shiftMonth(-1),
                       ),
@@ -191,7 +194,10 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                         child: Column(
                           children: [
                             Text(
-                              '${HijriCalendarService.monthNamesAr[_viewMonth - 1]} ${_viewYear.arabicNumber} هـ',
+                              s.prayerHijriMonthYear(
+                                viewMonthName,
+                                _viewYear.localizedNumber(locale),
+                              ),
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
@@ -200,7 +206,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${_formatGregorianShort(firstDayGreg)} — ${_formatGregorianShort(lastDayGreg)}',
+                              '${_formatGregorianShort(firstDayGreg, s, locale)} — ${_formatGregorianShort(lastDayGreg, s, locale)}',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 color: onBg.withValues(alpha: 0.56),
@@ -210,28 +216,28 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'الشهر التالي',
+                        tooltip: s.prayerNextMonthTooltip,
                         icon: const Icon(Icons.chevron_right_rounded),
                         onPressed: () => _shiftMonth(1),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  // Weekday Headers
+                  // Weekday Headers (Sunday=0 .. Friday=5 .. Saturday=6)
                   Row(
-                    children: HijriCalendarService.weekdayShortAr.map((w) {
+                    children: List.generate(weekdays.length, (i) {
                       return Expanded(
                         child: Text(
-                          w,
+                          weekdays[i],
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,
-                            color: w == 'جمعة' ? primary : onBg.withValues(alpha: 0.58),
+                            color: i == 5 ? primary : onBg.withValues(alpha: 0.58),
                           ),
                         ),
                       );
-                    }).toList(),
+                    }),
                   ),
                   const SizedBox(height: 8),
                   // Day Cells Grid
@@ -275,7 +281,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              hDay.arabicNumber,
+                              hDay.localizedNumber(locale),
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight:
@@ -286,7 +292,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                               ),
                             ),
                             Text(
-                              greg.day.arabicNumber,
+                              greg.day.localizedNumber(locale),
                               style: TextStyle(
                                 fontSize: 9.5,
                                 color: isToday
@@ -311,12 +317,14 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                   ),
                   const SizedBox(height: 12),
                   // Legend
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 16,
+                    runSpacing: 6,
                     children: [
-                      _legendDot(color: primary, label: 'اليوم'),
-                      const SizedBox(width: 16),
-                      _legendDot(color: secondary, label: 'الأيام البيض (١٣-١٤-١٥)'),
+                      _legendDot(color: primary, label: s.prayerToday),
+                      _legendDot(color: secondary, label: s.prayerWhiteDaysLegend),
                     ],
                   ),
                 ],
@@ -352,7 +360,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'الأيام البيض لشهر ${HijriCalendarService.monthNamesAr[_viewMonth - 1]}',
+                          s.prayerWhiteDaysOfMonth(viewMonthName),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
@@ -361,7 +369,10 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          '١٣–١٥ هجري (الموافق ${_formatGregorianShort(whiteDay13Greg)} إلى ${_formatGregorianShort(whiteDay15Greg)})',
+                          s.prayerWhiteDaysRange(
+                            _formatGregorianShort(whiteDay13Greg, s, locale),
+                            _formatGregorianShort(whiteDay15Greg, s, locale),
+                          ),
                           style: TextStyle(
                             fontSize: 12,
                             color: onBg.withValues(alpha: 0.68),
@@ -374,7 +385,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                   TextButton(
                     onPressed: () => NavigatorHelper.pushNamed(AppRoutes.alarm),
                     child: Text(
-                      'التنبيه',
+                      s.prayerReminderBtn,
                       style: TextStyle(fontWeight: FontWeight.w700, color: primary),
                     ),
                   ),
@@ -398,7 +409,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'المناسبات الإسلامية في هذا الشهر',
+                      s.prayerOccasionsThisMonth,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w800,
@@ -425,7 +436,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                o.hijriDay.arabicNumber,
+                                o.hijriDay.localizedNumber(locale),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
@@ -439,7 +450,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    o.titleAr,
+                                    o.localizedTitle(s),
                                     style: TextStyle(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
@@ -447,7 +458,7 @@ class _HijriCalendarPageState extends State<HijriCalendarPage> {
                                     ),
                                   ),
                                   Text(
-                                    '${o.subtitleAr} • ${_formatGregorianShort(gregDate)}',
+                                    '${o.localizedSubtitle(s)} • ${_formatGregorianShort(gregDate, s, locale)}',
                                     style: TextStyle(
                                       fontSize: 11.8,
                                       color: onBg.withValues(alpha: 0.6),

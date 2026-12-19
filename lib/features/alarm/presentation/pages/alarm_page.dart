@@ -71,33 +71,30 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     _waitingForAutostartReturn = false;
 
     if (!_readiness.autostartReady) {
+      final s = AppStrings.of(context);
       final confirmed = await showDialog<bool>(
         context: context,
-        builder: (dialogContext) => Directionality(
-          textDirection: TextDirection.rtl,
-          child: AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            title: const Text('تأكيد تفعيل التشغيل التلقائي'),
-            content: const Text(
-              'هل قمت بتفعيل خيار «التشغيل التلقائي» لتطبيق زاد المؤمن في إعدادات شاومي؟',
+        builder: (dialogContext) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          title: Text(s.prayerAutostartDialogTitle),
+          content: Text(s.prayerAutostartDialogBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(s.prayerNotYet),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text('ليس بعد'),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text('نعم، تم التفعيل'),
-              ),
-            ],
-          ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(s.prayerYesEnabled),
+            ),
+          ],
         ),
       );
       if (confirmed == true && mounted) {
         await DevicePowerHelper.setAutostartConfirmed(true);
         await _checkAndPromptPermissions(autoPrompt: false);
-        ToatsHelper.show('ممتاز! تم تأكيد تفعيل التشغيل التلقائي');
+        if (!mounted) return;
+        ToatsHelper.show(AppStrings.of(context).prayerAutostartConfirmedToast);
       }
     }
   }
@@ -139,32 +136,30 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
 
   Future<void> _showPermissionNeededDialog(NotificationPermissionStatus status) async {
     if (!mounted) return;
+    final s = AppStrings.of(context);
     final missingText = !status.notificationsGranted
-        ? 'صلاحية الإشعارات مرفوضة حالياً، ولن يتم تشغيل صوت الأذان أو المنبهات بدون تفعيلها.'
-        : 'صلاحية المنبهات الدقيقة غير مفعّلة، مما قد يؤخر أو يمنع صوت الأذان في وقته.';
+        ? s.prayerNotificationsDeniedDesc
+        : s.prayerExactAlarmsDeniedDesc;
 
     await showDialog<void>(
       context: context,
-      builder: (dialogContext) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('تفعيل صلاحيات الأذان والمنبهات'),
-          content: Text(missingText),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('لاحقاً'),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                await _handleFixPermissions();
-              },
-              child: const Text('تفعيل الآن'),
-            ),
-          ],
-        ),
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: Text(s.prayerEnablePermissionsTitle),
+        content: Text(missingText),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(s.prayerLater),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              await _handleFixPermissions();
+            },
+            child: Text(s.prayerEnableNow),
+          ),
+        ],
       ),
     );
   }
@@ -198,7 +193,8 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     } else if (after.allGranted) {
       final prayCubit = context.read<PrayTimesCubit>();
       await alarmCubit.syncAllAlarms(prayCubit.state.currentDayPrayDetailesModel);
-      ToatsHelper.show('تم تفعيل الصلاحيات وجدولة الأذان والمنبهات بنجاح');
+      if (!mounted) return;
+      ToatsHelper.show(AppStrings.of(context).prayerPermissionsEnabledToast);
     }
   }
 
@@ -213,12 +209,13 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
       AlarmPart.dua,
     ];
 
+    final s = AppStrings.of(context);
     return AppScaffold(
-      title: AppStrings.of(context).alarm,
+      title: s.alarm,
       usePadding: false,
       actions: [
         IconButton(
-          tooltip: 'تجربة تنبيه الأذان',
+          tooltip: s.prayerTestAdhanTooltip,
           icon: const Icon(Icons.notifications_active_outlined),
           onPressed: () async {
             final alarmCubit = context.read<AlarmCubit>();
@@ -229,7 +226,8 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
             }
             await alarmCubit.showTestAdhanNotification();
             await alarmCubit.scheduleTestAdhanInSeconds(5);
-            ToatsHelper.show('تم إرسال تجربة الأذان الفورية وسيصل اختبار مجدول بعد ٥ ثوانٍ');
+            if (!context.mounted) return;
+            ToatsHelper.show(AppStrings.of(context).prayerTestAdhanSentToast);
           },
         ),
       ],
@@ -272,7 +270,11 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                       voice,
                       todayPrayers: prayCubit.state.currentDayPrayDetailesModel,
                     );
-                    ToatsHelper.show('تم اختيار ${voice.titleAr} وتحديث جدول الأذان');
+                    if (!context.mounted) return;
+                    final strings = AppStrings.of(context);
+                    ToatsHelper.show(
+                      strings.prayerAdhanVoiceSelectedToast(voice.localizedTitle(strings)),
+                    );
                   },
                   onPreviewVoice: () async {
                     final status = await cubit.checkPermissions();
@@ -296,10 +298,12 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                       val,
                       dayModel: prayCubit.state.currentDayPrayDetailesModel,
                     );
+                    if (!context.mounted) return;
+                    final strings = AppStrings.of(context);
                     ToatsHelper.show(
                       val
-                          ? 'تم تفعيل شريط مواقيت الصلاة الدائم في الإشعارات'
-                          : 'تم إيقاف شريط مواقيت الصلاة في الإشعارات',
+                          ? strings.prayerBarEnabledToast
+                          : strings.prayerBarDisabledToast,
                     );
                   },
                 ),
@@ -368,7 +372,7 @@ class _AdjustAdhanMinutesCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'تقديم وتأخير وقت الأذان (±٥ دقائق)',
+                      AppStrings.of(context).prayerAdjustMinutesTitle,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -377,7 +381,7 @@ class _AdjustAdhanMinutesCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'اضبط الفجر والظهر والعصر والمغرب والعشاء يدوياً حسب منطقتك',
+                      AppStrings.of(context).prayerAdjustMinutesSubtitle,
                       style: TextStyle(
                         fontSize: 11.5,
                         color: context.themeColors.onBackground.withValues(alpha: 0.62),
@@ -438,7 +442,7 @@ class _PersistentPrayerBarToggleCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'شريط المواقيت الدائم في الإشعارات',
+                  AppStrings.of(context).prayerBarCardTitle,
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
@@ -447,7 +451,7 @@ class _PersistentPrayerBarToggleCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'يعرض التاريخ الهجري وموعد الصلاة والوقت المتبقي أو المنقضي (حتى ٢٠ دقيقة بعد الأذان)',
+                  AppStrings.of(context).prayerBarCardSubtitle,
                   style: TextStyle(
                     fontSize: 11.5,
                     height: 1.4,
@@ -513,7 +517,7 @@ class _AdhanVoiceSelectorCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'صوت المؤذّن',
+                      AppStrings.of(context).prayerMuezzinVoiceTitle,
                       style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
@@ -521,7 +525,7 @@ class _AdhanVoiceSelectorCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'اختر من بين ٥ أصوات أذان مختلفة',
+                      AppStrings.of(context).prayerMuezzinVoiceSubtitle,
                       style: TextStyle(
                         fontSize: 12,
                         color: context.themeColors.onBackground.withValues(alpha: 0.6),
@@ -537,7 +541,7 @@ class _AdhanVoiceSelectorCard extends StatelessWidget {
                 ),
                 onPressed: onPreviewVoice,
                 icon: const Icon(Icons.play_circle_outline_rounded, size: 19),
-                label: const Text('استماع'),
+                label: Text(AppStrings.of(context).prayerListen),
               ),
             ],
           ),
@@ -545,15 +549,15 @@ class _AdhanVoiceSelectorCard extends StatelessWidget {
           AppModernDropdown<AdhanVoice>(
             value: selectedVoice,
             leadingIcon: Icons.mosque_rounded,
-            menuTitle: 'اختر صوت الأذان',
+            menuTitle: AppStrings.of(context).prayerChooseAdhanVoice,
             maxMenuHeight: context.height * 0.45,
             onChanged: onSelectVoice,
             items: AdhanVoice.values
                 .map(
                   (v) => AppModernDropdownItem<AdhanVoice>(
                     value: v,
-                    label: v.titleAr,
-                    subtitle: v.subtitleAr,
+                    label: v.titleFor(context),
+                    subtitle: v.subtitleFor(context),
                     leading: Container(
                       width: 28,
                       height: 28,
@@ -599,6 +603,11 @@ class _AdhanReadinessCard extends StatelessWidget {
     final allDone = readiness.allCompleted;
     final accent = allDone ? success : warning;
 
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
+    final doneStr = readiness.completedCount.localizedNumber(locale);
+    final totalStr = readiness.totalCount.localizedNumber(locale);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -634,8 +643,8 @@ class _AdhanReadinessCard extends StatelessWidget {
                   children: [
                     Text(
                       allDone
-                          ? 'جاهزية الأذان مكتملة'
-                          : 'إعدادات موثوقية الأذان',
+                          ? s.prayerReadinessCompleteTitle
+                          : s.prayerReadinessIncompleteTitle,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 14,
@@ -644,8 +653,8 @@ class _AdhanReadinessCard extends StatelessWidget {
                     ),
                     Text(
                       allDone
-                          ? 'جميع الإذونات اللازمة مفعّلة بنجاح'
-                          : 'أكمل الخطوات التالية لضمان عمل الأذان في وقته بدقة',
+                          ? s.prayerReadinessCompleteSubtitle
+                          : s.prayerReadinessIncompleteSubtitle,
                       style: TextStyle(
                         fontSize: 12,
                         color: context.themeColors.onBackground.withValues(alpha: 0.65),
@@ -662,8 +671,8 @@ class _AdhanReadinessCard extends StatelessWidget {
                 ),
                 child: Text(
                   allDone
-                      ? 'تم ${readiness.completedCount.arabicNumber} من ${readiness.totalCount.arabicNumber}'
-                      : 'أنجزت ${readiness.completedCount.arabicNumber} من ${readiness.totalCount.arabicNumber}',
+                      ? s.prayerReadinessDoneCount(doneStr, totalStr)
+                      : s.prayerReadinessProgressCount(doneStr, totalStr),
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -687,8 +696,8 @@ class _AdhanReadinessCard extends StatelessWidget {
           _stepTile(
             context: context,
             done: readiness.notificationsReady,
-            title: 'الإشعارات والمنبهات الدقيقة',
-            actionLabel: 'تفعيل',
+            title: s.prayerStepNotifications,
+            actionLabel: s.prayerEnableAction,
             onTap: onFixNotifications,
             doneColor: success,
             pendingColor: warning,
@@ -697,8 +706,8 @@ class _AdhanReadinessCard extends StatelessWidget {
           _stepTile(
             context: context,
             done: readiness.batteryExempt,
-            title: 'إلغاء قيود توفير البطارية',
-            actionLabel: 'تفعيل',
+            title: s.prayerStepBattery,
+            actionLabel: s.prayerEnableAction,
             onTap: onFixBattery,
             doneColor: success,
             pendingColor: warning,
@@ -707,8 +716,8 @@ class _AdhanReadinessCard extends StatelessWidget {
           _stepTile(
             context: context,
             done: readiness.autostartReady,
-            title: 'إذن التشغيل التلقائي (شاومي)',
-            actionLabel: 'تفعيل الآن',
+            title: s.prayerStepAutostart,
+            actionLabel: s.prayerEnableNow,
             onTap: onFixAutostart,
             doneColor: success,
             pendingColor: warning,
@@ -724,7 +733,7 @@ class _AdhanReadinessCard extends StatelessWidget {
               ),
               onPressed: onOpenNotificationSettings,
               icon: const Icon(Icons.notifications_active_outlined, size: 16),
-              label: const Text('إعدادات إشعارات التطبيق والصوت'),
+              label: Text(s.prayerNotificationSettingsBtn),
             ),
           ),
         ],
@@ -781,7 +790,7 @@ class _AdhanReadinessCard extends StatelessWidget {
             )
           else
             Text(
-              'مفعّل',
+              AppStrings.of(context).prayerEnabledStatus,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,

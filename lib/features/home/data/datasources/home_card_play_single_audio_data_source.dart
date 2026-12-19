@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
@@ -42,7 +43,7 @@ class HomeCardPlayPauseSingleAudioDataSource
     Function onComplate,
   ) async {
     if (quranCardModel.surahNumber <= 0 || quranCardModel.ayahNumber <= 0) {
-      throw AudioException('تعذّر تحميل بيانات الآية؛ يرجى تحديث البطاقة.');
+      throw AudioException(AppStrings.current.appHomeAudioAyahInvalid);
     }
 
     final effectiveReader = quranReader.isSurahLevelAudio ? QuranReader.alafasi : quranReader;
@@ -82,7 +83,7 @@ class HomeCardPlayPauseSingleAudioDataSource
     // 2. Stream directly over HTTPS without forcing a slow pre-download
     final conn = await appInternetConnection.checkAppConnectivity();
     if (conn == AppConnectivityResult.none) {
-      throw AudioException('لا يوجد اتصال بالإنترنت لتشغيل التلاوة.');
+      throw AudioException(AppStrings.current.appHomeAudioNoInternet);
     }
 
     final primaryUrl = ayahApi.getAyahDownloadUrl(
@@ -113,7 +114,7 @@ class HomeCardPlayPauseSingleAudioDataSource
           );
         } catch (_) {}
       }
-      throw AudioException('تعذّر تشغيل تلاوة الآية؛ يرجى التحقق من الاتصال بالإنترنت.');
+      throw AudioException(AppStrings.current.appHomeAudioPlayError);
     }
   }
 

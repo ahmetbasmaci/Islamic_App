@@ -3,6 +3,7 @@ part of 'mushaf_qiraat_cubit.dart';
 enum MemorizationMaskMode {
   off,
   hideAyahs,
+  hideAllWords,
   hideAlternateWords,
 }
 
@@ -57,6 +58,9 @@ class MushafQiraatState extends Equatable {
       case MemorizationMaskMode.hideAyahs:
         // Keep the very first word of each ayah visible as a memory cue.
         return word.wordIndexInAyah > 1;
+      case MemorizationMaskMode.hideAllWords:
+        // Hide every word of the ayah including the first word; only ayah-end markers remain.
+        return true;
       case MemorizationMaskMode.hideAlternateWords:
         // Mask every even-positioned word while keeping odd cue words visible.
         return word.wordIndexInAyah.isEven;

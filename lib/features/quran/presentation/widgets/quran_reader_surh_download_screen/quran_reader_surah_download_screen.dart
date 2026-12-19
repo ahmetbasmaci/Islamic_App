@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -99,23 +100,24 @@ class QuranReaderSurahDownloadScreen extends StatelessWidget {
 
   void _itemDownloadOnPressed(Surah surah, BuildContext context, QuranReaderSurhDownloadItemState state) {
     if (state is QuranReaderSurhDownloadItemDownloadingState) {
-      ToatsHelper.show('جاري تحميل سورة أخرى');
+      ToatsHelper.show(AppStrings.of(context).quranAnotherSurahDownloading);
       return;
     }
     context.read<QuranReaderSurhDownloadItemCubit>().downlaodSurah(surah, reader);
   }
 
   Text _itemSubtitle(BuildContext context, Surah surah) {
+    final s = AppStrings.of(context);
     return Text.rich(
       style: AppStyles.bodyMedium(context),
       TextSpan(
         children: [
-          TextSpan(text: '${'ألجزء'}: ${surah.ayahs[0].juz}'),
+          TextSpan(text: '${s.juz}: ${surah.ayahs[0].juz}'),
           TextSpan(
             text: ' | ',
             style: AppStyles.bodyMediumBold(context).copyWith(color: context.themeColors.primary),
           ),
-          TextSpan(text: '${'عدد الآيات'}: ${surah.ayahs.length}'),
+          TextSpan(text: '${s.quranAyahsCountTitle}: ${surah.ayahs.length}'),
         ],
       ),
     );

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
@@ -56,7 +57,11 @@ class _QuranQuestionsButtonAnswerItemState extends State<QuranQuestionsButtonAns
   Widget build(BuildContext context) {
     final cubit = context.read<QuranQuestionsCubit>();
     final state = cubit.state;
+    final s = AppStrings.of(context);
+    final isAr = context.isArabicLang;
     final model = widget.quranQuestionButtonModel;
+    final juzStr = isAr ? model.juz.arabicNumber : '${model.juz}';
+    final pageStr = isAr ? model.page.arabicNumber : '${model.page}';
     final isCorrect = model is QuranQuestionCurrectBottonModel;
     final isWrong = model is QuranQuestionWrongBottonModel;
     final isMuted = state.isPressed && !isCorrect && !isWrong;
@@ -145,7 +150,7 @@ class _QuranQuestionsButtonAnswerItemState extends State<QuranQuestionsButtonAns
                               state.juzAnsweredCorrectly &&
                               state.questionType == QuestionType.ayahInJuzAndPage)) ...[
                         Text(
-                          'صفحة ${model.page.arabicNumber}',
+                          s.quizPageNumber(pageStr),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -156,7 +161,7 @@ class _QuranQuestionsButtonAnswerItemState extends State<QuranQuestionsButtonAns
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'في الجزء ${model.juz.arabicNumber}',
+                          s.quizInJuz(juzStr),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -167,7 +172,7 @@ class _QuranQuestionsButtonAnswerItemState extends State<QuranQuestionsButtonAns
                         ),
                       ] else
                         Text(
-                          'الجزء ${model.juz.arabicNumber}',
+                          s.quizJuzNumber(juzStr),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

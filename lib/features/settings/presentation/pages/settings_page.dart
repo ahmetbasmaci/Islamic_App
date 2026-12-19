@@ -14,10 +14,10 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final strings = AppStrings.of(context);
 
     return AppScaffold(
-      title: AppStrings.of(context).settings,
+      title: strings.settings,
       usePadding: false,
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -28,7 +28,7 @@ class SettingsPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
               child: Text(
-                isAr ? 'التخصيص والعرض' : 'Appearance & Language',
+                strings.appSettingsAppearanceSection,
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,

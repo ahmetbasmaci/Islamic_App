@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'qiraah_riwayah.dart';
 
 enum MushafLineType {
@@ -25,14 +26,29 @@ enum WordDiffCategory {
     }
   }
 
-  String get arabicLabel {
+  String localizedLabel(AppStrings s) {
     switch (this) {
       case WordDiffCategory.letters:
-        return 'اختلاف حروف / فرش';
+        return s.quranDiffCategoryLetters;
       case WordDiffCategory.harakat:
-        return 'اختلاف حركة / إدغام';
+        return s.quranDiffCategoryHarakat;
       case WordDiffCategory.imalahMark:
-        return 'إمالة / همز / علامة قراءة';
+        return s.quranDiffCategoryImalah;
+    }
+  }
+
+  String get arabicLabel {
+    try {
+      return localizedLabel(AppStrings.current);
+    } catch (_) {
+      switch (this) {
+        case WordDiffCategory.letters:
+          return 'اختلاف حروف / فرش';
+        case WordDiffCategory.harakat:
+          return 'اختلاف حركة / إدغام';
+        case WordDiffCategory.imalahMark:
+          return 'إمالة / همز / علامة قراءة';
+      }
     }
   }
 }

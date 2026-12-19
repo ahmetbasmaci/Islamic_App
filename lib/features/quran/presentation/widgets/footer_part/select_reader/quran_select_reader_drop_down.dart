@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
@@ -33,13 +34,16 @@ class QuranSelectReaderDropDown extends StatelessWidget {
               });
             }
 
+            final s = AppStrings.of(context);
             final primary = context.themeColors.primary;
             return AppModernDropdown<QuranReader>(
               value: currentValue,
               preferOpenUpward: true,
               compact: true,
               leadingIcon: Icons.record_voice_over_rounded,
-              menuTitle: 'قراء ${qiraatState.activeProfile.nameAr}',
+              menuTitle: s.quranRecitersOfRiwayah(
+                qiraatState.activeProfile.localizedName(s),
+              ),
               minMenuWidth: 250,
               maxMenuHeight: context.height * 0.42,
               onChanged: (newReader) => readerCubit.updateQuranReader(newReader),
@@ -48,7 +52,7 @@ class QuranSelectReaderDropDown extends StatelessWidget {
                     (item) => AppModernDropdownItem<QuranReader>(
                       value: item,
                       label: item.translatedName,
-                      subtitle: item.isSurahLevelAudio ? 'تلاوة كاملة للسورة' : null,
+                      subtitle: item.isSurahLevelAudio ? s.quranFullSurahRecitation : null,
                       leading: Container(
                         width: 28,
                         height: 28,

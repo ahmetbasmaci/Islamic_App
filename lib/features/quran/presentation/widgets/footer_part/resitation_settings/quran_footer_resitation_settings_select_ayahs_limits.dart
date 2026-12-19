@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
@@ -14,20 +15,21 @@ class QuranFooterResitationSettingsSelectAyahsLimits extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<QuranCubit, QuranState>(
       builder: (context, state) {
+        final s = AppStrings.of(context);
         return Column(
           children: [
             _titles(context),
             VerticalSpace(AppSizes.spaceBetweanParts),
             _startEndAyahsSelector(
               context: context,
-              title: 'من الآية',
+              title: s.quranFromAyah,
               ayah: context.read<QuranCubit>().getResitationSettingsAyah(isStartAyah: true),
               isStartAyah: true,
             ),
             VerticalSpace(AppSizes.spaceBetweanWidgets),
             _startEndAyahsSelector(
               context: context,
-              title: 'إلى الآية',
+              title: s.quranToAyah,
               ayah: context.read<QuranCubit>().getResitationSettingsAyah(isStartAyah: false),
               isStartAyah: false,
             ),
@@ -46,7 +48,7 @@ class QuranFooterResitationSettingsSelectAyahsLimits extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text('تحديد المقطع:', style: AppStyles.bodyMediumBold(context)),
+        Text(AppStrings.of(context).quranSelectRangeLabel, style: AppStyles.bodyMediumBold(context)),
         Text(surahName, style: AppStyles.bodyMediumBold(context)),
       ],
     );
@@ -78,7 +80,7 @@ class QuranFooterResitationSettingsSelectAyahsLimits extends StatelessWidget {
             value: currentNumber,
             compact: true,
             searchable: ayahs.length > 10,
-            searchHint: 'ابحث برقم أو نص الآية...',
+            searchHint: AppStrings.of(context).quranSearchAyahHint,
             menuTitle: title,
             minMenuWidth: 250,
             maxMenuHeight: context.height * 0.45,

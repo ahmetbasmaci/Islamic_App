@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 
 import '../../../quran_questions.dart';
@@ -10,11 +11,13 @@ class QuranQuestionsSelectToOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final label = isPage ? s.quizToPage : s.quizToJuz;
     return Row(
       children: [
         Flexible(
           child: Text(
-            isPage ? 'إلى الصفحة' : 'إلى الجزء',
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
@@ -30,7 +33,7 @@ class QuranQuestionsSelectToOption extends StatelessWidget {
               return AppModernDropdown<int>(
                 compact: true,
                 minMenuWidth: 120,
-                menuTitle: isPage ? 'إلى الصفحة' : 'إلى الجزء',
+                menuTitle: label,
                 value: isPage ? state.pageTo : state.juzTo,
                 onChanged: (val) {
                   if (isPage) {

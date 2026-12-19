@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
@@ -64,14 +65,17 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     });
   }
 
-  String _formatStorageSize(int bytes) {
-    if (bytes <= 0) return '٠ م.ب';
+  String _fmtNum(BuildContext ctx, int n) => ctx.isArabicLang ? n.arabicNumber : '$n';
+
+  String _formatStorageSize(BuildContext ctx, int bytes) {
+    final s = AppStrings.of(ctx);
+    if (bytes <= 0) return s.quranStorageSizeZeroMb;
     final mb = bytes / (1024 * 1024);
     if (mb < 1) {
       final kb = (bytes / 1024).round();
-      return '${kb.arabicNumber} ك.ب';
+      return s.quranStorageSizeKb(_fmtNum(ctx, kb));
     }
-    return '${mb.toStringAsFixed(1)} م.ب';
+    return s.quranStorageSizeMb(mb.toStringAsFixed(1));
   }
 
   List<int> _surahNumbersInJuz(int juz) {
@@ -98,7 +102,9 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     await result.fold(
       (failure) async {
         if (mounted) {
-          ToatsHelper.showError('تعذر تحميل السورة: ${failure.message}');
+          ToatsHelper.showError(
+            AppStrings.of(context).quranDownloadSurahFailed(failure.message),
+          );
         }
       },
       (stream) async {
@@ -110,7 +116,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
           ok = true;
         } catch (_) {
           if (mounted) {
-            ToatsHelper.showError('انقطع التحميل — تأكد من الاتصال بالإنترنت');
+            ToatsHelper.showError(AppStrings.of(context).quranDownloadInterrupted);
           }
         }
       },
@@ -132,9 +138,10 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
       return;
     }
 
+    final s = AppStrings.of(context);
     final pending = surahNumbers.where((n) => !_downloadedSurahs.contains(n)).toList();
     if (pending.isEmpty) {
-      ToatsHelper.show('جميع سور $batchTitle محمّلة مسبقاً لهذا القارئ');
+      ToatsHelper.show(s.quranAllBatchSurahsAlreadyDownloaded(batchTitle));
       return;
     }
 
@@ -142,15 +149,22 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     setState(() {
       _batchDownloading = true;
       _cancelBatchRequested = false;
-      _batchStatusLabel = 'جارٍ تحميل $batchTitle (٠ / ${pending.length.arabicNumber})';
+      _batchStatusLabel = s.quranBatchDownloadingProgress(
+        batchTitle,
+        _fmtNum(context, 0),
+        _fmtNum(context, pending.length),
+      );
     });
 
     int completedCount = 0;
     for (final surah in pending) {
       if (_cancelBatchRequested || !mounted) break;
       setState(() {
-        _batchStatusLabel =
-            'جارٍ تحميل $batchTitle (${completedCount.arabicNumber} / ${pending.length.arabicNumber})';
+        _batchStatusLabel = AppStrings.of(context).quranBatchDownloadingProgress(
+          batchTitle,
+          _fmtNum(context, completedCount),
+          _fmtNum(context, pending.length),
+        );
       });
       final ok = await _downloadSingleSurah(surah);
       if (ok) {
@@ -167,7 +181,12 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
       _batchStatusLabel = '';
     });
     if (completedCount > 0) {
-      ToatsHelper.show('تم تحميل ${completedCount.arabicNumber} سورة من $batchTitle');
+      ToatsHelper.show(
+        AppStrings.of(context).quranBatchDownloadedResult(
+          _fmtNum(context, completedCount),
+          batchTitle,
+        ),
+      );
     }
   }
 
@@ -176,40 +195,47 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
       setState(() => _cancelBatchRequested = true);
       return;
     }
+    final s = AppStrings.of(context);
     final remainingCount = 114 - _downloadedSurahs.length;
     if (remainingCount <= 0) {
-      ToatsHelper.show('المصحف كاملاً محمّل بالفعل لهذا القارئ');
+      ToatsHelper.show(s.quranFullMushafAlreadyDownloaded);
       return;
     }
 
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogCtx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
+      builder: (dialogCtx) {
+        final ds = AppStrings.of(dialogCtx);
+        return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('تحميل القرآن الكريم كاملاً', style: TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(
+            ds.quranDownloadFullQuranTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           content: Text(
-            'سيتم تحميل ${remainingCount.arabicNumber} سورة متبقية للقارئ «${_selectedReader.translatedName}» مع ملفات التوقيت الدقيق للآيات. يُفضّل الاتصال بشبكة Wi-Fi، ويمكنك إيقاف التحميل واستكماله لاحقاً في أي وقت.',
+            ds.quranDownloadFullQuranConfirm(
+              _fmtNum(dialogCtx, remainingCount),
+              _selectedReader.translatedName,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('إلغاء'),
+              child: Text(ds.cancel),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('بدء التحميل'),
+              child: Text(ds.quranStartDownload),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
 
-    if (confirmed == true) {
+    if (confirmed == true && mounted) {
       await _downloadSurahBatch(
         surahNumbers: List<int>.generate(114, (i) => i + 1),
-        batchTitle: 'القرآن الكريم كاملاً',
+        batchTitle: AppStrings.of(context).quranFullQuranBatchTitle,
       );
     }
   }
@@ -222,29 +248,38 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
     );
     await _refreshStats();
     if (mounted) {
-      ToatsHelper.show('تم حذف ملفات ${surah.name.removeTashkil.trim()}');
+      ToatsHelper.show(
+        AppStrings.of(context).quranSurahFilesDeleted(surah.name.removeTashkil.trim()),
+      );
     }
   }
 
   Future<void> _confirmClearReaderCache() async {
+    final s = AppStrings.of(context);
     if (_downloadedSurahs.isEmpty && _usedBytes == 0) {
-      ToatsHelper.show('لا توجد ملفات صوتية محمّلة لهذا القارئ');
+      ToatsHelper.show(s.quranNoAudioForReader);
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogCtx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: AlertDialog(
+      builder: (dialogCtx) {
+        final ds = AppStrings.of(dialogCtx);
+        return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('مسح ذاكرة القارئ', style: TextStyle(fontWeight: FontWeight.w700)),
+          title: Text(
+            ds.quranClearReaderCacheTitle,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
           content: Text(
-            'سيتم حذف جميع السور المحمّلة للقارئ «${_selectedReader.translatedName}» (${_formatStorageSize(_usedBytes)}). يمكنك إعادة تحميلها في أي وقت.',
+            ds.quranClearReaderCacheConfirm(
+              _selectedReader.translatedName,
+              _formatStorageSize(dialogCtx, _usedBytes),
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('إلغاء'),
+              child: Text(ds.cancel),
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
@@ -252,18 +287,18 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('حذف الكل'),
+              child: Text(ds.quranDeleteAll),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
 
     if (confirmed == true) {
       await GetItManager.instance.filesService.clearReaderAudioCache(_selectedReader);
       await _refreshStats();
       if (mounted) {
-        ToatsHelper.show('تم تفريغ ذاكرة القارئ بنجاح');
+        ToatsHelper.show(AppStrings.of(context).quranReaderCacheCleared);
       }
     }
   }
@@ -287,8 +322,9 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
       return s.name.removeTashkil.contains(queryNorm) || s.number.toString() == queryNorm;
     }).toList(growable: false);
 
+    final s = AppStrings.of(context);
     return AppScaffold(
-      title: 'إدارة القراء وتحميل التلاوات',
+      title: s.quranAudioDownloadsTitle,
       usePadding: false,
       body: Column(
         children: [
@@ -337,7 +373,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
-                              profile.nameAr,
+                              profile.localizedName(s),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 12.5,
@@ -376,7 +412,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                   children: [
                     _statPill(
                       icon: Icons.folder_zip_outlined,
-                      label: _loadingStats ? '...' : _formatStorageSize(_usedBytes),
+                      label: _loadingStats ? '...' : _formatStorageSize(context, _usedBytes),
                       color: primary,
                       isDark: context.isDark,
                     ),
@@ -385,7 +421,9 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                       icon: Icons.download_done_rounded,
                       label: _loadingStats
                           ? '...'
-                          : '${_downloadedSurahs.length.arabicNumber} / ١١٤ سورة',
+                          : s.quranDownloadedSurahsCount(
+                              _fmtNum(context, _downloadedSurahs.length),
+                            ),
                       color: success,
                       isDark: context.isDark,
                     ),
@@ -394,7 +432,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                       onPressed: _batchDownloading ? null : _confirmClearReaderCache,
                       icon: Icon(Icons.delete_sweep_outlined, size: 17, color: error),
                       label: Text(
-                        'تفريغ',
+                        s.quranClearAction,
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: error),
                       ),
                     ),
@@ -434,7 +472,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                         TextButton(
                           onPressed: () => setState(() => _cancelBatchRequested = true),
                           child: Text(
-                            'إيقاف',
+                            s.quranStopAction,
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w800,
@@ -455,12 +493,12 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                           value: _selectedJuz,
                           compact: true,
                           minMenuWidth: 145,
-                          menuTitle: 'اختر الجزء',
+                          menuTitle: s.quranSelectJuz,
                           items: List.generate(
                             30,
                             (i) => AppModernDropdownItem<int>(
                               value: i + 1,
-                              label: 'الجزء ${(i + 1).arabicNumber}',
+                              label: s.quranJuzNumber(_fmtNum(context, i + 1)),
                             ),
                           ),
                           onChanged: (v) => setState(() => _selectedJuz = v),
@@ -471,7 +509,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                         child: OutlinedButton.icon(
                           onPressed: () => _downloadSurahBatch(
                             surahNumbers: _surahNumbersInJuz(_selectedJuz),
-                            batchTitle: 'الجزء ${_selectedJuz.arabicNumber}',
+                            batchTitle: s.quranJuzNumber(_fmtNum(context, _selectedJuz)),
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: secondary,
@@ -480,9 +518,9 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                             padding: const EdgeInsets.symmetric(vertical: 11),
                           ),
                           icon: const Icon(Icons.layers_outlined, size: 17),
-                          label: const Text(
-                            'تحميل الجزء كاملاً',
-                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          label: Text(
+                            s.quranDownloadFullJuz,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ),
@@ -497,9 +535,9 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                       padding: const EdgeInsets.symmetric(vertical: 11),
                     ),
                     icon: const Icon(Icons.cloud_download_rounded, size: 18),
-                    label: const Text(
-                      'تحميل القرآن الكريم كاملاً (١١٤ سورة)',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    label: Text(
+                      s.quranDownloadFullQuranButton,
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -517,7 +555,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                     onChanged: (v) => setState(() => _searchQuery = v),
                     decoration: InputDecoration(
                       isDense: true,
-                      hintText: 'ابحث عن سورة لتحميلها...',
+                      hintText: s.quranSearchSurahDownloadHint,
                       prefixIcon: const Icon(Icons.search_rounded, size: 19),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
@@ -530,7 +568,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                   selectedColor: primary.withValues(alpha: 0.16),
                   checkmarkColor: primary,
                   label: Text(
-                    'المحمّلة',
+                    s.quranDownloadedFilter,
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
@@ -549,8 +587,8 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                 ? Center(
                     child: Text(
                       _onlyDownloaded
-                          ? 'لا توجد سور محمّلة لهذا القارئ بعد'
-                          : 'لا توجد سور مطابقة للبحث',
+                          ? s.quranNoDownloadedSurahsForReader
+                          : s.quranNoMatchingSurahs,
                       style: TextStyle(color: onBg.withValues(alpha: 0.6), fontSize: 14),
                     ),
                   )
@@ -611,8 +649,12 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                                   const SizedBox(height: 2),
                                   Text(
                                     isDownloaded
-                                        ? 'محمّلة مع توقيت الآيات • ${surah.ayahs.length.arabicNumber} آية'
-                                        : '${surah.ayahs.length.arabicNumber} آية',
+                                        ? s.quranDownloadedWithTimingsAyahCount(
+                                            _fmtNum(context, surah.ayahs.length),
+                                          )
+                                        : s.quranAyahCountLabel(
+                                            _fmtNum(context, surah.ayahs.length),
+                                          ),
                                     style: TextStyle(
                                       fontSize: 11.8,
                                       color: isDownloaded
@@ -648,7 +690,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                               )
                             else if (isDownloaded)
                               IconButton(
-                                tooltip: 'حذف السورة',
+                                tooltip: s.quranDeleteSurahTooltip,
                                 icon: Icon(
                                   Icons.delete_outline_rounded,
                                   color: error.withValues(alpha: 0.85),
@@ -658,7 +700,7 @@ class _AudioDownloadsManagerPageState extends State<AudioDownloadsManagerPage> {
                               )
                             else
                               IconButton(
-                                tooltip: 'تحميل السورة',
+                                tooltip: s.quranDownloadSurahTooltip,
                                 icon: Icon(
                                   Icons.download_for_offline_outlined,
                                   color: primary,

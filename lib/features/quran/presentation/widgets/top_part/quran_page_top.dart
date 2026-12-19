@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import '../../../../../core/utils/resources/resources.dart';
@@ -19,15 +20,20 @@ class QuranPageTop extends StatelessWidget {
           (curr.showTopFooterPart &&
               prev.selectedPageInfo != curr.selectedPageInfo),
       builder: (context, state) {
+        final s = AppStrings.of(context);
         final visible = state.showTopFooterPart;
         final pageInfo = state.selectedPageInfo;
         final cleanSurahName = pageInfo.surahName.removeTashkil.trim();
-        final surahTitle = cleanSurahName.startsWith('سورة')
-            ? cleanSurahName
-            : 'سورة $cleanSurahName';
+        final bareSurahName = cleanSurahName.startsWith('سورة ')
+            ? cleanSurahName.substring(5).trim()
+            : cleanSurahName;
+        final surahTitle = s.quranSurahPrefix(bareSurahName);
+        final pageStr = context.isArabicLang
+            ? pageInfo.pageNumber.arabicNumber
+            : '${pageInfo.pageNumber}';
         final titleText = cleanSurahName.isNotEmpty
-            ? '$surahTitle • ص ${pageInfo.pageNumber.arabicNumber}'
-            : 'القرآن الكريم';
+            ? s.quranSurahPageHeader(surahTitle, pageStr)
+            : s.quran;
 
         return IgnorePointer(
           ignoring: !visible,
@@ -92,13 +98,15 @@ class _QuranTopHifzToggleButton extends StatelessWidget {
     return BlocBuilder<MushafQiraatCubit, MushafQiraatState>(
       buildWhen: (prev, curr) => prev.memorizationMode != curr.memorizationMode,
       builder: (context, state) {
+        final s = AppStrings.of(context);
         final primary = context.themeColors.primary;
         final active = state.isMemorizationActive;
         return IconButton(
           tooltip: switch (state.memorizationMode) {
-            MemorizationMaskMode.off => 'تفعيل وضع التحفيظ (إخفاء الآيات)',
-            MemorizationMaskMode.hideAyahs => 'التبديل لإخفاء كلمات متبادلة',
-            MemorizationMaskMode.hideAlternateWords => 'إيقاف وضع التحفيظ',
+            MemorizationMaskMode.off => s.quranHifzTooltipEnableHideAyahs,
+            MemorizationMaskMode.hideAyahs => s.quranHifzTooltipSwitchHideAllWords,
+            MemorizationMaskMode.hideAllWords => s.quranHifzTooltipSwitchAlternateWords,
+            MemorizationMaskMode.hideAlternateWords => s.quranHifzTooltipDisable,
           },
           icon: Container(
             padding: const EdgeInsets.all(6),
@@ -121,11 +129,10 @@ class _QuranTopHifzToggleButton extends StatelessWidget {
             final next = cubit.state.memorizationMode;
             ToatsHelper.show(
               switch (next) {
-                MemorizationMaskMode.hideAyahs =>
-                  'وضع التحفيظ: إخفاء الآيات — اضغط على أي آية مخفية لكشفها',
-                MemorizationMaskMode.hideAlternateWords =>
-                  'وضع التحفيظ: إخفاء كلمات متبادلة — اضغط على الكلمة لكشفها',
-                MemorizationMaskMode.off => 'تم إيقاف وضع التحفيظ وإظهار المصحف كاملاً',
+                MemorizationMaskMode.hideAyahs => s.quranHifzToastHideAyahs,
+                MemorizationMaskMode.hideAllWords => s.quranHifzToastHideAllWords,
+                MemorizationMaskMode.hideAlternateWords => s.quranHifzToastHideAlternateWords,
+                MemorizationMaskMode.off => s.quranHifzToastOff,
               },
             );
           },

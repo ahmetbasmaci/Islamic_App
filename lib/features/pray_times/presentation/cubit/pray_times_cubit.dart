@@ -20,6 +20,7 @@ import '../../domain/usecases/get_pray_time_use_case.dart';
 part 'pray_times_state.dart';
 
 class PrayTimesCubit extends Cubit<PrayTimesState> {
+  static const String fallbackMakkahErrorKey = 'prayerLocationFallbackMakkah';
   static const double _defaultMakkahLat = 21.4225;
   static const double _defaultMakkahLng = 39.8262;
 
@@ -255,7 +256,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
         currentDayPrayDetailesModel: dayModel,
         errorMessage: fallback.$3
             ? ''
-            : 'تعذّر تحديد الموقع الحالي؛ تم عرض مواقيت مكة المكرمة افتراضياً.',
+            : fallbackMakkahErrorKey,
       ));
       if (_isSameCalendarDay(date, DateTime.now())) {
         unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(

@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../config/local/l10n.dart';
 import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 
@@ -18,32 +19,42 @@ class AzkarCompletionCelebration extends StatefulWidget {
   final String categoryTitle;
   final VoidCallback onFinish;
 
-  static const List<({String headline, String message})> _phrases = [
-    (
-      headline: 'ممتاز يا بطل!',
-      message: 'أتممت الأذكار كاملةً بفضل الله — تقبّل الله منك وجعلها لك حصناً ونوراً.',
-    ),
-    (
-      headline: 'أحسنت يا بطل!',
-      message: 'ألا بذكر الله تطمئن القلوب — الله يتقبّل طاعتك ويحفظك بحفظه.',
-    ),
-    (
-      headline: 'ما شاء الله عليك!',
-      message: 'أتممت وردك بنجاح وهمّة عالية — تقبّل الله منك وأدام عليك الذكر.',
-    ),
-    (
-      headline: 'بارك الله فيك!',
-      message: 'أتممت الأذكار كلها بنجاح — جعلها الله في ميزان حسناتك وبارك في يومك.',
-    ),
-    (
-      headline: 'رائع جداً يا بطل!',
-      message: 'هنيئاً لك هذا الذكر الطيب — تقبّل الله منك ورزقك السكينة والطمأنينة.',
-    ),
-    (
-      headline: 'تقبّل الله منك!',
-      message: 'أنجزت أذكارك كاملةً — زادك الله ثباتاً ونوراً وحفظاً في كل حين.',
-    ),
-  ];
+  static const int _phraseCount = 6;
+
+  static ({String headline, String message}) _phraseAt(AppStrings s, int index) {
+    switch (index % _phraseCount) {
+      case 0:
+        return (
+          headline: s.azkarCelebrationHeadline1,
+          message: s.azkarCelebrationMessage1,
+        );
+      case 1:
+        return (
+          headline: s.azkarCelebrationHeadline2,
+          message: s.azkarCelebrationMessage2,
+        );
+      case 2:
+        return (
+          headline: s.azkarCelebrationHeadline3,
+          message: s.azkarCelebrationMessage3,
+        );
+      case 3:
+        return (
+          headline: s.azkarCelebrationHeadline4,
+          message: s.azkarCelebrationMessage4,
+        );
+      case 4:
+        return (
+          headline: s.azkarCelebrationHeadline5,
+          message: s.azkarCelebrationMessage5,
+        );
+      default:
+        return (
+          headline: s.azkarCelebrationHeadline6,
+          message: s.azkarCelebrationMessage6,
+        );
+    }
+  }
 
   @override
   State<AzkarCompletionCelebration> createState() => _AzkarCompletionCelebrationState();
@@ -53,7 +64,7 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
     with TickerProviderStateMixin {
   late final AnimationController _entryController;
   late final AnimationController _confettiController;
-  late final ({String headline, String message}) _selectedPhrase;
+  late final int _selectedPhraseIndex;
   late final List<_SparkleParticle> _particles;
   Timer? _autoBackTimer;
   bool _finished = false;
@@ -64,8 +75,7 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
     HapticFeedback.heavyImpact();
 
     final rng = Random();
-    _selectedPhrase = AzkarCompletionCelebration._phrases[
-        rng.nextInt(AzkarCompletionCelebration._phrases.length)];
+    _selectedPhraseIndex = rng.nextInt(AzkarCompletionCelebration._phraseCount);
 
     _particles = List.generate(34, (i) {
       final angle = rng.nextDouble() * pi * 2;
@@ -112,6 +122,8 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final selectedPhrase = AzkarCompletionCelebration._phraseAt(s, _selectedPhraseIndex);
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
     final surface = AppThemes.cardSurface(context.theme.brightness);
@@ -195,7 +207,7 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      _selectedPhrase.headline,
+                      selectedPhrase.headline,
                       textAlign: TextAlign.center,
                       style: context.theme.textTheme.headlineSmall?.copyWith(
                         color: primary,
@@ -211,7 +223,7 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
                         border: Border.all(color: border),
                       ),
                       child: Text(
-                        'أتممت ${widget.categoryTitle}',
+                        s.azkarCompletedCategoryBadge(widget.categoryTitle),
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -221,7 +233,7 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      _selectedPhrase.message,
+                      selectedPhrase.message,
                       textAlign: TextAlign.center,
                       style: context.theme.textTheme.bodyLarge?.copyWith(
                         height: 1.65,
@@ -234,7 +246,7 @@ class _AzkarCompletionCelebrationState extends State<AzkarCompletionCelebration>
                       child: ElevatedButton.icon(
                         onPressed: _triggerFinish,
                         icon: const Icon(Icons.check_rounded, size: 19),
-                        label: const Text('العودة للأذكار'),
+                        label: Text(s.azkarBackToAzkarBtn),
                       ),
                     ),
                   ],

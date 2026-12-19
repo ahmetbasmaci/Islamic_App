@@ -81,6 +81,6 @@ flutter:
 flutter_intl:
   enabled: true
   arb_dir: lib/config/local/
-  template_arb_file: app_en.arb
+  template_arb_file: intl_en.arb
   class_name: AppStrings
   output_dir: lib/config/local/

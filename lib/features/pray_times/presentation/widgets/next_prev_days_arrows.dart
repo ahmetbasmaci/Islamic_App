@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/pray_times/pray_times.dart';
@@ -9,6 +10,7 @@ class NextPrevDaysArrows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final primary = context.themeColors.primary;
@@ -28,7 +30,7 @@ class NextPrevDaysArrows extends StatelessWidget {
           child: Row(
             children: [
               IconButton(
-                tooltip: 'اليوم السابق',
+                tooltip: s.prayerPrevDayTooltip,
                 onPressed: state.isLoading
                     ? null
                     : () => context.read<PrayTimesCubit>().updatePreviosdayPrayerTimes(),
@@ -48,7 +50,7 @@ class NextPrevDaysArrows extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${model.hijriDate} هـ   •   ${model.gregorianDate}',
+                      '${model.hijriDate} ${s.prayerHijriEra}   •   ${model.gregorianDate}',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -59,7 +61,7 @@ class NextPrevDaysArrows extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'اليوم التالي',
+                tooltip: s.prayerNextDayTooltip,
                 onPressed: state.isLoading
                     ? null
                     : () => context.read<PrayTimesCubit>().updateNextdayPrayerTimes(),

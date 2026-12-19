@@ -21,7 +21,7 @@ class ZikrListTileItem extends StatelessWidget {
       child: Card(
         child: ListTile(
           title: Text(
-            zikrCategoryModel.title,
+            zikrCategoryModel.localizedTitle(context),
             style: AppStyles.titleMedium(context),
           ),
           leading: Image.asset(zikrCategoryModel.imagePath),

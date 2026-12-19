@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../config/local/l10n.dart';
 import '../../../../core/services/json_service.dart';
 import '../../../../core/utils/resources/app_json_paths.dart';
 import '../../home.dart';
@@ -28,7 +29,7 @@ class HomeCardGetRandomHadithDataSource implements IHomeCardGetRandomHadithDataS
     }
 
     if (allHadithData.isEmpty) {
-      throw Exception('تعذّر تحميل بيانات الأحاديث');
+      throw Exception(AppStrings.current.appHomeHadithLoadError);
     }
 
     final rng = Random();
@@ -41,7 +42,7 @@ class HomeCardGetRandomHadithDataSource implements IHomeCardGetRandomHadithDataS
 
       final hadith = chapter.hadiths[rng.nextInt(chapter.hadiths.length)];
       return HadithCardModel(
-        hadithBookName: 'صحيح البخاري',
+        hadithBookName: AppStrings.current.appSahihBukhari,
         chapterBookname: hadithData.bookName,
         chapterName: chapter.chapterName,
         hadithId: hadith.hadithId,
@@ -50,7 +51,7 @@ class HomeCardGetRandomHadithDataSource implements IHomeCardGetRandomHadithDataS
       );
     }
 
-    throw Exception('تعذّر اختيار حديث عشوائي');
+    throw Exception(AppStrings.current.appHomeHadithPickError);
   }
 
   Future<void> _loadHadithData() async {

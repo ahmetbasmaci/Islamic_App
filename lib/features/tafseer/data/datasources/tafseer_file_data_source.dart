@@ -1,3 +1,4 @@
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 
 import '../../../../core/services/files_service.dart';
@@ -36,7 +37,7 @@ class TafseerFileDataSource implements ITafseerFileDataSource {
 
     //no loaded data
     var tafseerMap = await filesService.getTafseerFile(tafseerId);
-    if (tafseerMap == null) throw Exception("File not found");
+    if (tafseerMap == null) throw Exception(AppStrings.current.quranFileNotFound);
 
     tafseersData = TafseersDataModel.fromJson(tafseerMap);
 

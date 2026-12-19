@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
@@ -13,6 +14,60 @@ import '../../data/models/alarm_part_model.dart';
 class AlarmCategoryPart extends StatelessWidget {
   const AlarmCategoryPart({super.key, required this.alarmPartModel});
   final AlarmPartModel alarmPartModel;
+
+  String _localizedPartTitle(BuildContext context, AlarmPart part) {
+    final s = AppStrings.of(context);
+    switch (part) {
+      case AlarmPart.dua:
+        return s.duaTitleAlarm;
+      case AlarmPart.hadith:
+        return s.hadithTitleAlarm;
+      case AlarmPart.dailyAzkar:
+        return s.dailyAzkarTitleAlarm;
+      case AlarmPart.quran:
+        return s.quranTitleAlarm;
+      case AlarmPart.fast:
+        return s.fastTitleAlarm;
+      case AlarmPart.pray:
+        return s.azhanTimeTitleAlarm;
+    }
+  }
+
+  String _localizedAlarmTitle(BuildContext context, AlarmType type) {
+    final s = AppStrings.of(context);
+    switch (type) {
+      case AlarmType.duaPhalastine:
+        return s.duaForPhalastinePeople;
+      case AlarmType.hadith:
+        return s.provetMuhammedHadith;
+      case AlarmType.diferentAzkar:
+        return s.diferentAzkar;
+      case AlarmType.morningAzkar:
+        return s.morningZikr;
+      case AlarmType.eveningAzkar:
+        return s.eveningZikr;
+      case AlarmType.quranPageEveryDay:
+        return s.readQueanPageEveryday;
+      case AlarmType.quranKahfSure:
+        return s.readKahfSura;
+      case AlarmType.mondayFasting:
+        return s.mondayFasting;
+      case AlarmType.thursdayFasting:
+        return s.thursdayFasting;
+      case AlarmType.whiteDaysFasting:
+        return s.prayerWhiteDaysFastingTitle;
+      case AlarmType.fajrAdhan:
+        return s.fajrPray;
+      case AlarmType.duhrAdhan:
+        return s.duhrPray;
+      case AlarmType.asrAdhan:
+        return s.asrPray;
+      case AlarmType.maghribAdhan:
+        return s.maghripPray;
+      case AlarmType.ishaAdhan:
+        return s.ishaPray;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +87,7 @@ class AlarmCategoryPart extends StatelessWidget {
                 Image.asset(alarmPartModel.imagePath, width: 22, height: 22),
                 const SizedBox(width: 8),
                 Text(
-                  alarmPartModel.title,
+                  _localizedPartTitle(context, alarmPartModel.aLarmType),
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
@@ -67,6 +122,7 @@ class AlarmCategoryPart extends StatelessWidget {
   }
 
   Widget _alarmItem(BuildContext context, AlarmModel alarmModel) {
+    final s = AppStrings.of(context);
     final primary = context.themeColors.primary;
     final prayCubit = context.read<PrayTimesCubit>();
     String? subtitle;
@@ -74,31 +130,31 @@ class AlarmCategoryPart extends StatelessWidget {
       if (alarmModel.alarmType.isAdhanType) {
         final prayTime = _prayTimeForAlarm(prayCubit, alarmModel.alarmType);
         if (prayTime.isNotEmpty && prayTime != '00:00') {
-          subtitle = 'وقت الأذان اليوم: $prayTime';
+          subtitle = s.prayerAdhanTimeToday(prayTime);
         }
       } else if (alarmModel.alarmType == AlarmType.morningAzkar) {
         final fajrTime = prayCubit.getPrayTimeByType(PrayTimeType.fajr);
         subtitle = (fajrTime.isNotEmpty && fajrTime != '00:00')
-            ? 'تلقائي مع أذان الفجر ($fajrTime)'
-            : 'تلقائي مع أذان الفجر';
+            ? s.prayerAutoWithFajrTime(fajrTime)
+            : s.prayerAutoWithFajr;
       } else if (alarmModel.alarmType == AlarmType.eveningAzkar) {
         final asrTime = prayCubit.getPrayTimeByType(PrayTimeType.asr);
         subtitle = (asrTime.isNotEmpty && asrTime != '00:00')
-            ? 'تلقائي مع أذان العصر ($asrTime)'
-            : 'تلقائي مع أذان العصر';
+            ? s.prayerAutoWithAsrTime(asrTime)
+            : s.prayerAutoWithAsr;
       } else {
         final hh = alarmModel.time.hour.toString().padLeft(2, '0');
         final mm = alarmModel.time.minute.toString().padLeft(2, '0');
-        subtitle = 'الوقت: $hh:$mm';
+        subtitle = s.prayerAlarmTimeLabel('$hh:$mm');
       }
     } else if (alarmModel is RepeatedAlarmModel) {
-      subtitle = 'التكرار: ${alarmModel.repeatAlarmType.translatedName}';
+      subtitle = s.prayerAlarmRepeatLabel(alarmModel.repeatAlarmType.translatedName);
     }
 
     return ListTile(
       contentPadding: const EdgeInsetsDirectional.only(start: 16, end: 8, top: 2, bottom: 2),
       title: Text(
-        alarmModel.title,
+        _localizedAlarmTitle(context, alarmModel.alarmType),
         style: TextStyle(
           fontSize: 14.5,
           fontWeight: FontWeight.w600,
@@ -151,6 +207,7 @@ class AlarmCategoryPart extends StatelessWidget {
   }
 
   Widget _alarmSettingsButton(BuildContext context, AlarmModel alarmModel) {
+    final s = AppStrings.of(context);
     if (alarmModel is PeriodicAlarmModel) {
       if (alarmModel.alarmType.isAdhanType ||
           alarmModel.alarmType == AlarmType.morningAzkar ||
@@ -158,7 +215,7 @@ class AlarmCategoryPart extends StatelessWidget {
         return const SizedBox.shrink();
       }
       return IconButton(
-        tooltip: 'تغيير الوقت',
+        tooltip: s.prayerChangeTimeTooltip,
         icon: Icon(
           Icons.schedule_rounded,
           size: 20,
@@ -185,8 +242,8 @@ class AlarmCategoryPart extends StatelessWidget {
 
     final repeated = alarmModel as RepeatedAlarmModel;
     return AppModernIconMenu<RepeatAlarmType>(
-      tooltip: 'تكرار التنبيه',
-      menuTitle: 'تكرار التنبيه',
+      tooltip: s.prayerRepeatAlertTooltip,
+      menuTitle: s.prayerRepeatAlertTooltip,
       selectedValue: repeated.repeatAlarmType,
       icon: const Icon(Icons.tune_rounded, size: 20),
       minMenuWidth: 200,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/buttons/copy_button.dart';
@@ -26,6 +27,8 @@ class HadithCardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    final isAr = context.isArabicLang;
     final isDark = context.isDark;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
@@ -35,10 +38,16 @@ class HadithCardWidget extends StatelessWidget {
 
     final sanad = hadithCardModel.hadithSanad.trim();
     final matn = hadithCardModel.hadithText.trim();
-    final bookName = hadithCardModel.hadithBookName.trim();
+    final rawBookName = hadithCardModel.hadithBookName.trim();
+    final bookName = rawBookName == 'صحيح البخاري'
+        ? strings.appSahihBukhari
+        : rawBookName;
     final chapterBook = hadithCardModel.chapterBookname.trim();
     final chapterName = hadithCardModel.chapterName.trim();
     final fullCopy = sanad.isNotEmpty ? '$sanad\n$matn' : matn;
+    final formattedId = isAr
+        ? hadithCardModel.hadithId.arabicNumber
+        : hadithCardModel.hadithId.toString();
 
     return Container(
       margin: fromFavoritePage
@@ -78,7 +87,7 @@ class HadithCardWidget extends StatelessWidget {
                         Icon(Icons.auto_stories_rounded, size: 14, color: secondary),
                         const SizedBox(width: 5),
                         Text(
-                          'حديث اليوم',
+                          strings.appHomeHadithOfDay,
                           style: TextStyle(
                             fontSize: 12.2,
                             fontWeight: FontWeight.w800,
@@ -106,7 +115,7 @@ class HadithCardWidget extends StatelessWidget {
                     const Spacer(),
                   if (!fromFavoritePage && onReferesh != null)
                     IconButton(
-                      tooltip: 'حديث آخر',
+                      tooltip: strings.appHomeAnotherHadith,
                       visualDensity: VisualDensity.compact,
                       icon: Icon(Icons.refresh_rounded, size: 20, color: primary),
                       onPressed: () {
@@ -167,9 +176,10 @@ class HadithCardWidget extends StatelessWidget {
                     runSpacing: 4,
                     children: [
                       if (chapterBook.isNotEmpty) _metaChip(chapterBook, onBg),
-                      if (chapterName.isNotEmpty) _metaChip('باب: $chapterName', onBg),
+                      if (chapterName.isNotEmpty)
+                        _metaChip(strings.appHomeHadithChapter(chapterName), onBg),
                       if (hadithCardModel.hadithId > 0)
-                        _metaChip('رقم ${hadithCardModel.hadithId.arabicNumber}', primary),
+                        _metaChip(strings.appHomeHadithNumber(formattedId), primary),
                     ],
                   ),
                 ),
@@ -187,7 +197,7 @@ class HadithCardWidget extends StatelessWidget {
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
-                      bookName.isNotEmpty ? bookName : 'حديث شريف',
+                      bookName.isNotEmpty ? bookName : strings.appHomeHadithFallback,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

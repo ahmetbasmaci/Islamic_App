@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/error/exceptions/app_exceptions.dart';
 import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
@@ -29,7 +30,7 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
   Stream<double> downloadSurahStraem(int surahNumber, QuranReader quranReader) async* {
     AppConnectivityResult connectivityResult = await appInternetConnection.checkAppConnectivity();
     if (connectivityResult == AppConnectivityResult.none) {
-      throw ServerException('No Internet Connection');
+      throw ServerException(AppStrings.current.quranNoInternetConnection);
     }
 
     await filesService.ensureInitialized();
@@ -39,7 +40,9 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
       final url = ayahApi.getSurahStreamUrl(surahNumber, quranReader);
       final response = await apiConsumer.getStream(url);
       if (response.statusCode != 200) {
-        throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
+        throw ServerException(
+          AppStrings.current.quranDownloadServerError(response.statusCode),
+        );
       }
       final targetPath = filesService.surahFullMp3Path(surahNumber, quranReader);
       final targetFile = File(targetPath);
@@ -77,7 +80,9 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
     String url = ayahApi.getSurahZipDownloadUrl(surahNumber, quranReader);
     var response = await apiConsumer.getStream(url);
     if (response.statusCode != 200) {
-      throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
+      throw ServerException(
+        AppStrings.current.quranDownloadServerError(response.statusCode),
+      );
     }
 
     await filesService.deleteSurahFileIfExists(surahNumber, quranReader);
@@ -101,13 +106,16 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
   Stream<double> downloadAyahStraem(int surahNumber, int ayahNumber, QuranReader quranReader) async* {
     AppConnectivityResult connectivityResult = await appInternetConnection.checkAppConnectivity();
     if (connectivityResult == AppConnectivityResult.none) {
-      throw ServerException('No Internet Connection');
+      throw ServerException(AppStrings.current.quranNoInternetConnection);
     }
 
     String url = ayahApi.getAyahDownloadUrl(surahNumber, ayahNumber, quranReader);
     var response = await apiConsumer.getStream(url);
-    if (response.statusCode != 200)
-      throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
+    if (response.statusCode != 200) {
+      throw ServerException(
+        AppStrings.current.quranDownloadServerError(response.statusCode),
+      );
+    }
 
     await filesService.deleteAyahFileIfExists(surahNumber, ayahNumber, quranReader);
 

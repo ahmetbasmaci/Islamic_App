@@ -1,3 +1,5 @@
+import '../../config/local/l10n.dart';
+
 /// Pure-Dart offline Hijri calendar engine (Kuwaiti tabular algorithm) with
 /// bidirectional Gregorian conversion, Islamic occasions, and White Days
 /// (الأيام البيض: 13, 14, 15 Hijri) fasting reminder schedule calculation.
@@ -16,6 +18,9 @@ class HijriDate {
 
   String get monthNameAr => HijriCalendarService.monthNamesAr[(month - 1).clamp(0, 11)];
 
+  String monthName({String localeCode = 'ar', AppStrings? strings}) =>
+      HijriCalendarService.monthName(month, localeCode: localeCode, strings: strings);
+
   @override
   bool operator ==(Object other) =>
       other is HijriDate && year == other.year && month == other.month && day == other.day;
@@ -27,18 +32,80 @@ class HijriDate {
   String toString() => '$day $monthNameAr $year هـ';
 }
 
+enum IslamicOccasionId {
+  newYear,
+  tasua,
+  ashura,
+  midShaban,
+  ramadanStart,
+  nightOfQadr,
+  eidFitr,
+  arafah,
+  eidAdha,
+}
+
 class IslamicOccasion {
+  final IslamicOccasionId id;
   final int hijriMonth;
   final int hijriDay;
   final String titleAr;
   final String subtitleAr;
 
   const IslamicOccasion({
+    required this.id,
     required this.hijriMonth,
     required this.hijriDay,
     required this.titleAr,
     required this.subtitleAr,
   });
+
+  String localizedTitle(AppStrings? strings) {
+    if (strings == null) return titleAr;
+    switch (id) {
+      case IslamicOccasionId.newYear:
+        return strings.prayerOccasionNewYearTitle;
+      case IslamicOccasionId.tasua:
+        return strings.prayerOccasionTasuaTitle;
+      case IslamicOccasionId.ashura:
+        return strings.prayerOccasionAshuraTitle;
+      case IslamicOccasionId.midShaban:
+        return strings.prayerOccasionMidShabanTitle;
+      case IslamicOccasionId.ramadanStart:
+        return strings.prayerOccasionRamadanStartTitle;
+      case IslamicOccasionId.nightOfQadr:
+        return strings.prayerOccasionQadrTitle;
+      case IslamicOccasionId.eidFitr:
+        return strings.prayerOccasionEidFitrTitle;
+      case IslamicOccasionId.arafah:
+        return strings.prayerOccasionArafahTitle;
+      case IslamicOccasionId.eidAdha:
+        return strings.prayerOccasionEidAdhaTitle;
+    }
+  }
+
+  String localizedSubtitle(AppStrings? strings) {
+    if (strings == null) return subtitleAr;
+    switch (id) {
+      case IslamicOccasionId.newYear:
+        return strings.prayerOccasionNewYearSubtitle;
+      case IslamicOccasionId.tasua:
+        return strings.prayerOccasionTasuaSubtitle;
+      case IslamicOccasionId.ashura:
+        return strings.prayerOccasionAshuraSubtitle;
+      case IslamicOccasionId.midShaban:
+        return strings.prayerOccasionMidShabanSubtitle;
+      case IslamicOccasionId.ramadanStart:
+        return strings.prayerOccasionRamadanStartSubtitle;
+      case IslamicOccasionId.nightOfQadr:
+        return strings.prayerOccasionQadrSubtitle;
+      case IslamicOccasionId.eidFitr:
+        return strings.prayerOccasionEidFitrSubtitle;
+      case IslamicOccasionId.arafah:
+        return strings.prayerOccasionArafahSubtitle;
+      case IslamicOccasionId.eidAdha:
+        return strings.prayerOccasionEidAdhaSubtitle;
+    }
+  }
 }
 
 class HijriCalendarService {
@@ -59,6 +126,36 @@ class HijriCalendarService {
     'ذو الحجة',
   ];
 
+  static const List<String> monthNamesEn = [
+    'Muharram',
+    'Safar',
+    "Rabi' al-Awwal",
+    "Rabi' al-Thani",
+    'Jumada al-Ula',
+    'Jumada al-Akhirah',
+    'Rajab',
+    "Sha'ban",
+    'Ramadan',
+    'Shawwal',
+    "Dhu al-Qa'dah",
+    'Dhu al-Hijjah',
+  ];
+
+  static const List<String> monthNamesTr = [
+    'Muharrem',
+    'Safer',
+    'Rebiülevvel',
+    'Rebiülahir',
+    'Cemaziyelevvel',
+    'Cemaziyelahir',
+    'Recep',
+    'Şaban',
+    'Ramazan',
+    'Şevval',
+    'Zilkade',
+    'Zilhicce',
+  ];
+
   static const List<String> weekdayShortAr = [
     'أحد',
     'إثنين',
@@ -69,56 +166,154 @@ class HijriCalendarService {
     'سبت',
   ];
 
+  static const List<String> weekdayShortEn = [
+    'Sun',
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+  ];
+
+  static const List<String> weekdayShortTr = [
+    'Paz',
+    'Pzt',
+    'Sal',
+    'Çar',
+    'Per',
+    'Cum',
+    'Cmt',
+  ];
+
+  static List<String> monthNames({String localeCode = 'ar', AppStrings? strings}) {
+    if (strings != null) {
+      return [
+        strings.prayerHijriMonth1,
+        strings.prayerHijriMonth2,
+        strings.prayerHijriMonth3,
+        strings.prayerHijriMonth4,
+        strings.prayerHijriMonth5,
+        strings.prayerHijriMonth6,
+        strings.prayerHijriMonth7,
+        strings.prayerHijriMonth8,
+        strings.prayerHijriMonth9,
+        strings.prayerHijriMonth10,
+        strings.prayerHijriMonth11,
+        strings.prayerHijriMonth12,
+      ];
+    }
+    switch (localeCode) {
+      case 'tr':
+        return monthNamesTr;
+      case 'en':
+        return monthNamesEn;
+      default:
+        return monthNamesAr;
+    }
+  }
+
+  static String monthName(int month, {String localeCode = 'ar', AppStrings? strings}) {
+    final names = monthNames(localeCode: localeCode, strings: strings);
+    return names[(month - 1).clamp(0, 11)];
+  }
+
+  static List<String> weekdayShortLabels({String localeCode = 'ar', AppStrings? strings}) {
+    if (strings != null) {
+      return [
+        strings.prayerWeekdayShortSun,
+        strings.prayerWeekdayShortMon,
+        strings.prayerWeekdayShortTue,
+        strings.prayerWeekdayShortWed,
+        strings.prayerWeekdayShortThu,
+        strings.prayerWeekdayShortFri,
+        strings.prayerWeekdayShortSat,
+      ];
+    }
+    switch (localeCode) {
+      case 'tr':
+        return weekdayShortTr;
+      case 'en':
+        return weekdayShortEn;
+      default:
+        return weekdayShortAr;
+    }
+  }
+
+  static List<String> gregorianMonthNames(AppStrings strings) => [
+        strings.prayerGregMonthJan,
+        strings.prayerGregMonthFeb,
+        strings.prayerGregMonthMar,
+        strings.prayerGregMonthApr,
+        strings.prayerGregMonthMay,
+        strings.prayerGregMonthJun,
+        strings.prayerGregMonthJul,
+        strings.prayerGregMonthAug,
+        strings.prayerGregMonthSep,
+        strings.prayerGregMonthOct,
+        strings.prayerGregMonthNov,
+        strings.prayerGregMonthDec,
+      ];
+
   static const List<IslamicOccasion> occasions = [
     IslamicOccasion(
+      id: IslamicOccasionId.newYear,
       hijriMonth: 1,
       hijriDay: 1,
       titleAr: 'رأس السنة الهجرية',
       subtitleAr: 'بداية العام الهجري الجديد',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.tasua,
       hijriMonth: 1,
       hijriDay: 9,
       titleAr: 'يوم تاسوعاء',
       subtitleAr: 'يُستحب صيامه مع عاشوراء',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.ashura,
       hijriMonth: 1,
       hijriDay: 10,
       titleAr: 'يوم عاشوراء',
       subtitleAr: 'صيامه يكفّر السنة الماضية',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.midShaban,
       hijriMonth: 8,
       hijriDay: 15,
       titleAr: 'ليلة النصف من شعبان',
       subtitleAr: 'ثالث الأيام البيض في شعبان',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.ramadanStart,
       hijriMonth: 9,
       hijriDay: 1,
       titleAr: 'بداية شهر رمضان المبارك',
       subtitleAr: 'شهر الصيام والقرآن',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.nightOfQadr,
       hijriMonth: 9,
       hijriDay: 27,
       titleAr: 'ليلة ٢٧ رمضان (أرجى ليالي القدر)',
       subtitleAr: 'خير من ألف شهر',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.eidFitr,
       hijriMonth: 10,
       hijriDay: 1,
       titleAr: 'عيد الفطر المبارك',
       subtitleAr: 'تقبّل الله طاعاتكم',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.arafah,
       hijriMonth: 12,
       hijriDay: 9,
       titleAr: 'يوم عرفة',
       subtitleAr: 'صيامه يكفّر سنتين لغير الحاج',
     ),
     IslamicOccasion(
+      id: IslamicOccasionId.eidAdha,
       hijriMonth: 12,
       hijriDay: 10,
       titleAr: 'عيد الأضحى المبارك',

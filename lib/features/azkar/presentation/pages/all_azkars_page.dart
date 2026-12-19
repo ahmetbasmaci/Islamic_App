@@ -21,15 +21,15 @@ class _AllAzkarsPageState extends State<AllAzkarsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final s = AppStrings.of(context);
 
     return AppScaffold(
-      title: AppStrings.of(context).muslimZikrs,
+      title: s.muslimZikrs,
       usePadding: false,
       isRootTab: true,
       actions: [
         IconButton(
-          tooltip: isAr ? 'المسبحة الذكية' : 'Smart Tasbih',
+          tooltip: s.azkarSmartTasbihTitle,
           icon: const Icon(Icons.touch_app_rounded),
           onPressed: () => NavigatorHelper.pushNamed(AppRoutes.tasbih),
         ),
@@ -38,13 +38,20 @@ class _AllAzkarsPageState extends State<AllAzkarsPage> {
         builder: (context, state) {
           final cubit = context.read<AzkarCubit>();
           final allItems = [
-            ...cubit.zikrCategoryModelsAllAzkars,
-            cubit.zikrCategoryModelsAllahNames.first,
+            ...cubit.getAllAzkarCategories(s),
+            cubit.getAllahNamesCategories(s).first,
           ];
-          final filtered = _query.trim().isEmpty
+          final normalizedQuery = _query.trim().toLowerCase().removeTashkil;
+          final filtered = normalizedQuery.isEmpty
               ? allItems
               : allItems
-                  .where((item) => item.title.removeTashkil.contains(_query.trim().removeTashkil))
+                  .where(
+                    (item) => item
+                        .localizedTitle(context)
+                        .toLowerCase()
+                        .removeTashkil
+                        .contains(normalizedQuery),
+                  )
                   .toList();
 
           return Column(
@@ -54,7 +61,7 @@ class _AllAzkarsPageState extends State<AllAzkarsPage> {
                 child: TextField(
                   onChanged: (val) => setState(() => _query = val),
                   decoration: InputDecoration(
-                    hintText: isAr ? 'ابحث في الأذكار...' : 'Search Azkar...',
+                    hintText: s.azkarSearchHint,
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                     suffixIcon: _query.isNotEmpty
                         ? IconButton(
@@ -69,7 +76,7 @@ class _AllAzkarsPageState extends State<AllAzkarsPage> {
                 child: filtered.isEmpty
                     ? Center(
                         child: Text(
-                          isAr ? 'لا توجد أذكار مطابقة' : 'No matching Azkar',
+                          s.azkarNoSearchResults,
                           style: context.theme.textTheme.bodyMedium,
                         ),
                       )
@@ -143,7 +150,7 @@ class _AzkarCategoryGridCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              model.title,
+              model.localizedTitle(context),
               maxLines: 2,
               textAlign: TextAlign.center,
               overflow: TextOverflow.ellipsis,

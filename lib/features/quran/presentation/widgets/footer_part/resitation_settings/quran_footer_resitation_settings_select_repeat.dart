@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import '../../../../quran.dart';
@@ -12,6 +13,7 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<QuranCubit, QuranState>(
       builder: (context, state) {
+        final s = AppStrings.of(context);
         final primary = context.themeColors.primary;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -23,7 +25,7 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
                   Icon(Icons.repeat_rounded, size: 17, color: primary),
                   const SizedBox(width: 6),
                   Text(
-                    'تكرار التلاوة للتحفيظ',
+                    s.quranMemorizationRepeatTitle,
                     style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -35,7 +37,7 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
               const SizedBox(height: 10),
               _buildRepeatRow(
                 context: context,
-                label: 'تكرار الآية',
+                label: s.quranRepeatAyah,
                 count: state.resitationSettings.repeetAyahCount,
                 isUnlimited: state.resitationSettings.isUnlimitRepeatAyah,
                 onIncrease: () =>
@@ -51,7 +53,7 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
               const SizedBox(height: 8),
               _buildRepeatRow(
                 context: context,
-                label: 'تكرار المقطع',
+                label: s.quranRepeatRange,
                 count: state.resitationSettings.repeetAllCount,
                 isUnlimited: state.resitationSettings.isUnlimitRepeatAll,
                 onIncrease: () =>
@@ -153,7 +155,7 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
               ),
             ),
             child: Text(
-              'لا محدود',
+              AppStrings.of(context).quranUnlimited,
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w700,

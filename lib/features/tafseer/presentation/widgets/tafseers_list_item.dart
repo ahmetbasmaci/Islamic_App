@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/widget/progress_indicator/progress_indicator.dart';
 
@@ -23,7 +24,7 @@ class TafseersListItem extends StatelessWidget {
       title: Text("${tafseerModel.name} - ${tafseerModel.bookName}"),
       subtitle: Text(
         isEmbeddedDefault
-            ? '${tafseerModel.author} • افتراضي (مدمج أوفلاين)'
+            ? AppStrings.of(context).quranTafseerEmbeddedDefault(tafseerModel.author)
             : tafseerModel.author,
       ),
       selected: itemSelected,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 import '../../../../core/utils/resources/app_icons.dart';
@@ -24,10 +25,11 @@ class FavoriteButton extends StatelessWidget {
           builder: (context, snapshot) => IconButton(
             onPressed: () async {
               await context.read<FavoriteButtonCubit>().changeFavoriteStatus(item);
-              if (state is FavoriteButtonInitialState) {
+              if (state is FavoriteButtonInitialState && context.mounted) {
+                final strings = AppStrings.of(context);
                 ToatsHelper.showSuccess(
-          state.isFavorite ? 'تمت الإزالة من المفضلة' : 'تمت الإضافة إلى المفضلة',
-        );
+                  state.isFavorite ? strings.appFavoriteRemoved : strings.appFavoriteAdded,
+                );
               }
             },
             icon: AnimatedSwitcher(

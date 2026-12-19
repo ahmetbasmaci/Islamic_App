@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 
@@ -28,7 +29,7 @@ class NoTafseersForCurrentLocalWidget extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'لا يوجد تفاسير للغة المحددة حالياً، ستتم إضافة المزيد قريباً إن شاء الله',
+              AppStrings.of(context).quranNoTafseersForLocale,
               style: AppStyles.titleMedium(context),
               textAlign: TextAlign.center,
             ),

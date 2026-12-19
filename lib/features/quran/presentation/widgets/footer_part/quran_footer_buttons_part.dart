@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/core/widget/buttons/audio_play_pause_button.dart';
@@ -50,7 +51,7 @@ class QuranFooterButtonsPart extends StatelessWidget {
                   ? Padding(
                       padding: const EdgeInsetsDirectional.only(start: 8),
                       child: Tooltip(
-                        message: 'إيقاف التلاوة',
+                        message: AppStrings.of(context).quranStopRecitation,
                         child: Container(
                           decoration: BoxDecoration(
                             color: errorColor.withValues(alpha: 0.12),
@@ -80,9 +81,10 @@ class QuranFooterButtonsPart extends StatelessWidget {
     return BlocBuilder<QuranCubit, QuranState>(
       buildWhen: (prev, curr) => prev.showTafseerPage != curr.showTafseerPage,
       builder: (context, state) {
+        final s = AppStrings.of(context);
         final isTafseer = state.showTafseerPage;
         return Tooltip(
-          message: isTafseer ? 'العودة لعرض المصحف' : 'تفسير الصفحة',
+          message: isTafseer ? s.quranBackToMushafView : s.quranPageTafseerTooltip,
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () => context.read<QuranCubit>().changeShowTafseerPage(),
@@ -110,7 +112,7 @@ class QuranFooterButtonsPart extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    isTafseer ? 'المصحف' : 'التفسير',
+                    isTafseer ? s.quranMushafShort : s.quranTafseerShort,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -127,10 +129,11 @@ class QuranFooterButtonsPart extends StatelessWidget {
   }
 
   Widget _recitationSettingsButton(BuildContext context) {
+    final s = AppStrings.of(context);
     final primary = context.themeColors.primary;
 
     return Tooltip(
-      message: 'إعدادات القراءة والتلاوة',
+      message: s.quranRecitationSettingsTitle,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () async => showResitationSettingsDialog(context),
@@ -147,7 +150,7 @@ class QuranFooterButtonsPart extends StatelessWidget {
               Icon(Icons.graphic_eq_rounded, size: 18, color: primary),
               const SizedBox(width: 5),
               Text(
-                'إعدادات التلاوة',
+                s.quranRecitationSettingsShort,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -164,7 +167,10 @@ class QuranFooterButtonsPart extends StatelessWidget {
   void showResitationSettingsDialog(BuildContext context) {
     DialogsHelper.showCostumDialog(
       context: context,
-      title: Text('إعدادات القراءة والتلاوة', style: AppStyles.bodyMediumBold(context)),
+      title: Text(
+        AppStrings.of(context).quranRecitationSettingsTitle,
+        style: AppStyles.bodyMediumBold(context),
+      ),
       child: const QuranFooterResitationSettingsBody(),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -14,42 +15,40 @@ class QuranQuestionsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     return AppScaffold(
-      title: 'اختبار القرآن',
+      title: s.quizTitle,
       usePadding: false,
       actions: const [QuranQuestionOptionsButton()],
-      body: Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          top: false,
-          child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
-            builder: (context, state) {
-              if (state.isLoading || state.successQuestionAyah.text.isEmpty) {
-                return const Center(child: AppCircularProgressIndicator());
-              }
+      body: SafeArea(
+        top: false,
+        child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+          builder: (context, state) {
+            if (state.isLoading || state.successQuestionAyah.text.isEmpty) {
+              return const Center(child: AppCircularProgressIndicator());
+            }
 
-              return Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-                child: Column(
-                  children: [
-                    AppFadeSlideIn(
-                      index: 0,
-                      child: _ScoreDashboardBar(state: state),
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              child: Column(
+                children: [
+                  AppFadeSlideIn(
+                    index: 0,
+                    child: _ScoreDashboardBar(state: state),
+                  ),
+                  const SizedBox(height: 10),
+                  _QuizModeQuickToggle(state: state),
+                  const SizedBox(height: 10),
+                  const Expanded(
+                    child: AppFadeSlideIn(
+                      index: 1,
+                      child: QuranQuestionsResultWidgets(),
                     ),
-                    const SizedBox(height: 10),
-                    _QuizModeQuickToggle(state: state),
-                    const SizedBox(height: 10),
-                    const Expanded(
-                      child: AppFadeSlideIn(
-                        index: 1,
-                        child: QuranQuestionsResultWidgets(),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -73,6 +72,10 @@ class _ScoreDashboardBar extends StatelessWidget {
         ? ((state.trueAnswersCounter / totalAnswered) * 100).round()
         : null;
 
+    final s = AppStrings.of(context);
+    final isAr = context.isArabicLang;
+    String formatNumber(int n) => isAr ? n.arabicNumber : '$n';
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
@@ -89,22 +92,22 @@ class _ScoreDashboardBar extends StatelessWidget {
           _statPill(
             context: context,
             icon: Icons.quiz_outlined,
-            label: 'السؤال',
-            value: state.quastionNumber.arabicNumber,
+            label: s.quizQuestionLabel,
+            value: formatNumber(state.quastionNumber),
             color: primary,
           ),
           _statPill(
             context: context,
             icon: Icons.check_circle_rounded,
-            label: 'صحيح',
-            value: state.trueAnswersCounter.arabicNumber,
+            label: s.quizCorrectLabel,
+            value: formatNumber(state.trueAnswersCounter),
             color: success,
           ),
           _statPill(
             context: context,
             icon: Icons.cancel_rounded,
-            label: 'خطأ',
-            value: state.wrongAnwersCounter.arabicNumber,
+            label: s.quizWrongLabel,
+            value: formatNumber(state.wrongAnwersCounter),
             color: error,
           ),
           if (accuracy != null)
@@ -115,7 +118,7 @@ class _ScoreDashboardBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Text(
-                '${accuracy.arabicNumber}٪',
+                s.quizAccuracyPercent(formatNumber(accuracy)),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -184,6 +187,7 @@ class _QuizModeQuickToggle extends StatelessWidget {
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final primary = context.themeColors.primary;
     final onBg = context.themeColors.onBackground;
+    final s = AppStrings.of(context);
     final isFreeMode = state.answersType == AyahsAnswersType.dropDownMenu;
 
     return Container(
@@ -196,7 +200,7 @@ class _QuizModeQuickToggle extends StatelessWidget {
       child: Row(
         children: [
           _pill(
-            label: 'اختيار حر (الجزء ثم الصفحة)',
+            label: s.quizModeFree,
             selected: isFreeMode,
             primary: primary,
             onBg: onBg,
@@ -208,7 +212,7 @@ class _QuizModeQuickToggle extends StatelessWidget {
             },
           ),
           _pill(
-            label: '٤ خيارات سريعة',
+            label: s.quizModeFourChoices,
             selected: !isFreeMode,
             primary: primary,
             onBg: onBg,

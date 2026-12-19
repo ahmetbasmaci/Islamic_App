@@ -1,6 +1,7 @@
 import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
@@ -17,18 +18,20 @@ class DialogsHelper {
     bool okHitted = false;
     await showDialog(
       context: AppConstants.context,
-      builder: (context) => AlertDialogOkNo(
-        title: "تشغيل خدمات الموقع الجغرافي",
-        content:
-            "يجمع زاد المؤمن بيانات الموقع الجغرافي  لتحديد مواقيت الصلاة الخاصة بك حتى إذا كان التطبيق مغلقًا أو لم يكن قيد الاستخدام",
-        onOk: () async {
-          okHitted = true;
-          NavigatorHelper.pop();
-        },
-        onNo: () {
-          NavigatorHelper.pop();
-        },
-      ),
+      builder: (context) {
+        final s = AppStrings.of(context);
+        return AlertDialogOkNo(
+          title: s.quranEnableLocationTitle,
+          content: s.quranLocationPermissionContent,
+          onOk: () async {
+            okHitted = true;
+            NavigatorHelper.pop();
+          },
+          onNo: () {
+            NavigatorHelper.pop();
+          },
+        );
+      },
     );
     return okHitted;
   }
@@ -38,18 +41,20 @@ class DialogsHelper {
 
     await showDialog(
       context: AppConstants.context,
-      builder: (context) => AlertDialogOkNo(
-        title: "طلب الاذن بالوصول للموقع الحالي",
-        content:
-            "يجمع زاد المؤمن بيانات الموقع الجغرافي  لتحديد مواقيت الصلاة الخاصة بك حتى إذا كان التطبيق مغلقًا أو لم يكن قيد الاستخدام",
-        onOk: () async {
-          okHitted = true;
-          NavigatorHelper.pop();
-        },
-        onNo: () {
-          NavigatorHelper.pop();
-        },
-      ),
+      builder: (context) {
+        final s = AppStrings.of(context);
+        return AlertDialogOkNo(
+          title: s.quranAllowLocationTitle,
+          content: s.quranLocationPermissionContent,
+          onOk: () async {
+            okHitted = true;
+            NavigatorHelper.pop();
+          },
+          onNo: () {
+            NavigatorHelper.pop();
+          },
+        );
+      },
     );
     return okHitted;
   }
@@ -83,23 +88,28 @@ class DialogsHelper {
 
   static Future<bool> showAddQuranPageMarkDialog(MarkedPage pageProp) async {
     bool okHitted = false;
-    String title = pageProp.isMarked ? 'ازالة علامة قراءة' : 'اضافة علامة قراءة';
-    String content =
-        pageProp.isMarked ? 'هل تود ازالة علامة القراءة من هذه الصفحة؟' : 'هل تود وضع علامة على هذه الصفحة؟';
-
     await showDialog(
       context: AppConstants.context,
-      builder: (context) => AlertDialogOkNo(
-        title: title,
-        content: content,
-        onOk: () async {
-          okHitted = true;
-          NavigatorHelper.pop();
-        },
-        onNo: () {
-          NavigatorHelper.pop();
-        },
-      ),
+      builder: (context) {
+        final s = AppStrings.of(context);
+        final title = pageProp.isMarked
+            ? s.quranRemovePageBookmarkTitle
+            : s.quranAddPageBookmarkTitle;
+        final content = pageProp.isMarked
+            ? s.quranRemovePageBookmarkConfirm
+            : s.quranAddPageBookmarkConfirm;
+        return AlertDialogOkNo(
+          title: title,
+          content: content,
+          onOk: () async {
+            okHitted = true;
+            NavigatorHelper.pop();
+          },
+          onNo: () {
+            NavigatorHelper.pop();
+          },
+        );
+      },
     );
     return okHitted;
   }

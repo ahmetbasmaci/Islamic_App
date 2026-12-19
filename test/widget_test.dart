@@ -238,13 +238,25 @@ void main() {
       final shubahReaders = QuranReadersExtentions.readersForRiwayah(QiraahRiwayah.shubahAsim);
       final hafsReaders = QuranReadersExtentions.readersForRiwayah(QiraahRiwayah.hafsAsim);
 
-      expect(shubahReaders.length, 3);
+      expect(shubahReaders.length, 13);
       expect(shubahReaders.every((r) => r.isSurahLevelAudio), isTrue);
       expect(hafsReaders.any((r) => r.isSurahLevelAudio), isFalse);
 
       final api = AyahApi();
-      final url = api.getSurahStreamUrl(1, QuranReader.shubahAlHudhaifi);
-      expect(url, 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/001.mp3');
+      expect(
+        api.getSurahStreamUrl(1, QuranReader.shubahAlHudhaifi),
+        'https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/001.mp3',
+      );
+      expect(
+        api.getSurahStreamUrl(1, QuranReader.shubahAbdulRashidSufi),
+        'https://media.way2quran.com/abdul-rashid-soufi/shubah-an-asim/1.mp3',
+      );
+      for (final reader in shubahReaders) {
+        final u1 = api.getSurahStreamUrl(1, reader);
+        final u114 = api.getSurahStreamUrl(114, reader);
+        expect(u1.startsWith('https://') && u1.endsWith('.mp3'), isTrue);
+        expect(u114.startsWith('https://') && u114.endsWith('114.mp3'), isTrue);
+      }
     });
 
     test('MushafQiraatDataSource.normalizeArabicQuery strips tashkil and normalizes letters', () {
@@ -346,6 +358,19 @@ void main() {
         revealedMemorizationKeys: {hideAyahs.memorizationKeyForWord(w2)},
       );
       expect(revealed.isWordMasked(w2), isFalse);
+
+      // 3rd mode: hideAllWords hides even the very first word of each ayah, leaving only ayah-end marker visible.
+      final hideAll = MushafQiraatState.initial().copyWith(
+        memorizationMode: MemorizationMaskMode.hideAllWords,
+      );
+      expect(hideAll.isWordMasked(w1), isTrue);
+      expect(hideAll.isWordMasked(w2), isTrue);
+      expect(hideAll.isWordMasked(endMarker), isFalse);
+      final revealedAll = hideAll.copyWith(
+        revealedMemorizationKeys: {hideAll.memorizationKeyForWord(w1)},
+      );
+      expect(revealedAll.isWordMasked(w1), isFalse);
+      expect(revealedAll.isWordMasked(w2), isFalse);
     });
 
     test('LocalNotificationScheduler exposes rich unique rotating pools for Quran, Fasting & Palestine Duas', () {
@@ -416,6 +441,40 @@ void main() {
       ];
       expect(Mp3QuranTimingService.findStartMsForAyah(sampleSegments, 3), 12000);
       expect(Mp3QuranTimingService.findAyahAtPositionMs(sampleSegments, 15500), 3);
+    });
+
+    test('Localization ARB files (ar, en, tr) have 100% matching keys, non-empty values & matching placeholders', () {
+      Map<String, dynamic> loadArb(String loc) =>
+          json.decode(File('lib/config/local/intl_$loc.arb').readAsStringSync()) as Map<String, dynamic>;
+
+      final ar = loadArb('ar');
+      final en = loadArb('en');
+      final tr = loadArb('tr');
+
+      expect(ar.length, greaterThanOrEqualTo(700));
+      expect(en.keys.toSet(), equals(ar.keys.toSet()));
+      expect(tr.keys.toSet(), equals(ar.keys.toSet()));
+
+      final placeholderRe = RegExp(r'\{([a-zA-Z_][a-zA-Z0-9_]*)\}');
+      for (final key in ar.keys) {
+        final arVal = (ar[key] as String).trim();
+        final enVal = (en[key] as String).trim();
+        final trVal = (tr[key] as String).trim();
+        expect(arVal.isNotEmpty, isTrue, reason: 'Empty ar value for $key');
+        expect(enVal.isNotEmpty, isTrue, reason: 'Empty en value for $key');
+        expect(trVal.isNotEmpty, isTrue, reason: 'Empty tr value for $key');
+
+        final arPh = placeholderRe.allMatches(arVal).map((m) => m.group(1)).toSet();
+        final enPh = placeholderRe.allMatches(enVal).map((m) => m.group(1)).toSet();
+        final trPh = placeholderRe.allMatches(trVal).map((m) => m.group(1)).toSet();
+        expect(enPh, equals(arPh), reason: 'Placeholder mismatch in en for $key');
+        expect(trPh, equals(arPh), reason: 'Placeholder mismatch in tr for $key');
+      }
+    });
+
+    test('Unused legacy JSON assets have been removed', () {
+      expect(File('assets/database/quran/readers_url.json').existsSync(), isFalse);
+      expect(File('assets/database/tafseer/tafseers_manager_all.json').existsSync(), isFalse);
     });
   });
 }

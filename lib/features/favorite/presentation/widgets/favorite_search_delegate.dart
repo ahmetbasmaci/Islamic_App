@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 
 import '../../../../src/injection_container.dart';
@@ -7,7 +8,7 @@ import 'favorite_body.dart';
 
 class FavoriteSearchDelegate extends SearchDelegate {
   @override
-  String get searchFieldLabel => 'بحث';
+  String get searchFieldLabel => AppStrings.current.appSearch;
 
   @override
   ThemeData appBarTheme(BuildContext context) => Theme.of(context).copyWith(

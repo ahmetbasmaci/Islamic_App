@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/widget/animations/card_flip_3d.dart';
 import '../../../home.dart';
 
@@ -58,7 +59,7 @@ class _AppCardContentQuranState extends State<AppCardContentQuran> {
                 const SizedBox(height: 10),
                 TextButton(
                   onPressed: () => context.read<HomeQuranCardCubit>().getRandomAyah(),
-                  child: const Text('إعادة المحاولة'),
+                  child: Text(AppStrings.of(context).appRetry),
                 ),
               ],
             ),

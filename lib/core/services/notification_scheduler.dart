@@ -2,18 +2,22 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../../config/local/l10n.dart';
 import '../../features/alarm/data/models/alarm_model.dart';
 import '../../features/pray_times/data/models/current_day_pray_detailes_model.dart';
 import '../../src/injection_container.dart';
+import '../extentions/extentions.dart';
 import '../helpers/navigator_helper.dart';
 import '../helpers/printer_helper.dart';
 import 'hijri_calendar_service.dart';
 import '../utils/app_router.dart';
 import '../utils/enums/enums.dart';
+import '../utils/resources/app_constants.dart';
 import '../utils/resources/app_storage_keys.dart';
 
 enum AdhanVoice {
@@ -66,6 +70,42 @@ enum AdhanVoice {
   final String channelId;
   final String titleAr;
   final String subtitleAr;
+
+  String localizedTitle(AppStrings? strings) {
+    if (strings == null) return titleAr;
+    switch (this) {
+      case AdhanVoice.madina:
+        return strings.prayerVoiceMadinaTitle;
+      case AdhanVoice.makkah:
+        return strings.prayerVoiceMakkahTitle;
+      case AdhanVoice.alafasy:
+        return strings.prayerVoiceAlafasyTitle;
+      case AdhanVoice.abdulbasit:
+        return strings.prayerVoiceAbdulbasitTitle;
+      case AdhanVoice.qatami:
+        return strings.prayerVoiceQatamiTitle;
+    }
+  }
+
+  String localizedSubtitle(AppStrings? strings) {
+    if (strings == null) return subtitleAr;
+    switch (this) {
+      case AdhanVoice.madina:
+        return strings.prayerVoiceMadinaSubtitle;
+      case AdhanVoice.makkah:
+        return strings.prayerVoiceMakkahSubtitle;
+      case AdhanVoice.alafasy:
+        return strings.prayerVoiceAlafasySubtitle;
+      case AdhanVoice.abdulbasit:
+        return strings.prayerVoiceAbdulbasitSubtitle;
+      case AdhanVoice.qatami:
+        return strings.prayerVoiceQatamiSubtitle;
+    }
+  }
+
+  String titleFor(BuildContext context) => localizedTitle(AppStrings.of(context));
+
+  String subtitleFor(BuildContext context) => localizedSubtitle(AppStrings.of(context));
 
   static AdhanVoice fromStorageKey(String? key) {
     return AdhanVoice.values.firstWhere(
@@ -236,6 +276,31 @@ class LocalNotificationScheduler implements INotificationScheduler {
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
 
+  AppStrings? _tryStrings() {
+    try {
+      final ctx = AppConstants.navigatorKey.currentContext;
+      if (ctx != null) {
+        final fromCtx = AppStrings.maybeOf(ctx);
+        if (fromCtx != null) return fromCtx;
+      }
+    } catch (_) {}
+    try {
+      return AppStrings.current;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _tryLocaleCode() {
+    try {
+      final ctx = AppConstants.navigatorKey.currentContext;
+      if (ctx != null) {
+        return Localizations.localeOf(ctx).languageCode;
+      }
+    } catch (_) {}
+    return 'ar';
+  }
+
   @override
   Future<void> init() async {
     if (_initialized || kIsWeb) return;
@@ -271,6 +336,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
       );
 
       if (Platform.isAndroid) {
+        final s = _tryStrings();
         final androidImpl = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
         for (final legacyId in _legacyChannelIds) {
@@ -279,11 +345,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
           } catch (_) {}
         }
         for (final voice in AdhanVoice.values) {
+          final voiceTitle = voice.localizedTitle(s);
           await androidImpl?.createNotificationChannel(
             AndroidNotificationChannel(
               voice.channelId,
-              'الأذان • ${voice.titleAr}',
-              description: _adhanChannelDesc,
+              s?.prayerChannelAdhanName(voiceTitle) ?? 'الأذان • ${voice.titleAr}',
+              description: s?.prayerChannelAdhanDesc ?? _adhanChannelDesc,
               importance: Importance.max,
               sound: RawResourceAndroidNotificationSound(voice.rawName),
               playSound: true,
@@ -293,34 +360,34 @@ class LocalNotificationScheduler implements INotificationScheduler {
           );
         }
         await androidImpl?.createNotificationChannel(
-          const AndroidNotificationChannel(
+          AndroidNotificationChannel(
             _hadithChannelId,
-            _hadithChannelName,
-            description: _hadithChannelDesc,
+            s?.prayerChannelHadithName ?? _hadithChannelName,
+            description: s?.prayerChannelHadithDesc ?? _hadithChannelDesc,
             importance: Importance.high,
-            sound: RawResourceAndroidNotificationSound('hadith_alarm'),
+            sound: const RawResourceAndroidNotificationSound('hadith_alarm'),
             playSound: true,
             enableVibration: true,
           ),
         );
         await androidImpl?.createNotificationChannel(
-          const AndroidNotificationChannel(
+          AndroidNotificationChannel(
             _azkarChannelId,
-            _azkarChannelName,
-            description: _azkarChannelDesc,
+            s?.diferentAzkar ?? _azkarChannelName,
+            description: s?.prayerChannelAzkarDesc ?? _azkarChannelDesc,
             importance: Importance.high,
-            sound: RawResourceAndroidNotificationSound('subhan_allah'),
+            sound: const RawResourceAndroidNotificationSound('subhan_allah'),
             playSound: true,
             enableVibration: true,
           ),
         );
         await androidImpl?.createNotificationChannel(
-          const AndroidNotificationChannel(
+          AndroidNotificationChannel(
             _reminderChannelId,
-            _reminderChannelName,
-            description: _reminderChannelDesc,
+            s?.prayerChannelReminderName ?? _reminderChannelName,
+            description: s?.prayerChannelReminderDesc ?? _reminderChannelDesc,
             importance: Importance.high,
-            sound: RawResourceAndroidNotificationSound('notification'),
+            sound: const RawResourceAndroidNotificationSound('notification'),
             playSound: true,
             enableVibration: true,
           ),
@@ -432,13 +499,16 @@ class LocalNotificationScheduler implements INotificationScheduler {
   Future<void> showTestAdhanNotification() async {
     await init();
     if (!_initialized) return;
+    final s = _tryStrings();
     final voice = getSelectedAdhanVoice();
+    final voiceTitle = voice.localizedTitle(s);
+    final body = s?.prayerTestAdhanBody ?? 'الإشعارات وصوت الأذان يعملان بنجاح على جهازك';
     await _plugin.show(
       9999,
-      'تجربة الأذان • ${voice.titleAr}',
-      'الإشعارات وصوت الأذان يعملان بنجاح على جهازك',
+      s?.prayerTestAdhanTitle(voiceTitle) ?? 'تجربة الأذان • ${voice.titleAr}',
+      body,
       _adhanNotificationDetails(
-        body: 'الإشعارات وصوت الأذان يعملان بنجاح على جهازك',
+        body: body,
         voice: voice,
       ),
     );
@@ -448,16 +518,20 @@ class LocalNotificationScheduler implements INotificationScheduler {
   Future<void> scheduleTestAdhanInSeconds(int seconds) async {
     await init();
     if (!_initialized) return;
+    final s = _tryStrings();
     final voice = getSelectedAdhanVoice();
+    final voiceTitle = voice.localizedTitle(s);
+    final body =
+        s?.prayerScheduledTestAdhanBody ?? 'نجحت جدولة الأذان في الخلفية بدقة على جهازك';
     final scheduleMode = await _preferredScheduleMode(forAdhan: true);
     final when = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
     await _plugin.zonedSchedule(
       9998,
-      'اختبار الأذان المجدول • ${voice.titleAr}',
-      'نجحت جدولة الأذان في الخلفية بدقة على جهازك',
+      s?.prayerScheduledTestAdhanTitle(voiceTitle) ?? 'اختبار الأذان المجدول • ${voice.titleAr}',
+      body,
       when,
       _adhanNotificationDetails(
-        body: 'نجحت جدولة الأذان في الخلفية بدقة على جهازك',
+        body: body,
         voice: voice,
       ),
       androidScheduleMode: scheduleMode,
@@ -542,32 +616,32 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final prayers = [
       (
         AlarmType.fajrAdhan,
-        'أذان الفجر',
-        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة الفجر',
+        _defaultTitleFor(AlarmType.fajrAdhan),
+        _defaultBodyFor(AlarmType.fajrAdhan),
         dayModel.fajrTimeModel.time,
       ),
       (
         AlarmType.duhrAdhan,
-        'أذان الظهر',
-        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة الظهر',
+        _defaultTitleFor(AlarmType.duhrAdhan),
+        _defaultBodyFor(AlarmType.duhrAdhan),
         dayModel.duhrTimeModel.time,
       ),
       (
         AlarmType.asrAdhan,
-        'أذان العصر',
-        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة العصر',
+        _defaultTitleFor(AlarmType.asrAdhan),
+        _defaultBodyFor(AlarmType.asrAdhan),
         dayModel.asrTimeModel.time,
       ),
       (
         AlarmType.maghribAdhan,
-        'أذان المغرب',
-        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة المغرب',
+        _defaultTitleFor(AlarmType.maghribAdhan),
+        _defaultBodyFor(AlarmType.maghribAdhan),
         dayModel.maghripTimeModel.time,
       ),
       (
         AlarmType.ishaAdhan,
-        'أذان العشاء',
-        'حيّ على الصلاة، حيّ على الفلاح • حان الآن موعد صلاة العشاء',
+        _defaultTitleFor(AlarmType.ishaAdhan),
+        _defaultBodyFor(AlarmType.ishaAdhan),
         dayModel.ishaTimeModel.time,
       ),
     ];
@@ -708,16 +782,20 @@ class LocalNotificationScheduler implements INotificationScheduler {
       minute: model.time.minute,
       count: 3,
     );
+    final s = _tryStrings();
+    final localeCode = _tryLocaleCode();
     final whitePool = List<String>.from(whiteDaysFastingHadiths)..shuffle(Random());
     for (int i = 0; i < upcoming.length; i++) {
       final item = upcoming[i];
       final tzTime = tz.TZDateTime.from(item.fireAt, tz.local);
-      final dayLabel = '${item.fastingHijriDay.day} ${item.fastingHijriDay.monthNameAr}';
+      final dayLabel =
+          '${item.fastingHijriDay.day.localizedNumber(localeCode)} ${item.fastingHijriDay.monthName(localeCode: localeCode, strings: s)}';
       final virtue = whitePool[i % whitePool.length];
-      final body = 'غداً ($dayLabel) من الأيام البيض • $virtue';
+      final body = s?.prayerWhiteDaysTomorrowPrefix(dayLabel, virtue) ??
+          'غداً ($dayLabel) من الأيام البيض • $virtue';
       await _plugin.zonedSchedule(
         1900 + i,
-        'تذكير صيام الأيام البيض',
+        _defaultTitleFor(AlarmType.whiteDaysFasting),
         body,
         tzTime,
         _reminderNotificationDetails(body: body),
@@ -778,12 +856,13 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final pool = List<String>.from(dailyQuranVirtueHadiths)..shuffle(Random());
     final firstFire = _nextInstanceOfTime(model.time.hour, model.time.minute);
 
+    final title = _defaultTitleFor(AlarmType.quranPageEveryDay);
     for (int dayOffset = 0; dayOffset < _dailyQuranDaysAhead; dayOffset++) {
       final fireAt = firstFire.add(Duration(days: dayOffset));
       final body = pool[dayOffset % pool.length];
       await _plugin.zonedSchedule(
         _dailyQuranSlotBaseId + dayOffset,
-        'الورد القرآني اليومي',
+        title,
         body,
         fireAt,
         _reminderNotificationDetails(body: body),
@@ -823,19 +902,19 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
       switch (model.alarmType) {
         case AlarmType.hadith:
-          title = 'حديث الرسول ﷺ';
+          title = _defaultTitleFor(AlarmType.hadith);
           body = _authenticHadiths[(rng.nextInt(_authenticHadiths.length) + i) % _authenticHadiths.length];
           details = _hadithNotificationDetails(body);
           payload = 'open_hadith';
           break;
         case AlarmType.diferentAzkar:
-          title = 'أذكار متنوعة';
+          title = _defaultTitleFor(AlarmType.diferentAzkar);
           body = _rotatingAzkar[(rng.nextInt(_rotatingAzkar.length) + i) % _rotatingAzkar.length];
           details = _azkarNotificationDetails(body);
           payload = 'open_azkar';
           break;
         case AlarmType.duaPhalastine:
-          title = 'الدعاء لأهل فلسطين';
+          title = _defaultTitleFor(AlarmType.duaPhalastine);
           body = palestineDuas[(rng.nextInt(palestineDuas.length) + i) % palestineDuas.length];
           details = _reminderNotificationDetails(body: body);
           payload = 'open_home';
@@ -937,12 +1016,14 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   NotificationDetails _adhanNotificationDetails({String? body, AdhanVoice? voice}) {
+    final s = _tryStrings();
     final activeVoice = voice ?? getSelectedAdhanVoice();
+    final voiceTitle = activeVoice.localizedTitle(s);
     return NotificationDetails(
       android: AndroidNotificationDetails(
         activeVoice.channelId,
-        'الأذان • ${activeVoice.titleAr}',
-        channelDescription: _adhanChannelDesc,
+        s?.prayerChannelAdhanName(voiceTitle) ?? 'الأذان • ${activeVoice.titleAr}',
+        channelDescription: s?.prayerChannelAdhanDesc ?? _adhanChannelDesc,
         importance: Importance.max,
         priority: Priority.max,
         sound: RawResourceAndroidNotificationSound(activeVoice.rawName),
@@ -953,10 +1034,10 @@ class LocalNotificationScheduler implements INotificationScheduler {
         fullScreenIntent: true,
         autoCancel: true,
         styleInformation: body != null ? BigTextStyleInformation(body) : null,
-        actions: const <AndroidNotificationAction>[
+        actions: <AndroidNotificationAction>[
           AndroidNotificationAction(
             'stop_adhan',
-            'إيقاف الأذان',
+            s?.prayerStopAdhanAction ?? 'إيقاف الأذان',
             cancelNotification: true,
             showsUserInterface: false,
           ),
@@ -967,11 +1048,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   NotificationDetails _hadithNotificationDetails(String body) {
+    final s = _tryStrings();
     return NotificationDetails(
       android: AndroidNotificationDetails(
         _hadithChannelId,
-        _hadithChannelName,
-        channelDescription: _hadithChannelDesc,
+        s?.prayerChannelHadithName ?? _hadithChannelName,
+        channelDescription: s?.prayerChannelHadithDesc ?? _hadithChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
         sound: const RawResourceAndroidNotificationSound('hadith_alarm'),
@@ -984,11 +1066,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   NotificationDetails _azkarNotificationDetails(String body) {
+    final s = _tryStrings();
     return NotificationDetails(
       android: AndroidNotificationDetails(
         _azkarChannelId,
-        _azkarChannelName,
-        channelDescription: _azkarChannelDesc,
+        s?.diferentAzkar ?? _azkarChannelName,
+        channelDescription: s?.prayerChannelAzkarDesc ?? _azkarChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
         sound: const RawResourceAndroidNotificationSound('subhan_allah'),
@@ -1001,11 +1084,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   NotificationDetails _reminderNotificationDetails({String? body}) {
+    final s = _tryStrings();
     return NotificationDetails(
       android: AndroidNotificationDetails(
         _reminderChannelId,
-        _reminderChannelName,
-        channelDescription: _reminderChannelDesc,
+        s?.prayerChannelReminderName ?? _reminderChannelName,
+        channelDescription: s?.prayerChannelReminderDesc ?? _reminderChannelDesc,
         importance: Importance.high,
         priority: Priority.high,
         sound: const RawResourceAndroidNotificationSound('notification'),
@@ -1040,37 +1124,38 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   String _defaultTitleFor(AlarmType type, {String fallback = ''}) {
+    final s = _tryStrings();
     switch (type) {
       case AlarmType.fajrAdhan:
-        return 'أذان الفجر';
+        return s?.prayerAdhanFajrTitle ?? 'أذان الفجر';
       case AlarmType.duhrAdhan:
-        return 'أذان الظهر';
+        return s?.prayerAdhanDhuhrTitle ?? 'أذان الظهر';
       case AlarmType.asrAdhan:
-        return 'أذان العصر';
+        return s?.prayerAdhanAsrTitle ?? 'أذان العصر';
       case AlarmType.maghribAdhan:
-        return 'أذان المغرب';
+        return s?.prayerAdhanMaghribTitle ?? 'أذان المغرب';
       case AlarmType.ishaAdhan:
-        return 'أذان العشاء';
+        return s?.prayerAdhanIshaTitle ?? 'أذان العشاء';
       case AlarmType.morningAzkar:
-        return 'أذكار الصباح';
+        return s?.morningZikr ?? 'أذكار الصباح';
       case AlarmType.eveningAzkar:
-        return 'أذكار المساء';
+        return s?.eveningZikr ?? 'أذكار المساء';
       case AlarmType.diferentAzkar:
-        return 'أذكار متنوعة';
+        return s?.diferentAzkar ?? 'أذكار متنوعة';
       case AlarmType.quranPageEveryDay:
-        return 'الورد القرآني اليومي';
+        return s?.prayerDailyQuranWirdTitle ?? 'الورد القرآني اليومي';
       case AlarmType.quranKahfSure:
-        return 'سورة الكهف • يوم الجمعة';
+        return s?.prayerKahfFridayTitle ?? 'سورة الكهف • يوم الجمعة';
       case AlarmType.mondayFasting:
-        return 'تذكير صيام يوم الإثنين';
+        return s?.prayerMondayFastingReminderTitle ?? 'تذكير صيام يوم الإثنين';
       case AlarmType.thursdayFasting:
-        return 'تذكير صيام يوم الخميس';
+        return s?.prayerThursdayFastingReminderTitle ?? 'تذكير صيام يوم الخميس';
       case AlarmType.whiteDaysFasting:
-        return 'تذكير صيام الأيام البيض';
+        return s?.prayerWhiteDaysReminderTitle ?? 'تذكير صيام الأيام البيض';
       case AlarmType.hadith:
-        return 'حديث الرسول ﷺ';
+        return s?.provetMuhammedHadith ?? 'حديث الرسول ﷺ';
       case AlarmType.duaPhalastine:
-        return 'الدعاء لأهل فلسطين';
+        return s?.duaForPhalastinePeople ?? 'الدعاء لأهل فلسطين';
     }
   }
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
@@ -36,8 +37,12 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
     return buf.toString();
   }
 
+  String _fmtNum(BuildContext context, int n) =>
+      context.isArabicLang ? n.arabicNumber : '$n';
+
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const SizedBox.shrink();
 
@@ -51,7 +56,7 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
         child: Text(
-          'لا توجد نتائج مطابقة في القرآن الكريم',
+          s.quranNoQuranSearchResults,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 13.5,
@@ -74,16 +79,18 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
           _sectionHeader(
             icon: Icons.bolt_rounded,
             iconColor: secondary,
-            title: 'انتقال مباشر للآية',
+            title: s.quranDirectAyahJump,
             textColor: primary,
           ),
           _resultCard(
             surface: surface,
             border: primary.withValues(alpha: 0.35),
             primary: primary,
-            title:
-                '${directAyah.surahName.removeTashkil.trim()} • آية ${directAyah.number.arabicNumber}',
-            pageBadge: 'ص ${directAyah.page.arabicNumber}',
+            title: s.quranSurahAyahLabel(
+              directAyah.surahName.removeTashkil.trim(),
+              _fmtNum(context, directAyah.number),
+            ),
+            pageBadge: s.quranPageShortBadge(_fmtNum(context, directAyah.page)),
             body: Text(
               directAyah.text,
               maxLines: 3,
@@ -108,7 +115,7 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
           _sectionHeader(
             icon: Icons.auto_stories_rounded,
             iconColor: secondary,
-            title: 'الصفحات (${pages.length.arabicNumber} نتيجة)',
+            title: s.quranSearchPagesHeader(_fmtNum(context, pages.length)),
             textColor: primary,
           ),
           ListView.separated(
@@ -118,12 +125,13 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final pageNum = pages[index];
+              final pageStr = _fmtNum(context, pageNum);
               return _resultCard(
                 surface: surface,
                 border: border,
                 primary: primary,
-                title: 'صفحة ${pageNum.arabicNumber}',
-                pageBadge: 'ص ${pageNum.arabicNumber}',
+                title: s.quranPageNumberLabel(pageStr),
+                pageBadge: s.quranPageShortBadge(pageStr),
                 onTap: () {
                   NavigatorHelper.pop(context);
                   context.read<QuranCubit>().goToPage(pageNum - 1);
@@ -137,7 +145,7 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
           _sectionHeader(
             icon: Icons.menu_book_rounded,
             iconColor: secondary,
-            title: 'السور (${surahs.length.arabicNumber} نتيجة)',
+            title: s.quranSearchSurahsHeader(_fmtNum(context, surahs.length)),
             textColor: primary,
           ),
           ListView.separated(
@@ -148,13 +156,19 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
             itemBuilder: (context, index) {
               final surah = surahs[index];
               final cleanName = surah.name.removeTashkil.trim();
-              final title = cleanName.startsWith('سورة') ? cleanName : 'سورة $cleanName';
+              final bareName = cleanName.startsWith('سورة ')
+                  ? cleanName.substring(5).trim()
+                  : cleanName;
+              final title = s.quranSurahPrefix(bareName);
               return _resultCard(
                 surface: surface,
                 border: border,
                 primary: primary,
-                title: '$title • ${surah.ayahs.length.arabicNumber} آية',
-                pageBadge: 'ص ${surah.startAtPage.arabicNumber}',
+                title: s.quranSurahWithAyahCount(
+                  title,
+                  _fmtNum(context, surah.ayahs.length),
+                ),
+                pageBadge: s.quranPageShortBadge(_fmtNum(context, surah.startAtPage)),
                 onTap: () {
                   NavigatorHelper.pop(context);
                   context.read<QuranCubit>().goToPage(surah.startAtPage - 1);
@@ -168,7 +182,7 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
           _sectionHeader(
             icon: Icons.menu_book_rounded,
             iconColor: secondary,
-            title: 'القرآن الكريم (بحث فوري • ${ayahs.length.arabicNumber} نتيجة)',
+            title: s.quranSearchAyahsHeader(_fmtNum(context, ayahs.length)),
             textColor: primary,
           ),
           ListView.separated(
@@ -179,13 +193,19 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
             itemBuilder: (context, index) {
               final ayah = ayahs[index];
               final cleanSurah = ayah.surahName.removeTashkil.trim();
-              final surahLabel = cleanSurah.startsWith('سورة') ? cleanSurah : 'سورة $cleanSurah';
+              final bareSurah = cleanSurah.startsWith('سورة ')
+                  ? cleanSurah.substring(5).trim()
+                  : cleanSurah;
+              final surahLabel = s.quranSurahPrefix(bareSurah);
               return _resultCard(
                 surface: surface,
                 border: border,
                 primary: primary,
-                title: '$surahLabel • آية ${ayah.number.arabicNumber}',
-                pageBadge: 'ص ${ayah.page.arabicNumber}',
+                title: s.quranSurahAyahLabel(
+                  surahLabel,
+                  _fmtNum(context, ayah.number),
+                ),
+                pageBadge: s.quranPageShortBadge(_fmtNum(context, ayah.page)),
                 body: buildHighlightedArabicRichText(
                   text: ayah.text,
                   query: trimmed,

@@ -1,4 +1,5 @@
 import 'package:http/http.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import '../../../../core/utils/api/consumer/api_consumer.dart';
@@ -30,7 +31,7 @@ class TafseerDownloaderDataSource implements ITafseerDownloaderDataSource {
 
     final StreamedResponse response = await apiConsumer.getStream(downloadUrl);
     if (response.statusCode != 200) {
-      throw Exception('فشل تحميل التفسير (رمز الحالة: ${response.statusCode})');
+      throw Exception(AppStrings.current.quranTafseerDownloadFailed(response.statusCode));
     }
 
     // Clear any stale/partial file from a previous failed attempt before writing chunks
@@ -59,7 +60,7 @@ class TafseerDownloaderDataSource implements ITafseerDownloaderDataSource {
 
     final Response response = await apiConsumer.get(downloadUrl);
     if (response.statusCode != 200) {
-      throw Exception('فشل تحميل التفسير (رمز الحالة: ${response.statusCode})');
+      throw Exception(AppStrings.current.quranTafseerDownloadFailed(response.statusCode));
     }
 
     await filesService.deleteTafseerFileIfExists(tafseerId);

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
@@ -21,13 +22,32 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
   final void Function(PrayTimeType type, int newValue) onChanged;
   final VoidCallback onResetAll;
 
-  static const _prayers = [
-    (type: PrayTimeType.fajr, label: 'الفجر'),
-    (type: PrayTimeType.duhr, label: 'الظهر'),
-    (type: PrayTimeType.asr, label: 'العصر'),
-    (type: PrayTimeType.maghrib, label: 'المغرب'),
-    (type: PrayTimeType.isha, label: 'العشاء'),
+  static const List<PrayTimeType> _prayers = [
+    PrayTimeType.fajr,
+    PrayTimeType.duhr,
+    PrayTimeType.asr,
+    PrayTimeType.maghrib,
+    PrayTimeType.isha,
   ];
+
+  static String _labelForPrayer(AppStrings s, PrayTimeType type) {
+    switch (type) {
+      case PrayTimeType.fajr:
+        return s.fajr;
+      case PrayTimeType.duhr:
+        return s.duhr;
+      case PrayTimeType.asr:
+        return s.asr;
+      case PrayTimeType.maghrib:
+        return s.maghrib;
+      case PrayTimeType.isha:
+        return s.isha;
+      case PrayTimeType.sun:
+        return s.sun;
+      case PrayTimeType.none:
+        return s.none;
+    }
+  }
 
   static Future<void> showSheet(BuildContext context) async {
     final cubit = context.read<PrayTimesCubit>();
@@ -41,82 +61,81 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            final s = AppStrings.of(context);
             final surface = AppThemes.cardSurface(context.theme.brightness);
             final primary = context.themeColors.primary;
-            return Directionality(
-              textDirection: TextDirection.rtl,
-              child: SafeArea(
-                top: false,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 42,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: Colors.grey.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
+            return SafeArea(
+              top: false,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 42,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withValues(alpha: 0.35),
+                          borderRadius: BorderRadius.circular(4),
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Icon(Icons.more_time_rounded, color: primary, size: 22),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'تعديل دقائق الأذان يدوياً (±٥ دقائق)',
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
-                                color: primary,
-                              ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Icon(Icons.more_time_rounded, color: primary, size: 22),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            s.prayerManualOffsetsTitle,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: primary,
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'قدّم أو أخّر وقت كل صلاة حتى ٥ دقائق لمطابقة توقيت المسجد في مدينتك.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: context.themeColors.onBackground.withValues(alpha: 0.65),
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      s.prayerOffsetsSubtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.themeColors.onBackground.withValues(alpha: 0.65),
                       ),
-                      const SizedBox(height: 12),
-                      PrayerMinuteOffsetsEditor(
-                        offsets: localOffsets,
-                        onChanged: (type, val) {
-                          setModalState(() => localOffsets[type] = val);
-                        },
-                        onResetAll: () {
-                          setModalState(() {
-                            for (final p in _prayers) {
-                              localOffsets[p.type] = 0;
-                            }
-                          });
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () async {
-                          Navigator.of(sheetContext).pop();
-                          await cubit.updatePrayerMinuteOffsets(localOffsets);
-                          ToatsHelper.show('تم حفظ تعديلات الأذان وتحديث المنبهات وشريط الإشعارات');
-                        },
-                        child: const Text('حفظ التعديلات'),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 12),
+                    PrayerMinuteOffsetsEditor(
+                      offsets: localOffsets,
+                      onChanged: (type, val) {
+                        setModalState(() => localOffsets[type] = val);
+                      },
+                      onResetAll: () {
+                        setModalState(() {
+                          for (final type in _prayers) {
+                            localOffsets[type] = 0;
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () async {
+                        final toastMsg = s.prayerOffsetsSavedToast;
+                        Navigator.of(sheetContext).pop();
+                        await cubit.updatePrayerMinuteOffsets(localOffsets);
+                        ToatsHelper.show(toastMsg);
+                      },
+                      child: Text(s.prayerSaveAdjustments),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -128,6 +147,8 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
     final primary = context.themeColors.primary;
     final border = AppThemes.hairlineBorder(context.theme.brightness);
     final onBg = context.themeColors.onBackground;
@@ -149,7 +170,7 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
                 onResetAll();
               },
               icon: const Icon(Icons.restart_alt_rounded, size: 17),
-              label: const Text('إعادة ضبط الكل (٠)'),
+              label: Text(s.prayerResetAllZero),
             ),
           ),
         Container(
@@ -159,12 +180,14 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
           ),
           child: Column(
             children: List.generate(_prayers.length, (i) {
-              final item = _prayers[i];
-              final val = offsets[item.type] ?? 0;
+              final type = _prayers[i];
+              final val = offsets[type] ?? 0;
               final isLast = i == _prayers.length - 1;
               final labelText = val == 0
-                  ? '٠ د'
-                  : (val > 0 ? '+${val.arabicNumber} د' : '-${val.abs().arabicNumber} د');
+                  ? s.prayerMinutesZero
+                  : (val > 0
+                      ? s.prayerMinutesPlus(val.localizedNumber(locale))
+                      : s.prayerMinutesMinus(val.abs().localizedNumber(locale)));
 
               return Column(
                 children: [
@@ -174,7 +197,7 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            item.label,
+                            _labelForPrayer(s, type),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -188,7 +211,7 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
                           enabled: val > PrayTimesCubit.minPrayerMinuteOffset,
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            onChanged(item.type, val - 1);
+                            onChanged(type, val - 1);
                           },
                         ),
                         Container(
@@ -217,7 +240,7 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
                           enabled: val < PrayTimesCubit.maxPrayerMinuteOffset,
                           onTap: () {
                             HapticFeedback.selectionClick();
-                            onChanged(item.type, val + 1);
+                            onChanged(type, val + 1);
                           },
                         ),
                       ],

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../../../../config/local/l10n.dart';
 import '../../../../../../core/utils/enums/enums.dart';
 import '../../../../../../core/utils/params/params.dart';
 import '../../../../../quran/quran.dart';
@@ -22,7 +23,7 @@ class HomeQuranAudioButtonCubit extends Cubit<HomeQuranAudioButtonState> {
     required Function onComplate,
   }) async {
     if (quranCardModel.surahNumber <= 0 || quranCardModel.ayahNumber <= 0) {
-      emit(const HomeQuranAudioButtonFieldState('يرجى الانتظار حتى يتم تحميل الآية'));
+      emit(HomeQuranAudioButtonFieldState(AppStrings.current.appHomeAudioWaitForAyah));
       return false;
     }
 

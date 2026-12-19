@@ -43,6 +43,11 @@ extension IntExtentions on int {
       .replaceAll('7', '٧')
       .replaceAll('8', '٨')
       .replaceAll('9', '٩');
+
+  /// Formats digits as Eastern Arabic numerals when [localeCode] is `'ar'`,
+  /// and standard Western digits for other locales (e.g. `'en'`, `'tr'`).
+  String localizedNumber(String localeCode) =>
+      localeCode == 'ar' ? arabicNumber : toString();
 }
 
 extension StringExtentions on String {
