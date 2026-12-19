@@ -64,18 +64,26 @@ class Ayah extends Equatable {
     );
   }
 
+  static bool _parseSajda(dynamic raw) {
+    if (raw is bool) return raw;
+    if (raw is Map) return true;
+    if (raw is num) return raw != 0;
+    return false;
+  }
+
   factory Ayah.fromJson(dynamic json) {
+    final rawText = (json['text'] ?? '').toString();
     return Ayah(
-      numberInQuran: json['numberInQuran'] ?? 0,
-      number: json['numberInSurah'] ?? 0,
-      text: json['text'].toString().isBasmalah ? '\n${json['text']}\n' : json['text'],
-      juz: json['juz'],
-      page: json['page'],
-      haveSajda: json['haveSajda'] ?? json['sajda'] ?? false,
-      surahName: json['surahName'] ?? '',
-      surahNumber: int.tryParse(json['surahNumber'].toString()) ?? 0,
-      isBasmalah: json['text'].toString().isBasmalah,
-      isMarked: json['markedAyah'] ?? false,
+      numberInQuran: int.tryParse('${json['numberInQuran'] ?? json['number'] ?? 0}') ?? 0,
+      number: int.tryParse('${json['numberInSurah'] ?? 0}') ?? 0,
+      text: rawText.isBasmalah ? '\n$rawText\n' : rawText,
+      juz: int.tryParse('${json['juz'] ?? 0}') ?? 0,
+      page: int.tryParse('${json['page'] ?? 1}') ?? 1,
+      haveSajda: _parseSajda(json['haveSajda'] ?? json['sajda']),
+      surahName: (json['surahName'] ?? '').toString(),
+      surahNumber: int.tryParse('${json['surahNumber'] ?? 0}') ?? 0,
+      isBasmalah: rawText.isBasmalah,
+      isMarked: json['markedAyah'] == true,
     );
   }
 

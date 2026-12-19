@@ -25,6 +25,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
+  bool _permissionRequested = false;
 
   @override
   Future<void> init() async {
@@ -38,9 +39,9 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
       const darwinInit = DarwinInitializationSettings(
-        requestAlertPermission: true,
-        requestBadgePermission: true,
-        requestSoundPermission: true,
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
       );
       const settings = InitializationSettings(
         android: androidInit,
@@ -49,15 +50,27 @@ class LocalNotificationScheduler implements INotificationScheduler {
       );
 
       await _plugin.initialize(settings);
+      _initialized = true;
+    } catch (e) {
+      PrinterHelper.printError('Notification init failed: $e');
+    }
+  }
 
+  Future<void> _ensurePermissionRequested() async {
+    if (_permissionRequested || kIsWeb) return;
+    _permissionRequested = true;
+    try {
       if (Platform.isAndroid) {
         final androidImpl = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
         await androidImpl?.requestNotificationsPermission();
+      } else if (Platform.isIOS) {
+        final iosImpl = _plugin.resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+        await iosImpl?.requestPermissions(alert: true, badge: true, sound: true);
       }
-      _initialized = true;
     } catch (e) {
-      PrinterHelper.printError('Notification init failed: $e');
+      PrinterHelper.printError('Notification permission request failed: $e');
     }
   }
 
@@ -82,6 +95,8 @@ class LocalNotificationScheduler implements INotificationScheduler {
       return;
     }
 
+    await _ensurePermissionRequested();
+
     try {
       if (alarmModel is PeriodicAlarmModel) {
         await _schedulePeriodicAlarm(id, alarmModel);
@@ -97,6 +112,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
   Future<void> scheduleDailyPrayerAlarms(CurrentDayPrayDetailesModel dayModel) async {
     await init();
     if (!_initialized) return;
+    await _ensurePermissionRequested();
 
     final prayers = [
       (AlarmType.fajrAdhan, 'حان الآن موعد أذان الفجر', dayModel.fajrTimeModel.time),
