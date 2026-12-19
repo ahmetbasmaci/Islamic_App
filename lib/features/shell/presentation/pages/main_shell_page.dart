@@ -10,8 +10,10 @@ import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/navigator_helper.dart';
 import '../../../../core/services/device_power_helper.dart';
+import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/app_router.dart';
 import '../../../../src/injection_container.dart';
+import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../quran/quran.dart';
 
 class MainShellPage extends StatefulWidget {
@@ -35,8 +37,21 @@ class _MainShellPageState extends State<MainShellPage> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_bootstrapPrayerBarOnStartup());
       unawaited(_checkBatteryOptimizationOnStartup());
     });
+  }
+
+  Future<void> _bootstrapPrayerBarOnStartup() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    if (!mounted) return;
+    final prayCubit = context.read<PrayTimesCubit>();
+    final current = prayCubit.state.currentDayPrayDetailesModel;
+    if (current.fajrTimeModel.time.hour == 0 && current.fajrTimeModel.time.minute == 0) {
+      await prayCubit.updateTodayPrayerTimes();
+    } else {
+      await PrayerBarHelper.syncPrayerBar(current);
+    }
   }
 
   Future<void> _checkBatteryOptimizationOnStartup() async {

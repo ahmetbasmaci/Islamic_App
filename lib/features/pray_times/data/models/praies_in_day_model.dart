@@ -99,6 +99,47 @@ class PraiesInDayModel {
     );
   }
 
+  /// Returns a copy with per-prayer manual minute adjustments (e.g. -5..+5 min).
+  PraiesInDayModel withMinuteOffsets({
+    int fajrOffset = 0,
+    int duhrOffset = 0,
+    int asrOffset = 0,
+    int maghribOffset = 0,
+    int ishaOffset = 0,
+  }) {
+    if (fajrOffset == 0 &&
+        duhrOffset == 0 &&
+        asrOffset == 0 &&
+        maghribOffset == 0 &&
+        ishaOffset == 0) {
+      return this;
+    }
+    return PraiesInDayModel(
+      gregorianDate: gregorianDate,
+      hijriDate: hijriDate,
+      fajrTime: _shiftTime(fajrTime, fajrOffset),
+      sunTime: sunTime,
+      duhrTime: _shiftTime(duhrTime, duhrOffset),
+      asrTime: _shiftTime(asrTime, asrOffset),
+      maghribTime: _shiftTime(maghribTime, maghribOffset),
+      ishaTime: _shiftTime(ishaTime, ishaOffset),
+      dayName: dayName,
+    );
+  }
+
+  static String _shiftTime(String hhmm, int deltaMinutes) {
+    if (deltaMinutes == 0) return hhmm;
+    final parts = hhmm.trim().split(':');
+    if (parts.length < 2) return hhmm;
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return hhmm;
+    final total = ((h * 60 + m + deltaMinutes) % 1440 + 1440) % 1440;
+    final newH = (total ~/ 60).toString().padLeft(2, '0');
+    final newM = (total % 60).toString().padLeft(2, '0');
+    return '$newH:$newM';
+  }
+
   static String _stripTimezone(dynamic raw) {
     final s = raw?.toString() ?? '00:00';
     return s.split(' ').first;

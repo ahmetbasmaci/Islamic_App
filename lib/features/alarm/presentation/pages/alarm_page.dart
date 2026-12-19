@@ -9,11 +9,13 @@ import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/toats_helper.dart';
 import '../../../../core/services/device_power_helper.dart';
 import '../../../../core/services/notification_scheduler.dart';
+import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/widget/animations/app_motion.dart';
 import '../../../../core/widget/app_scaffold.dart';
 import '../../../../core/widget/modern_dropdown.dart';
 import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
+import '../../../pray_times/presentation/widgets/prayer_minute_offsets_sheet.dart';
 import '../cubit/alarm_cubit.dart';
 import '../widgets/alarm_category_part.dart';
 
@@ -36,6 +38,7 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     isXiaomi: false,
   );
   AdhanVoice _selectedVoice = AdhanVoice.makkah;
+  bool _prayerBarEnabled = true;
   bool _promptedOnOpen = false;
   bool _waitingForAutostartReturn = false;
 
@@ -119,12 +122,14 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     final readiness = await DevicePowerHelper.evaluateAdhanReadiness(
       notificationsReady: status.allGranted,
     );
+    final prayerBarEnabled = await PrayerBarHelper.isEnabled();
     if (!mounted) return;
 
     setState(() {
       _permissionStatus = status;
       _readiness = readiness;
       _selectedVoice = alarmCubit.selectedAdhanVoice;
+      _prayerBarEnabled = prayerBarEnabled;
     });
 
     if (status.notificationsGranted) {
@@ -279,10 +284,37 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                   },
                 ),
               ),
+              const SizedBox(height: 14),
+              AppFadeSlideIn(
+                index: 2,
+                child: _PersistentPrayerBarToggleCard(
+                  enabled: _prayerBarEnabled,
+                  onChanged: (val) async {
+                    final prayCubit = context.read<PrayTimesCubit>();
+                    setState(() => _prayerBarEnabled = val);
+                    await PrayerBarHelper.setEnabled(
+                      val,
+                      dayModel: prayCubit.state.currentDayPrayDetailesModel,
+                    );
+                    ToatsHelper.show(
+                      val
+                          ? 'تم تفعيل شريط مواقيت الصلاة الدائم في الإشعارات'
+                          : 'تم إيقاف شريط مواقيت الصلاة في الإشعارات',
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppFadeSlideIn(
+                index: 3,
+                child: _AdjustAdhanMinutesCard(
+                  onTap: () => PrayerMinuteOffsetsEditor.showSheet(context),
+                ),
+              ),
               const SizedBox(height: 16),
               ...List.generate(parts.length, (index) {
                 return AppFadeSlideIn(
-                  index: index + 2,
+                  index: index + 4,
                   child: AlarmCategoryPart(
                     alarmPartModel: cubit.getAlarmPart(parts[index]),
                   ),
@@ -291,6 +323,147 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _AdjustAdhanMinutesCard extends StatelessWidget {
+  const _AdjustAdhanMinutesCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(Icons.more_time_rounded, color: primary, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'تقديم وتأخير وقت الأذان (±٥ دقائق)',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: context.themeColors.onBackground,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'اضبط الفجر والظهر والعصر والمغرب والعشاء يدوياً حسب منطقتك',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: context.themeColors.onBackground.withValues(alpha: 0.62),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 15,
+                color: context.themeColors.onBackground.withValues(alpha: 0.45),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PersistentPrayerBarToggleCard extends StatelessWidget {
+  const _PersistentPrayerBarToggleCard({
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.view_agenda_outlined, color: primary, size: 20),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'شريط المواقيت الدائم (البرداية)',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: context.themeColors.onBackground,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'يعرض التاريخ الهجري وموعد الصلاة والوقت المتبقي أو المنقضي (حتى ٢٠ دقيقة بعد الأذان)',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.4,
+                    color: context.themeColors.onBackground.withValues(alpha: 0.62),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Switch.adaptive(
+            activeTrackColor: primary,
+            value: enabled,
+            onChanged: onChanged,
+          ),
+        ],
       ),
     );
   }
