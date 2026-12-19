@@ -20,8 +20,9 @@ class ZikrCardWidget extends StatelessWidget {
   ZikrCardWidget.zikrFromFavorite({
     super.key,
     this.zikrCardModel,
+    ZikrCategories? category,
   })  : isFromFavorite = true,
-        zikrCategoty = ZikrCategories.wakeUp, //TODO meybe should change this to real category
+        zikrCategoty = category ?? ZikrCategories.morning,
         allahNamesCardModel = null;
 
   ZikrCardWidget.allahNames({

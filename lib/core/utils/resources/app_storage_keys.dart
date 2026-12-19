@@ -25,6 +25,8 @@ class AppStorageKeys {
   static const String answerType = 'AnswerType';
   static const String selectedRiwayah = 'selectedRiwayah';
   static const String showQiraatDiffs = 'showQiraatDiffs';
+  static const String lastKnownLatitude = 'lastKnownLatitude';
+  static const String lastKnownLongitude = 'lastKnownLongitude';
   static String downloadedReaderSurah(int surahNumber, QuranReader reader) =>
       '${reader.translatedName}-${surahNumber.formated3}';
 }

@@ -1,40 +1,46 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/features/alarm/domain/usecases/update_alarm_model_use_case.dart';
+
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/utils/params/params.dart';
 import '../../../pray_times/data/models/time.dart';
+import '../../data/models/alarm_model.dart';
 import '../../data/models/alarm_part_model.dart';
 import '../../domain/usecases/get_alarm_part_data_use_case.dart';
-
-import '../../data/models/alarm_model.dart';
 
 part 'alarm_state.dart';
 
 class AlarmCubit extends Cubit<AlarmState> {
   final GetAlarmPartDataUseCase _getAlarmPartDataUseCase;
   final UpdateAlarmModelUseCase _updateAlarmModelUseCase;
+  final INotificationScheduler? _notificationScheduler;
+
   AlarmCubit({
     required GetAlarmPartDataUseCase getAlarmPartDataUseCase,
     required UpdateAlarmModelUseCase triggerAlarmActivatingUseCase,
-  })  : _updateAlarmModelUseCase = triggerAlarmActivatingUseCase,
+    INotificationScheduler? notificationScheduler,
+  })  : _notificationScheduler = notificationScheduler,
+        _updateAlarmModelUseCase = triggerAlarmActivatingUseCase,
         _getAlarmPartDataUseCase = getAlarmPartDataUseCase,
         super(AlarmInitial());
 
   AlarmPartModel getAlarmPart(AlarmPart aLarmType) {
-    var result = _getAlarmPartDataUseCase.call(
+    final result = _getAlarmPartDataUseCase.call(
       GetAlarmDataPartParams(aLarmType: aLarmType),
     );
-    AlarmPartModel alarmPartModel = result.fold(
+    return result.fold(
       (l) => AlarmPartModel.empty(),
       (r) => r,
     );
-
-    return alarmPartModel;
   }
 
   void updateAlarmModel(AlarmModel alarmModel) {
     _updateAlarmModelUseCase.call(UpdateAlarmModelParams(alarmModel: alarmModel));
+    unawaited(_notificationScheduler?.syncAlarm(alarmModel));
     emit(AlarmUpdatedState(alarmModel));
   }
 

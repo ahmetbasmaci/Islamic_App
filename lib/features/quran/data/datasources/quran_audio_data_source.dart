@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import '../../../../core/error/exceptions/app_exceptions.dart';
 import '../../../../core/packages/app_internet_connection/app_internet_connection.dart';
 import '../../../../core/packages/audio_manager/audio_manager.dart';
@@ -23,6 +25,8 @@ abstract class IQuranAudioDataSource {
 class QuranAudioDataSource implements IQuranAudioDataSource {
   final IAudioPlayer _audioService;
   final IFilesService _fileService;
+  final IAyahApi _ayahApi;
+  final IAppInternetConnection _internetConnection;
 
   QuranAudioDataSource({
     required IAudioPlayer audioService,
@@ -31,12 +35,13 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
     required IAyahApi ayahApi,
     required IAppInternetConnection appInternetConnection,
   })  : _fileService = fileService,
-        _audioService = audioService;
+        _audioService = audioService,
+        _ayahApi = ayahApi,
+        _internetConnection = appInternetConnection;
 
   @override
   Future<AudioStreamModel> getAudioProgress() {
-    // TODO: implement getAudioProgress
-    throw UnimplementedError();
+    return _audioService.streamPosition();
   }
 
   @override
@@ -47,12 +52,32 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
     Function(Ayah complatedAyah, bool partEnded) onComplate,
   ) async {
     try {
-      List<AudioFile> audioFiles = [];
+      final List<AudioFile> audioFiles = [];
+      bool needsNetwork = false;
 
-      for (Ayah ayah in ayahs) {
+      for (final Ayah ayah in ayahs) {
+        final surahLocalPath =
+            _fileService.ayahFromSurahPath(ayah.surahNumber, ayah.number, quranReader);
+        final singleLocalPath =
+            _fileService.ayahPath(ayah.surahNumber, ayah.number, quranReader);
+
+        String resolvedSource;
+        if (File(surahLocalPath).existsSync()) {
+          resolvedSource = surahLocalPath;
+        } else if (File(singleLocalPath).existsSync()) {
+          resolvedSource = singleLocalPath;
+        } else {
+          needsNetwork = true;
+          resolvedSource = _ayahApi.getAyahDownloadUrl(
+            ayah.surahNumber,
+            ayah.number,
+            quranReader,
+          );
+        }
+
         audioFiles.add(
           AudioFile(
-            path: _fileService.ayahFromSurahPath(ayah.surahNumber, ayah.number, quranReader),
+            path: resolvedSource,
             metasTitle: ayah.surahName,
             metasArtist: quranReader.name,
             metasAlbum: ayah.number.toString(),
@@ -60,9 +85,21 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
           ),
         );
       }
-      bool audioComplated = await _audioService.playPauseMultibleAudio(audioFiles, startAyahIndex, onComplate);
-      return audioComplated;
+
+      if (needsNetwork) {
+        final conn = await _internetConnection.checkAppConnectivity();
+        if (conn == AppConnectivityResult.none) {
+          throw AudioException('لا يوجد اتصال بالإنترنت والسورة غير محمّلة محلياً');
+        }
+      }
+
+      return await _audioService.playPauseMultibleAudio(
+        audioFiles,
+        startAyahIndex,
+        onComplate,
+      );
     } catch (e) {
+      if (e is AudioException) rethrow;
       throw AudioException(e.toString());
     }
   }
@@ -74,7 +111,5 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
   }
 
   @override
-  bool get isAudioPlaying {
-    return _audioService.isPlaying;
-  }
+  bool get isAudioPlaying => _audioService.isPlaying;
 }

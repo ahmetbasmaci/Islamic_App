@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/features/pray_times/data/models/praies_in_day_model.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
@@ -41,6 +42,46 @@ void main() {
       expect(zipUrl.startsWith('https://'), isTrue);
       expect(zipUrl.contains('//zips'), isFalse);
       expect(zipUrl.endsWith('/zips/001.zip'), isTrue);
+    });
+  });
+
+  group('Prayer Times Offline & Fajr Regression Tests', () {
+    test('PraiesInDayModel.fromJson reads Fajr instead of Imsak', () {
+      final model = PraiesInDayModel.fromJson({
+        'data': {
+          'date': {
+            'gregorian': {
+              'date': '19-12-2026',
+              'weekday': {'en': 'Saturday'},
+            },
+            'hijri': {'date': '09-07-1448'},
+          },
+          'timings': {
+            'Imsak': '05:10 (+03)',
+            'Fajr': '05:20 (+03)',
+            'Sunrise': '06:45 (+03)',
+            'Dhuhr': '12:25 (+03)',
+            'Asr': '15:35 (+03)',
+            'Maghrib': '17:58 (+03)',
+            'Isha': '19:28 (+03)',
+          },
+        },
+      });
+      expect(model.fajrTime, '05:20');
+      expect(model.sunTime, '06:45');
+      expect(model.ishaTime, '19:28');
+    });
+
+    test('PraiesInDayModel.fromOfflineCalculation computes valid Makkah times offline', () {
+      final model = PraiesInDayModel.fromOfflineCalculation(
+        latitude: 21.4225,
+        longitude: 39.8262,
+        date: DateTime(2026, 12, 19),
+      );
+      expect(model.fajrTime, matches(RegExp(r'^\d{2}:\d{2}$')));
+      expect(model.duhrTime, matches(RegExp(r'^\d{2}:\d{2}$')));
+      expect(model.ishaTime, matches(RegExp(r'^\d{2}:\d{2}$')));
+      expect(model.hijriDate, isNotEmpty);
     });
   });
 

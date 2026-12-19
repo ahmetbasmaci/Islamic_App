@@ -10,8 +10,10 @@ abstract class IAudioPlayer {
   Future<bool> playPauseMultibleAudio(
     List<AudioFile> audioFiles,
     int startAyahIndex,
-    Function(Ayah complatedAyah, bool partEnded) onComplate,
-  );
+    Function(Ayah complatedAyah, bool partEnded) onComplate, {
+    bool loopPlaylist = false,
+    bool loopSingleAyah = false,
+  });
   Future<void> pause();
   Future<void> stopAudio();
   Future<AudioStreamModel> streamPosition();
@@ -60,7 +62,7 @@ class AudioPlayer implements IAudioPlayer {
     audioPlayerType = AudioPlayerType.playingSingle;
 
     await _player.setLoopMode(just_audio.LoopMode.off);
-    await _player.setFilePath(audioFile.path);
+    await _player.setAudioSource(_buildAudioSource(audioFile.path));
 
     _playerStateSub = _player.playerStateStream.listen((state) {
       if (state.processingState == just_audio.ProcessingState.completed &&
@@ -79,20 +81,30 @@ class AudioPlayer implements IAudioPlayer {
   Future<bool> playPauseMultibleAudio(
     List<AudioFile> audioFiles,
     int startAyahIndex,
-    Function(Ayah complatedAyah, bool partEnded) onComplate,
-  ) async {
+    Function(Ayah complatedAyah, bool partEnded) onComplate, {
+    bool loopPlaylist = false,
+    bool loopSingleAyah = false,
+  }) async {
     if (audioPlayerType == AudioPlayerType.playingMultible) {
       await pause();
       return false;
     }
-    return _playMultiple(audioFiles, startAyahIndex, onComplate);
+    return _playMultiple(
+      audioFiles,
+      startAyahIndex,
+      onComplate,
+      loopPlaylist: loopPlaylist,
+      loopSingleAyah: loopSingleAyah,
+    );
   }
 
   Future<bool> _playMultiple(
     List<AudioFile> audioFiles,
     int startIndex,
-    Function(Ayah complatedAyah, bool partEnded) onComplate,
-  ) async {
+    Function(Ayah complatedAyah, bool partEnded) onComplate, {
+    bool loopPlaylist = false,
+    bool loopSingleAyah = false,
+  }) async {
     if (audioFiles.isEmpty) {
       throw Exception('Audio files list is empty');
     }
@@ -111,10 +123,13 @@ class AudioPlayer implements IAudioPlayer {
     audioPlayerType = AudioPlayerType.playingMultible;
 
     final sources = _currentPlaylistFiles
-        .map((file) => just_audio.AudioSource.file(file.path))
+        .map((file) => _buildAudioSource(file.path))
         .toList();
 
-    await _player.setLoopMode(just_audio.LoopMode.off);
+    final loopMode = loopSingleAyah
+        ? just_audio.LoopMode.one
+        : (loopPlaylist ? just_audio.LoopMode.all : just_audio.LoopMode.off);
+    await _player.setLoopMode(loopMode);
     await _player.setAudioSources(
       sources,
       initialIndex: safeStartIndex,
@@ -203,6 +218,13 @@ class AudioPlayer implements IAudioPlayer {
       duration: duration,
       position: _player.positionStream,
     );
+  }
+
+  just_audio.AudioSource _buildAudioSource(String pathOrUrl) {
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+      return just_audio.AudioSource.uri(Uri.parse(pathOrUrl));
+    }
+    return just_audio.AudioSource.file(pathOrUrl);
   }
 
   Future<void> _cancelSubscriptions() async {

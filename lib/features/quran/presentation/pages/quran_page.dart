@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/core/widget/drawer/app_drawer.dart';
@@ -20,10 +21,16 @@ class _QuranPageState extends State<QuranPage> with TickerProviderStateMixin {
     super.initState();
     _quranCubit = context.read<QuranCubit>();
     _quranCubit.initPage(this, widget.showInKahf);
+    try {
+      WakelockPlus.enable();
+    } catch (_) {}
   }
 
   @override
   void dispose() {
+    try {
+      WakelockPlus.disable();
+    } catch (_) {}
     _quranCubit.disposePage();
     super.dispose();
   }
