@@ -88,7 +88,7 @@ class Mp3QuranTimingService {
       folderUrl: 'https://media.way2quran.com/mahmoud-al-shimi/shubah-an-asim/',
     ),
     QuranReader.shubahMuftahAlSaltani: Mp3QuranReciterSource(
-      timingReadId: null,
+      timingReadId: 195,
       folderUrl: 'https://media.way2quran.com/muftah-al-saltani/shubah-an-asim/',
     ),
     QuranReader.shubahAbdulhakimAbdullatif: Mp3QuranReciterSource(
