@@ -6,8 +6,8 @@ import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 
-/// Unified automatic search results across Pages, Surahs, and Ayahs
-/// (no manual filter chips required).
+/// Unified automatic Quran search results (Pages, Surahs, Ayahs) styled
+/// identically to the instant Tafseer search result cards.
 class QuranSearchSuggestionResultOrder extends StatelessWidget {
   final String query;
   const QuranSearchSuggestionResultOrder({super.key, required this.query});
@@ -37,6 +37,7 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
     }
 
     final primary = context.themeColors.primary;
+    final secondary = context.themeColors.secondary;
     final surface = AppThemes.cardSurface(context.theme.brightness);
     final border = AppThemes.hairlineBorder(context.theme.brightness);
 
@@ -45,64 +46,70 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
       children: [
         if (pages.isNotEmpty) ...[
           _sectionHeader(
-            context,
             icon: Icons.auto_stories_rounded,
-            title: 'الصفحات (${pages.length.arabicNumber})',
-            color: primary,
+            iconColor: secondary,
+            title: 'الصفحات (${pages.length.arabicNumber} نتيجة)',
+            textColor: primary,
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: pages.take(12).map((pageNum) {
-              return ActionChip(
-                backgroundColor: surface,
-                side: BorderSide(color: border),
-                label: Text(
-                  'صفحة ${pageNum.arabicNumber}',
-                  style: TextStyle(fontWeight: FontWeight.w700, color: primary),
-                ),
-                onPressed: () {
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: pages.length > 10 ? 10 : pages.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final pageNum = pages[index];
+              return _resultCard(
+                surface: surface,
+                border: border,
+                primary: primary,
+                title: 'صفحة ${pageNum.arabicNumber}',
+                pageBadge: 'ص ${pageNum.arabicNumber}',
+                onTap: () {
                   NavigatorHelper.pop(context);
                   context.read<QuranCubit>().goToPage(pageNum - 1);
                 },
               );
-            }).toList(),
+            },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
         ],
         if (surahs.isNotEmpty) ...[
           _sectionHeader(
-            context,
             icon: Icons.menu_book_rounded,
-            title: 'السور (${surahs.length.arabicNumber})',
-            color: primary,
+            iconColor: secondary,
+            title: 'السور (${surahs.length.arabicNumber} نتيجة)',
+            textColor: primary,
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: surahs.take(15).map((surah) {
-              return ActionChip(
-                backgroundColor: surface,
-                side: BorderSide(color: border),
-                label: Text(
-                  '${surah.name.removeTashkil} • ص ${surah.startAtPage.arabicNumber}',
-                  style: TextStyle(fontWeight: FontWeight.w600, color: primary),
-                ),
-                onPressed: () {
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: surahs.length > 15 ? 15 : surahs.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final surah = surahs[index];
+              final cleanName = surah.name.removeTashkil.trim();
+              final title = cleanName.startsWith('سورة') ? cleanName : 'سورة $cleanName';
+              return _resultCard(
+                surface: surface,
+                border: border,
+                primary: primary,
+                title: '$title • ${surah.ayahs.length.arabicNumber} آية',
+                pageBadge: 'ص ${surah.startAtPage.arabicNumber}',
+                onTap: () {
                   NavigatorHelper.pop(context);
                   context.read<QuranCubit>().goToPage(surah.startAtPage - 1);
                 },
               );
-            }).toList(),
+            },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
         ],
         if (ayahs.isNotEmpty) ...[
           _sectionHeader(
-            context,
-            icon: Icons.format_quote_rounded,
-            title: 'الآيات (${ayahs.length.arabicNumber})',
-            color: primary,
+            icon: Icons.menu_book_rounded,
+            iconColor: secondary,
+            title: 'القرآن الكريم (بحث فوري • ${ayahs.length.arabicNumber} نتيجة)',
+            textColor: primary,
           ),
           ListView.separated(
             shrinkWrap: true,
@@ -111,92 +118,122 @@ class QuranSearchSuggestionResultOrder extends StatelessWidget {
             separatorBuilder: (_, __) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final ayah = ayahs[index];
-              return InkWell(
-                borderRadius: BorderRadius.circular(14),
+              final cleanSurah = ayah.surahName.removeTashkil.trim();
+              final surahLabel = cleanSurah.startsWith('سورة') ? cleanSurah : 'سورة $cleanSurah';
+              return _resultCard(
+                surface: surface,
+                border: border,
+                primary: primary,
+                title: '$surahLabel • آية ${ayah.number.arabicNumber}',
+                pageBadge: 'ص ${ayah.page.arabicNumber}',
+                body: Text(
+                  ayah.text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: AppFonts.kfgqpcHafs.name,
+                    fontSize: 18,
+                    height: 1.65,
+                    color: context.themeColors.onBackground.withValues(alpha: 0.9),
+                  ),
+                ),
                 onTap: () {
                   NavigatorHelper.pop(context);
                   context.read<QuranCubit>().updateSelectedAyah(ayah);
                   context.read<QuranCubit>().goToPage(ayah.page - 1);
                 },
-                child: Container(
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: border),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        ayah.text,
-                        textDirection: TextDirection.rtl,
-                        style: TextStyle(
-                          fontFamily: AppFonts.kfgqpcHafs.name,
-                          fontSize: 21,
-                          height: 1.65,
-                          color: context.themeColors.onBackground,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(
-                            '${ayah.surahName.removeTashkil} • آية ${ayah.number.arabicNumber}',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: primary,
-                            ),
-                          ),
-                          const Spacer(),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'ص ${ayah.page.arabicNumber}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: primary,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
               );
             },
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
         ],
       ],
     );
   }
 
-  Widget _sectionHeader(
-    BuildContext context, {
-    required IconData icon,
+  Widget _resultCard({
+    required Color surface,
+    required Color border,
+    required Color primary,
     required String title,
-    required Color color,
+    required String pageBadge,
+    required VoidCallback onTap,
+    Widget? body,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    pageBadge,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: primary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            if (body != null) ...[
+              const SizedBox(height: 6),
+              body,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionHeader({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required Color textColor,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       child: Row(
         children: [
-          Icon(icon, size: 17, color: color),
+          Icon(icon, size: 18, color: iconColor),
           const SizedBox(width: 6),
           Text(
             title,
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: color,
+              color: textColor,
             ),
           ),
         ],
