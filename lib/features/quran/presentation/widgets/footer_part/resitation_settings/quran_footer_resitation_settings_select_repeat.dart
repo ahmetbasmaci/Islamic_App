@@ -122,9 +122,9 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
   Checkbox _checkBoxUnlimitRepeat(
       BuildContext context, bool unlimitRepeatall, bool isRepeatingPart, QuranCubit quranCubit) {
     return Checkbox(
-      fillColor: MaterialStateProperty.all<Color>(context.themeColors.background),
+      fillColor: WidgetStateProperty.all<Color>(context.themeColors.background),
       checkColor: context.themeColors.primary,
-      overlayColor: MaterialStateProperty.all(Colors.black.withOpacity(.1)),
+      overlayColor: WidgetStateProperty.all(Colors.black.withValues(alpha: .1)),
       value: unlimitRepeatall,
       onChanged: (value) {
         if (isRepeatingPart) {

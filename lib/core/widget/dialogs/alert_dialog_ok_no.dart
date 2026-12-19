@@ -30,14 +30,14 @@ class AlertDialogOkNo extends StatelessWidget {
         TextButton(
           onPressed: () async => onOk.call(),
           style: ButtonStyle(
-            backgroundColor: MaterialStateProperty.all(
+            backgroundColor: WidgetStateProperty.all(
               context.theme.colorScheme.primary,
             ),
           ),
           child: Text(
             okText ?? AppStrings.of(context).ok,
             style: AppStyles.bodyMedium(context).copyWith(
-              color: context.theme.colorScheme.background,
+              color: context.theme.colorScheme.surface,
             ),
           ),
         ),

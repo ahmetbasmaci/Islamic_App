@@ -11,13 +11,13 @@ class AppDecorations {
       borderRadius: BorderRadius.vertical(bottom: Radius.circular(AppSizes.cardRadius)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.3),
+          color: Colors.black.withValues(alpha: 0.3),
           blurRadius: 10,
           spreadRadius: .5,
           offset: const Offset(0, 3),
         ),
         BoxShadow(
-          color: context.themeColors.primary.withOpacity(.1),
+          color: context.themeColors.primary.withValues(alpha: .1),
           blurRadius: 10,
           offset: const Offset(0, 3),
         )
@@ -31,13 +31,13 @@ class AppDecorations {
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.cardRadius)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.3),
+          color: Colors.black.withValues(alpha: 0.3),
           blurRadius: 10,
           spreadRadius: .5,
           offset: const Offset(0, -3),
         ),
         BoxShadow(
-          color: context.themeColors.primary.withOpacity(.1),
+          color: context.themeColors.primary.withValues(alpha: .1),
           blurRadius: 10,
           offset: const Offset(0, -3),
         )
@@ -52,7 +52,7 @@ class AppDecorations {
       boxShadow: [
         BoxShadow(
           offset: const Offset(0, 0),
-          color: context.themeColors.primary.withOpacity(1),
+          color: context.themeColors.primary.withValues(alpha: 1),
           blurRadius: 5,
           spreadRadius: 2,
           blurStyle: BlurStyle.outer,
@@ -67,7 +67,7 @@ class AppDecorations {
       borderRadius: BorderRadius.all(Radius.circular(AppSizes.cardRadius)),
       boxShadow: [
         BoxShadow(
-          color: context.themeColors.primary.withOpacity(0.8),
+          color: context.themeColors.primary.withValues(alpha: 0.8),
           blurRadius: .8,
           spreadRadius: .2,
           offset: const Offset(0, 5),
@@ -82,7 +82,7 @@ class AppDecorations {
       borderRadius: BorderRadius.all(Radius.circular(AppSizes.cardRadius)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.3),
+          color: Colors.black.withValues(alpha: 0.3),
           blurRadius: 10,
           spreadRadius: .5,
         )
@@ -96,12 +96,12 @@ class AppDecorations {
       borderRadius: BorderRadius.all(Radius.circular(AppSizes.cardRadius)),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.3),
+          color: Colors.black.withValues(alpha: 0.3),
           blurRadius: 10,
           spreadRadius: .5,
         ),
         BoxShadow(
-          color: context.themeColors.success.withOpacity(1),
+          color: context.themeColors.success.withValues(alpha: 1),
           blurRadius: 1,
           spreadRadius: 1,
         )
@@ -120,7 +120,7 @@ class AppDecorations {
       boxShadow: [
         BoxShadow(
           offset: -distance,
-          color: AppConstants.context.themeColors.background.withOpacity(.2),
+          color: AppConstants.context.themeColors.background.withValues(alpha: .2),
           blurRadius: blure,
           // inset: context.read<QuranQuestionsCubit>().state.isPressed,
         ),

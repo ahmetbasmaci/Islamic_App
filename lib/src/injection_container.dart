@@ -25,7 +25,6 @@ import '../features/home/home.dart';
 import '../features/locale/locale.dart';
 import '../features/pray_times/pray_times.dart';
 import '../features/quran/quran.dart';
-import '../features/tafseer/domain/usecases/tafseer_download_stream_use_case.dart';
 import '../features/theme/theme.dart';
 
 class GetItManager {
@@ -48,6 +47,7 @@ class GetItManager {
   PrayTimesCubit get prayTimesCubit => _sl<PrayTimesCubit>();
 
   QuranCubit get quranCubit => _sl<QuranCubit>();
+  MushafQiraatCubit get mushafQiraatCubit => _sl<MushafQiraatCubit>();
   QuranSearchCubit get quranSearchCubit => _sl<QuranSearchCubit>();
   QuranReaderCubit get quranReaderCubit => _sl<QuranReaderCubit>();
   QuranEndDrawerCubit get quranEndDrawerCubit => _sl<QuranEndDrawerCubit>();
@@ -257,6 +257,9 @@ class GetItManager {
     );
     await quranDataDataSource.loadSurahs();
     _sl.registerLazySingleton<IQuranDataDataSource>(() => quranDataDataSource);
+    _sl.registerLazySingleton<IMushafQiraatDataSource>(
+      () => MushafQiraatDataSource(localStorage: _sl()),
+    );
     _sl.registerLazySingleton<IQuranAudioProgressDataSource>(() => QuranAudioProgressDataSource(audioService: _sl()));
     _sl.registerLazySingleton<IQuranAudioDataSource>(
       () => QuranAudioDataSource(
@@ -293,6 +296,11 @@ class GetItManager {
       () => QuranCubit(
         quranDataRepository: _sl(),
         tafseerManagerRepository: _sl(),
+      ),
+    );
+    _sl.registerFactory(
+      () => MushafQiraatCubit(
+        dataSource: _sl(),
       ),
     );
     _sl.registerFactory(

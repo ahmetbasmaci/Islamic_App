@@ -33,7 +33,7 @@ class QuranBasmalahWidget extends WidgetSpan {
           height: context.read<QuranCubit>().state.quranFontSize * 1.2,
           width: double.maxFinite,
           fit: BoxFit.fill,
-          color: context.themeColors.primary.withOpacity(0.8),
+          color: context.themeColors.primary.withValues(alpha: 0.8),
         ),
         Center(
           heightFactor: 1.5,

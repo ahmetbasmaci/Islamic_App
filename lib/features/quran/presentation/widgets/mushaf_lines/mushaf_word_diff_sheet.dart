@@ -1,0 +1,431 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/widget/buttons/buttons.dart';
+import 'package:zad_almumin/features/tafseer/tafseer.dart';
+
+import '../../../quran.dart';
+
+class MushafAyahActionSheet extends StatelessWidget {
+  final Ayah ayah;
+  final MushafWord? tappedWord;
+  final QiraahRiwayah activeRiwayah;
+  final List<MushafWord> ayahDiffWords;
+
+  const MushafAyahActionSheet({
+    super.key,
+    required this.ayah,
+    required this.activeRiwayah,
+    required this.ayahDiffWords,
+    this.tappedWord,
+  });
+
+  static Future<void> show({
+    required BuildContext context,
+    required Ayah ayah,
+    required QiraahRiwayah activeRiwayah,
+    required List<MushafWord> ayahDiffWords,
+    MushafWord? tappedWord,
+  }) {
+    final quranCubit = context.read<QuranCubit>();
+    final audioBtnCubit = context.read<QuranAudioButtonCubit>();
+    final readerCubit = context.read<QuranReaderCubit>();
+    final tafseerCubit = context.read<TafseerCubit>();
+
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: quranCubit),
+          BlocProvider.value(value: audioBtnCubit),
+          BlocProvider.value(value: readerCubit),
+          BlocProvider.value(value: tafseerCubit),
+        ],
+        child: MushafAyahActionSheet(
+          ayah: ayah,
+          activeRiwayah: activeRiwayah,
+          ayahDiffWords: ayahDiffWords,
+          tappedWord: tappedWord,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final sheetBg = isDark ? const Color(0xFF1F2428) : const Color(0xFFFFFCF5);
+    final primary = context.themeColors.primary;
+    final focusedDiffWord = (tappedWord != null && tappedWord!.hasDiffBetweenHafsAndShubah)
+        ? tappedWord
+        : (ayahDiffWords.isNotEmpty ? ayahDiffWords.first : null);
+    final tafseerText = _resolveTafseerText(context);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: context.height * 0.78),
+        decoration: BoxDecoration(
+          color: sheetBg,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.25),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 10),
+            Container(
+              width: 42,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${ayah.surahName} • آية ${ayah.number.arabicNumber}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: primary,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  _quickActionsRow(context),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (focusedDiffWord != null) ...[
+                      _buildWordDiffComparisonCard(context, focusedDiffWord),
+                      const SizedBox(height: 12),
+                    ],
+                    if (ayahDiffWords.length > 1) ...[
+                      _buildOtherDiffWordsChips(context, ayahDiffWords),
+                      const SizedBox(height: 12),
+                    ],
+                    _buildAyahTextCard(context),
+                    if (tafseerText.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      _buildTafseerCard(context, tafseerText),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickActionsRow(BuildContext context) {
+    final isMarked = context.watch<QuranCubit>().state.markedAyahs.contains(ayah);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AddBookMarkButton(
+          isMarked: isMarked,
+          ayah: ayah,
+          onDone: () {},
+        ),
+        AudioPlayPauseButton.multible(
+          startAyah: ayah,
+          onDone: () => Navigator.of(context).pop(),
+        ),
+        CopyButton(
+          content: ayah.text,
+          onDone: () => Navigator.of(context).pop(),
+        ),
+        ShareButton(
+          content: '${ayah.text}\n[${ayah.surahName}: ${ayah.number}]',
+          onDone: () => Navigator.of(context).pop(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWordDiffComparisonCard(BuildContext context, MushafWord diffWord) {
+    final isDark = context.isDark;
+    final activeProfile = RiwayahCatalog.byType(activeRiwayah);
+    final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
+    final diffAccent = isDark ? const Color(0xFFE57373) : const Color(0xFFB71C1C);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: diffAccent.withValues(alpha: isDark ? 0.14 : 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: diffAccent.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.compare_arrows_rounded, color: diffAccent, size: 20),
+              const SizedBox(width: 6),
+              Text(
+                'الفرق بين حفص وشعبة في هذه الكلمة',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: diffAccent,
+                ),
+              ),
+              const Spacer(),
+              if (diffWord.diffCategory != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: diffAccent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    diffWord.diffCategory!.arabicLabel,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: diffAccent,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _riwayahWordTile(
+                  context: context,
+                  title: activeProfile.nameAr,
+                  badge: 'الرواية الحالية',
+                  word: diffWord.textFor(activeRiwayah),
+                  fontFamily: activeProfile.fontFamily,
+                  highlightColor: context.themeColors.primary,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _riwayahWordTile(
+                  context: context,
+                  title: counterpartProfile.nameAr,
+                  badge: 'الفرق المقابل',
+                  word: diffWord.textFor(counterpartProfile.riwayah),
+                  fontFamily: counterpartProfile.fontFamily,
+                  highlightColor: diffAccent,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _riwayahWordTile({
+    required BuildContext context,
+    required String title,
+    required String badge,
+    required String word,
+    required String fontFamily,
+    required Color highlightColor,
+  }) {
+    final isDark = context.isDark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF282E33) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: highlightColor.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: highlightColor,
+            ),
+          ),
+          Text(
+            badge,
+            style: TextStyle(
+              fontSize: 10,
+              color: Colors.grey.shade500,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            word,
+            textAlign: TextAlign.center,
+            textDirection: TextDirection.rtl,
+            style: TextStyle(
+              fontFamily: fontFamily,
+              fontSize: 28,
+              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOtherDiffWordsChips(BuildContext context, List<MushafWord> diffs) {
+    final isDark = context.isDark;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withValues(alpha: 0.04) : const Color(0xFFF6EFE0),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'جميع الكلمات المختلفة في هذه الآية:',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: diffs.map((w) {
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF2B3137) : Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.amber.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      w.hafsText,
+                      style: const TextStyle(
+                        fontFamily: RiwayahCatalog.hafsFontFamily,
+                        fontSize: 19,
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 6),
+                      child: Icon(Icons.swap_horiz, size: 16, color: Colors.amber),
+                    ),
+                    Text(
+                      w.shubahText ?? w.hafsText,
+                      style: const TextStyle(
+                        fontFamily: RiwayahCatalog.shubahFontFamily,
+                        fontSize: 19,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAyahTextCard(BuildContext context) {
+    final isDark = context.isDark;
+    final profile = RiwayahCatalog.byType(activeRiwayah);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF262B30) : const Color(0xFFF7F2E7),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        ayah.text.trim(),
+        textAlign: TextAlign.justify,
+        textDirection: TextDirection.rtl,
+        style: TextStyle(
+          fontFamily: profile.fontFamily,
+          fontSize: 22,
+          height: 1.75,
+          color: isDark ? const Color(0xFFECE8DD) : const Color(0xFF1A1A1A),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTafseerCard(BuildContext context, String tafseerText) {
+    final primary = context.themeColors.primary;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: primary.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.menu_book_rounded, size: 18, color: primary),
+              const SizedBox(width: 6),
+              Text(
+                'التفسير المختار',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 13,
+                  color: primary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            tafseerText,
+            textAlign: TextAlign.justify,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.65,
+              color: context.themeColors.onBackground,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _resolveTafseerText(BuildContext context) {
+    final model = context.read<TafseerCubit>().state.tafseerDataModel;
+    final surahs = model.surahs.where((s) => s.surahNumber == ayah.surahNumber);
+    if (surahs.isEmpty) return '';
+    final ayahs = surahs.first.ayahsTafseer.where((a) => a.ayahNumber == ayah.number);
+    if (ayahs.isEmpty) return '';
+    return ayahs.first.tafseerText;
+  }
+}

@@ -56,8 +56,11 @@ class DatabaseManager implements IDatabaseManager {
 
   @override
   Future<void> onUpgrade(Database db, int oldVersion, int newVersion, String tableName, String creatString) async {
-    await db.execute('${DatabaseQueryHelper.dropTableIfExist} $tableName');
-    await onCreate(db, newVersion, creatString);
+    final safeCreate = creatString.replaceFirst(
+      RegExp(r'CREATE TABLE\s+', caseSensitive: false),
+      'CREATE TABLE IF NOT EXISTS ',
+    );
+    await onCreate(db, newVersion, safeCreate);
   }
 
   @override

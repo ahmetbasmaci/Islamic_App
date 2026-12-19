@@ -17,9 +17,6 @@ class QuranTextBodyPart extends StatelessWidget {
 
   Widget _body(BuildContext context) {
     List<Ayah> ayahs = context.read<QuranCubit>().getAyahsInPage(page);
-    for (var element in ayahs) {
-      element.isMarked = true;
-    }
     var tafseerModel = AppConstants.context.read<TafseerCubit>().state.tafseerDataModel;
     if (context.read<QuranCubit>().state.showTafseerPage) {
       if (tafseerModel.surahs.isEmpty) {

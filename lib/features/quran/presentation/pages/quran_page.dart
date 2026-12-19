@@ -12,10 +12,19 @@ class QuranPage extends StatefulWidget {
 }
 
 class _QuranPageState extends State<QuranPage> with TickerProviderStateMixin {
+  late final QuranCubit _quranCubit;
+
   @override
   void initState() {
     super.initState();
-    context.read<QuranCubit>().initPage(this, widget.showInKahf);
+    _quranCubit = context.read<QuranCubit>();
+    _quranCubit.initPage(this, widget.showInKahf);
+  }
+
+  @override
+  void dispose() {
+    _quranCubit.disposePage();
+    super.dispose();
   }
 
   @override

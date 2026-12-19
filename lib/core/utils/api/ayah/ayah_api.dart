@@ -7,7 +7,7 @@ abstract class IAyahApi {
 }
 
 class AyahApi implements IAyahApi {
-  final String _baseUrl = 'http://www.everyayah.com/data/';
+  final String _baseUrl = 'https://everyayah.com/data/';
   Map<QuranReader, String> _readersUrls = {};
   AyahApi() {
     _readersUrls = {
@@ -54,6 +54,6 @@ class AyahApi implements IAyahApi {
       throw Exception('Reader url not found in everyayah.com');
     }
 
-    return "$baseUrl/zips/${surahNumber.formated3}.zip";
+    return "${baseUrl}zips/${surahNumber.formated3}.zip";
   }
 }

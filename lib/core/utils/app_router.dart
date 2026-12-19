@@ -120,15 +120,8 @@ GoRouter appRouter = GoRouter(
     GoRoute(
       path: AppRoutes.quran.path,
       name: AppRoutes.quran.name,
-      builder: (context, state) => MultiBlocProvider(
-        providers: [
-          BlocProvider(
-            create: (context) => GetItManager.instance.tafseerCubit,
-          ),
-          BlocProvider(
-            create: (context) => GetItManager.instance.quranReaderSurahDownloadCubit,
-          ),
-        ],
+      builder: (context, state) => BlocProvider(
+        create: (context) => GetItManager.instance.quranReaderSurahDownloadCubit,
         child: const QuranPage(),
       ),
     ),

@@ -11,7 +11,7 @@ class AppLinearProgressIndicator extends StatelessWidget {
       child: LinearProgressIndicator(
         value: value ?? 0,
         valueColor: AlwaysStoppedAnimation<Color>(context.themeColors.primary),
-        backgroundColor: Colors.grey.withOpacity(.1),
+        backgroundColor: Colors.grey.withValues(alpha: .1),
       ),
     );
   }

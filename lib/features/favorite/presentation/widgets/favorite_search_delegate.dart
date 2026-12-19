@@ -14,7 +14,7 @@ class FavoriteSearchDelegate extends SearchDelegate {
         scaffoldBackgroundColor: context.themeColors.background,
         iconTheme: IconThemeData(color: context.themeColors.primary),
         appBarTheme: AppBarTheme(
-          color: context.themeColors.background,
+          backgroundColor: context.themeColors.background,
           iconTheme: IconThemeData(color: context.themeColors.primary),
           titleTextStyle: TextStyle(color: context.themeColors.primary),
           toolbarTextStyle: TextStyle(color: context.themeColors.primary),

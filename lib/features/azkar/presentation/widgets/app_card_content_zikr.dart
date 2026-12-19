@@ -179,7 +179,7 @@ class ZikrCardWidget extends StatelessWidget {
         boxShadow: [
           BoxShadow(
             offset: const Offset(0, 5),
-            color: context.themeColors.primary.withOpacity(.2),
+            color: context.themeColors.primary.withValues(alpha: .2),
             blurRadius: 5,
           ),
         ],

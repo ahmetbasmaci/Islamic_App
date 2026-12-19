@@ -42,12 +42,4 @@ class FirebaseStorageConsumer implements IFirebaseStorageConsumer {
           userMessageToDeveloperModel.toJson(),
         );
   }
-
-  /// Retrieves a list of user messages to the developer from Firebase.
-  ///
-  /// Returns a Future that resolves to a List of UserMessageToDeveloperModel objects.
-  Future<List<UserMessageToDeveloperModel>> _getUsersMessages() async {
-    var data = await FirebaseFirestore.instance.collection(FirebaseStrings.users).get();
-    return data.docs.map((e) => UserMessageToDeveloperModel.fromJson(e.data())).toList();
-  }
 }

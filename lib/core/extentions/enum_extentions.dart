@@ -35,8 +35,6 @@ extension RepeatAlarmTypeExtentions on RepeatAlarmType {
         return AppStrings.of(AppConstants.context).rare;
       case RepeatAlarmType.none:
         return AppStrings.of(AppConstants.context).none;
-      default:
-        return '';
     }
   }
 }

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../quran.dart';
 
@@ -10,7 +9,6 @@ class QuranTextPart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      controller: context.read<QuranCubit>().scrollController,
       children: [
         QuranRichText(
           textSpanChilderen: ayahs

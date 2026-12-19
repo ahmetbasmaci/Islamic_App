@@ -82,7 +82,7 @@ class AlarmCategoryPart extends StatelessWidget {
           initialTime: TimeOfDay(hour: alarmModel.time.hour, minute: alarmModel.time.minute),
           builder: (BuildContext context, Widget? child) => child!,
         );
-        if (newTime == null) return;
+        if (newTime == null || !context.mounted) return;
         _callContextUpdateAlarmTime(context, alarmModel, newTime);
         // onChanged(true);
       },

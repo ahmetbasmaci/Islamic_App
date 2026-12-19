@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
-import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:zad_almumin/core/helpers/dialogs_helper.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
@@ -20,29 +19,28 @@ class QuranCubit extends Cubit<QuranState> {
     required this.tafseerManagerRepository,
   }) : super(QuranState.initial());
 
-  ScrollController scrollController = ScrollController();
-  late TabController tabCtr;
+  static const int defaultTotalPages = 604;
+  static const int kahfStartPageIndex = 292; // Page 293 (0-based index)
 
-  final ItemScrollController _itemScrollController = ItemScrollController();
-  ItemScrollController get itemScrollController => _itemScrollController;
+  PageController? _pageController;
+  int _currentPageIndex = 0;
+
+  int get totalPages => defaultTotalPages;
+  PageController get pageController => _pageController ??= PageController(initialPage: _currentPageIndex);
 
   void initPage(TickerProvider quranTicker, bool showInKahf) {
-    _initTabController(quranTicker);
-    _setTabCtrListener();
-
-    _goToSavedPage(showInKahf);
+    final initialIndex = _resolveInitialPageIndex(showInKahf);
+    _currentPageIndex = initialIndex;
+    _pageController?.dispose();
+    _pageController = PageController(initialPage: initialIndex);
 
     _hideTopFooterPartsVisabilety();
 
-    bool quranViewModeInImages = _getSavedQuranViewMode;
-
-    double quranFontSize = _getSavedQuranFontSize;
-
-    bool showTafseerPage = _getSavedQuranTafsserMode;
-
-    List<MarkedPage> markedPages = _getSavedSavedMarkedPages;
-
-    List<Ayah> markedAyah = _getSavedSavedMarkedAyahs;
+    final bool quranViewModeInImages = _getSavedQuranViewMode;
+    final double quranFontSize = _getSavedQuranFontSize;
+    final bool showTafseerPage = _getSavedQuranTafsserMode;
+    final List<MarkedPage> markedPages = _getSavedSavedMarkedPages;
+    final List<Ayah> markedAyah = _getSavedSavedMarkedAyahs;
 
     emit(state.copyWith(
       quranViewModeInImages: quranViewModeInImages,
@@ -51,10 +49,27 @@ class QuranCubit extends Cubit<QuranState> {
       markedPages: markedPages,
       markedAyahs: markedAyah,
     ));
+
+    _updateCurrentPageInfo(initialIndex);
+  }
+
+  void disposePage() {
+    _pageController?.dispose();
+    _pageController = null;
+  }
+
+  void onPageChanged(int index) {
+    _currentPageIndex = index;
+    _updateCurrentPageInfo(index);
   }
 
   void goToPage(int page) {
-    tabCtr.index = page;
+    final safeIndex = page.clamp(0, totalPages - 1);
+    _currentPageIndex = safeIndex;
+    if (_pageController != null && _pageController!.hasClients) {
+      _pageController!.jumpToPage(safeIndex);
+    }
+    _updateCurrentPageInfo(safeIndex);
   }
 
   void updateCurrentPageInfoBySurahName(String surahName) {
@@ -114,7 +129,7 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void showAddQuranPageMarkDialog() async {
-    var markedList = state.markedPages;
+    final markedList = List<MarkedPage>.from(state.markedPages);
 
     MarkedPage pageProp = markedList.firstWhere(
       (element) => element.pageNumber == state.selectedPageInfo.pageNumber,
@@ -126,15 +141,19 @@ class QuranCubit extends Cubit<QuranState> {
       ),
     );
     bool resultOk = await DialogsHelper.showAddQuranPageMarkDialog(pageProp);
-    if (resultOk) {
-      if (pageProp.isMarked) {
-        markedList.removeWhere((element) => element.pageNumber == pageProp.pageNumber);
-        ToatsHelper.show('تم ازالة العلامة');
-      } else {
-        pageProp.isMarked = true;
-        markedList.add(pageProp);
-        ToatsHelper.show('تم اضافة العلامة');
-      }
+    if (!resultOk) return;
+
+    if (pageProp.isMarked) {
+      markedList.removeWhere((element) => element.pageNumber == pageProp.pageNumber);
+      ToatsHelper.show('تم ازالة العلامة');
+    } else {
+      markedList.add(MarkedPage(
+        pageNumber: pageProp.pageNumber,
+        juz: pageProp.juz,
+        surahName: pageProp.surahName,
+        isMarked: true,
+      ));
+      ToatsHelper.show('تم اضافة العلامة');
     }
     var savingResult = await quranDataRepository.savedMarkedPages(markedList);
 
@@ -145,14 +164,13 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void addBookMarkToAyah(Ayah ayah) async {
-    var markedList = state.markedAyahs;
+    final markedList = List<Ayah>.from(state.markedAyahs);
 
-    ayah.isMarked = !ayah.isMarked;
     if (markedList.contains(ayah)) {
       markedList.remove(ayah);
       ToatsHelper.show('تم ازالة العلامة');
     } else {
-      markedList.add(ayah);
+      markedList.add(ayah.copyWith(isMarked: true));
       ToatsHelper.show('تم اضافة العلامة');
     }
     var savingResult = await quranDataRepository.savedMarkedAyahs(markedList);
@@ -230,45 +248,34 @@ class QuranCubit extends Cubit<QuranState> {
     NavigatorHelper.pop();
   }
 
-  void _initTabController(TickerProvider quranTicker) {
-    tabCtr = TabController(length: 604, vsync: quranTicker);
+  int _resolveInitialPageIndex(bool showInKahf) {
+    if (showInKahf) return kahfStartPageIndex;
+    int savedIndex = 0;
+    final result = quranDataRepository.getSavedCurrentPageIndex;
+    result.fold(
+      (l) => emit(state.copyWith(message: l.message)),
+      (pageIndex) => savedIndex = pageIndex,
+    );
+    return savedIndex.clamp(0, totalPages - 1);
   }
 
-  void _goToSavedPage(bool showInKahf) {
-    if (showInKahf) {
-      //check if user open quran page from kahf notification
-      goToPage(294);
-      _updateCurrentPageInfo();
-    } else {
-      //check last opend page
-      var result = quranDataRepository.getSavedCurrentPageIndex;
-      result.fold(
-        (l) => emit(state.copyWith(message: l.message)),
-        (pageIndex) {
-          goToPage(pageIndex);
-          _updateCurrentPageInfo();
-        },
-      );
-    }
-  }
-
-  void _setTabCtrListener() {
-    tabCtr.addListener(() => _updateCurrentPageInfo());
-  }
-
-  void _updateCurrentPageInfo() async {
-    await quranDataRepository.saveCurrentPageIndex(tabCtr.index);
-    var result = quranDataRepository.getAyahsInPage(tabCtr.index + 1);
+  void _updateCurrentPageInfo([int? pageIndex]) async {
+    final targetIndex = (pageIndex ?? _currentPageIndex).clamp(0, totalPages - 1);
+    await quranDataRepository.saveCurrentPageIndex(targetIndex);
+    var result = quranDataRepository.getAyahsInPage(targetIndex + 1);
     result.fold(
       (l) => emit(state.copyWith(message: l.message)),
       (ayahsInPage) {
         if (ayahsInPage.isEmpty) return;
-        int pageNumber = tabCtr.index + 1;
-        if (ayahsInPage.first.page == state.selectedPageInfo.pageNumber) return;
+        final int pageNumber = targetIndex + 1;
+        if (pageNumber == state.selectedPageInfo.pageNumber &&
+            ayahsInPage.first.surahNumber == state.selectedPageInfo.surahNumber) {
+          return;
+        }
 
-        Ayah ayah = ayahsInPage.first;
+        final Ayah ayah = ayahsInPage.first;
 
-        SelectedPageInfo newSelectedPage = state.selectedPageInfo.copyWith(
+        final SelectedPageInfo newSelectedPage = state.selectedPageInfo.copyWith(
           juz: ayah.juz,
           pageNumber: pageNumber,
           surahNumber: ayah.surahNumber,
@@ -283,17 +290,23 @@ class QuranCubit extends Cubit<QuranState> {
 
   void _updateSelectStartEndAyahs() {
     if (state.selectedPageInfo.surahNumber != state.resitationSettings.startAyah.surahNumber) {
-      List<Ayah> ayahs = getSurahByNumber(state.selectedPageInfo.surahNumber).ayahs;
+      final List<Ayah> ayahs = getSurahByNumber(state.selectedPageInfo.surahNumber).ayahs;
+      if (ayahs.isEmpty) return;
+
+      final firstPlayableAyah = ayahs.firstWhere(
+        (a) => !a.isBasmalah || a.surahNumber == 1,
+        orElse: () => ayahs.first,
+      );
 
       emit(
         state.copyWith(
           resitationSettings: state.resitationSettings.copyWith(
-            startAyah: ayahs[1],
+            startAyah: firstPlayableAyah,
             endAyah: ayahs.last,
           ),
         ),
       );
-    } else if (state.resitationSettings.startAyah.number == 0) {}
+    }
   }
 
   void _hideTopFooterPartsVisabilety() {

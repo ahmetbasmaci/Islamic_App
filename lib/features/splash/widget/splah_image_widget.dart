@@ -24,7 +24,7 @@ class SplahImageWidget extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: context.themeColors.primary.withOpacity(.5),
+                color: context.themeColors.primary.withValues(alpha: .5),
                 blurRadius: 10,
                 spreadRadius: 10,
               ),
@@ -47,7 +47,7 @@ class SplahImageWidget extends StatelessWidget {
               child: Container(
                 width: 100,
                 height: 100,
-                decoration: BoxDecoration(color: context.theme.primaryColor.withOpacity(0), shape: BoxShape.circle),
+                decoration: BoxDecoration(color: context.theme.primaryColor.withValues(alpha: 0), shape: BoxShape.circle),
                 child: AnimatedBuilder(
                   animation: scaleAnimation,
                   builder: (c, child) => Transform.scale(

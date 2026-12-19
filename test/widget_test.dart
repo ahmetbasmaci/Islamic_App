@@ -1,29 +1,90 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zad_almumin/src/app.dart';
+import 'package:zad_almumin/core/extentions/dart_extention.dart';
+import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/features/quran/data/models/ayah.dart';
+import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
+import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const App());
+  group('Quran Extensions & Bug Regression Tests', () {
+    test('isBasmalah matches standalone basmalah and rejects An-Naml 27:30', () {
+      expect('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'.isBasmalah, isTrue);
+      expect('  بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ  '.isBasmalah, isTrue);
+      expect(
+        'إِنَّهُ مِن سُلَيْمَٰنَ وَإِنَّهُ بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ'.isBasmalah,
+        isFalse,
+      );
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('Ayah.fromJson correctly parses haveSajda key', () {
+      final ayah = Ayah.fromJson({
+        'numberInQuran': 1160,
+        'numberInSurah': 206,
+        'text': 'إِنَّ ٱلَّذِينَ عِندَ رَبِّكَ',
+        'juz': 9,
+        'page': 176,
+        'haveSajda': true,
+        'surahNumber': 7,
+      });
+      expect(ayah.haveSajda, isTrue);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('AyahApi builds valid HTTPS URLs without double slashes', () {
+      final api = AyahApi();
+      final ayahUrl = api.getAyahDownloadUrl(1, 1, QuranReader.alafasi);
+      final zipUrl = api.getSurahZipDownloadUrl(1, QuranReader.warshAbdulBasit);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(ayahUrl.startsWith('https://'), isTrue);
+      expect(ayahUrl.endsWith('/001001.mp3'), isTrue);
+      expect(zipUrl.startsWith('https://'), isTrue);
+      expect(zipUrl.contains('//zips'), isFalse);
+      expect(zipUrl.endsWith('/zips/001.zip'), isTrue);
+    });
+  });
+
+  group('Qiraat & Hafs vs Shubah Comparison Engine Tests', () {
+    test('RiwayahCatalog resolves Hafs and Shubah profiles and counterparts', () {
+      expect(RiwayahCatalog.hafs.counterpart, QiraahRiwayah.shubahAsim);
+      expect(RiwayahCatalog.shubah.counterpart, QiraahRiwayah.hafsAsim);
+      expect(RiwayahCatalog.fromStorageKey('shubah_asim'), QiraahRiwayah.shubahAsim);
+      expect(RiwayahCatalog.fromStorageKey('unknown'), QiraahRiwayah.hafsAsim);
+    });
+
+    test('MushafWord returns exact Hafs/Shubah text and detects diffs bidirectionally', () {
+      const diffWord = MushafWord(
+        id: 1,
+        page: 13,
+        lineNumber: 9,
+        positionInLine: 4,
+        surahNumber: 2,
+        ayahNumber: 85,
+        wordIndexInAyah: 10,
+        isAyahEnd: false,
+        hafsText: 'تَعۡمَلُونَ',
+        shubahText: 'يَعۡمَلُونَ',
+        diffCategory: WordDiffCategory.letters,
+      );
+
+      expect(diffWord.hasDiffBetweenHafsAndShubah, isTrue);
+      expect(diffWord.textFor(QiraahRiwayah.hafsAsim), 'تَعۡمَلُونَ');
+      expect(diffWord.textFor(QiraahRiwayah.shubahAsim), 'يَعۡمَلُونَ');
+      expect(diffWord.counterpartTextFor(QiraahRiwayah.hafsAsim), 'يَعۡمَلُونَ');
+      expect(diffWord.counterpartTextFor(QiraahRiwayah.shubahAsim), 'تَعۡمَلُونَ');
+
+      const sameWord = MushafWord(
+        id: 2,
+        page: 1,
+        lineNumber: 2,
+        positionInLine: 0,
+        surahNumber: 1,
+        ayahNumber: 1,
+        wordIndexInAyah: 0,
+        isAyahEnd: false,
+        hafsText: 'بِسۡمِ',
+      );
+      expect(sameWord.hasDiffBetweenHafsAndShubah, isFalse);
+      expect(sameWord.textFor(QiraahRiwayah.shubahAsim), 'بِسۡمِ');
+    });
   });
 }

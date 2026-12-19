@@ -34,17 +34,19 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
     if (response.statusCode != 200)
       throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
 
-    int totalDataLength = response.contentLength ?? 0;
+    final int totalDataLength = response.contentLength ?? 0;
     int downloadedDataLength = 0;
-    double progress = 0;
 
-    await for (var element in response.stream) {
+    await for (final element in response.stream) {
       await filesService.writeDataIntoSurahFileAsBytes(surahNumber, quranReader, element);
       downloadedDataLength += element.length;
-      progress = double.parse((downloadedDataLength / totalDataLength * 100).toStringAsFixed(1));
-      yield progress / 100;
+      if (totalDataLength > 0) {
+        final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
+        yield double.parse(rawProgress.toStringAsFixed(2));
+      }
     }
     await filesService.unArchiveAndSaveSurah(surahNumber, quranReader);
+    yield 1.0;
   }
 
   @override
@@ -59,15 +61,17 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
     if (response.statusCode != 200)
       throw ServerException('Error while downloading file from server status code: ${response.statusCode}');
 
-    int totalDataLength = response.contentLength ?? 0;
+    final int totalDataLength = response.contentLength ?? 0;
     int downloadedDataLength = 0;
-    double progress = 0;
 
-    await for (var element in response.stream) {
+    await for (final element in response.stream) {
       await filesService.writeDataIntoAyahFileAsBytes(surahNumber, ayahNumber, quranReader, element);
       downloadedDataLength += element.length;
-      progress = double.parse((downloadedDataLength / totalDataLength * 100).toStringAsFixed(1));
-      yield progress / 100;
+      if (totalDataLength > 0) {
+        final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
+        yield double.parse(rawProgress.toStringAsFixed(2));
+      }
     }
+    yield 1.0;
   }
 }

@@ -4,7 +4,6 @@ import 'package:zad_almumin/core/usecase/i_use_case_async.dart';
 import 'package:zad_almumin/features/favorite/favorite.dart';
 
 import '../../../../core/utils/params/params.dart';
-import '../repositories/i_favorite_repository.dart';
 
 class FavoriteGetAllUseCase extends IUseCaseAsync<List<BaseFavoriteEntities>, NoParams> {
   final IFavoriteRepository favoriteRepository;

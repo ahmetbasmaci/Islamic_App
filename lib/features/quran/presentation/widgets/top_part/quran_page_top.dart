@@ -6,37 +6,45 @@ import '../../../quran.dart';
 
 class QuranPageTop extends StatelessWidget {
   const QuranPageTop({super.key});
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<QuranCubit, QuranState>(
       builder: (context, state) {
+        final visible = state.showTopFooterPart;
         return SafeArea(
-          child: _animatedParent(
-            context: context,
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                QuranTopMenuButton(),
-                QuranTopHomeButton(),
-                QuranTopSwichQuranViewButton(),
-                Spacer(),
-                QuranTopSearchButton(),
-                QuranTopEndDrawerButton(),
-              ],
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: visible ? (kToolbarHeight + 48) : 0,
+            width: context.width,
+            decoration: AppDecorations.quranTopCard(context),
+            clipBehavior: Clip.hardEdge,
+            child: SingleChildScrollView(
+              physics: const NeverScrollableScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    height: kToolbarHeight,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        QuranTopMenuButton(),
+                        QuranTopHomeButton(),
+                        QuranTopSwichQuranViewButton(),
+                        Spacer(),
+                        QuranTopSearchButton(),
+                        QuranTopEndDrawerButton(),
+                      ],
+                    ),
+                  ),
+                  MushafQiraahToolbar(currentPage: state.selectedPageInfo.pageNumber),
+                ],
+              ),
             ),
           ),
         );
       },
-    );
-  }
-
-  Widget _animatedParent({required BuildContext context, required Widget child}) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
-      height: context.read<QuranCubit>().state.showTopFooterPart ? kToolbarHeight : 0,
-      width: context.width,
-      decoration: AppDecorations.quranTopCard(context),
-      child: child,
     );
   }
 }

@@ -9,12 +9,21 @@ abstract class IAppInternetConnection {
 class AppInternetConnection implements IAppInternetConnection {
   @override
   Future<AppConnectivityResult> checkAppConnectivity() async {
-    Connectivity connectivity = Connectivity();
-    ConnectivityResult connecivity = await connectivity.checkConnectivity();
+    final Connectivity connectivity = Connectivity();
+    final List<ConnectivityResult> results = await connectivity.checkConnectivity();
 
-    var connectingType =
-        AppConnectivityResult.values.firstWhere((element) => element.name.toString() == connecivity.name.toString());
+    if (results.isEmpty || results.every((r) => r == ConnectivityResult.none)) {
+      return AppConnectivityResult.none;
+    }
 
-    return connectingType;
+    final primary = results.firstWhere(
+      (r) => r != ConnectivityResult.none,
+      orElse: () => ConnectivityResult.none,
+    );
+
+    return AppConnectivityResult.values.firstWhere(
+      (element) => element.name == primary.name,
+      orElse: () => AppConnectivityResult.other,
+    );
   }
 }

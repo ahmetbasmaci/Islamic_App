@@ -18,12 +18,12 @@ class QuranQuestionsQuestionCard extends StatelessWidget {
         border: Border.all(color: Colors.black, width: 1),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(.6),
+            color: Colors.black.withValues(alpha: .6),
             blurRadius: 5,
             offset: const Offset(0, 5),
           ),
           BoxShadow(
-            color: context.themeColors.primary.withOpacity(.6),
+            color: context.themeColors.primary.withValues(alpha: .6),
             blurRadius: 5,
             offset: const Offset(0, 5),
           ),
