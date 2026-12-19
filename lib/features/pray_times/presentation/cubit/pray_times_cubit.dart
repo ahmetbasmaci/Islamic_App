@@ -219,6 +219,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       AlarmType.asrAdhan: isEnabled(AlarmType.asrAdhan),
       AlarmType.maghribAdhan: isEnabled(AlarmType.maghribAdhan),
       AlarmType.ishaAdhan: isEnabled(AlarmType.ishaAdhan),
+      AlarmType.morningAzkar: isEnabled(AlarmType.morningAzkar),
+      AlarmType.eveningAzkar: isEnabled(AlarmType.eveningAzkar),
     };
   }
 

@@ -84,7 +84,19 @@ class AlarmCubit extends Cubit<AlarmState> {
     );
   }
 
-  /// Syncs every alarm category (non-adhan + adhan using today's actual prayer times).
+  Map<AlarmType, bool> _buildPrayerLinkedEnabledMap() {
+    final prayPart = getAlarmPart(AlarmPart.pray);
+    final dailyAzkarPart = getAlarmPart(AlarmPart.dailyAzkar);
+    return <AlarmType, bool>{
+      for (final model in prayPart.alarmModels) model.alarmType: model.isActive,
+      for (final model in dailyAzkarPart.alarmModels)
+        if (model.alarmType == AlarmType.morningAzkar ||
+            model.alarmType == AlarmType.eveningAzkar)
+          model.alarmType: model.isActive,
+    };
+  }
+
+  /// Syncs every alarm category (non-adhan + adhan & auto morning/evening azkar using today's prayer times).
   Future<void> syncAllAlarms(CurrentDayPrayDetailesModel? todayPrayers) async {
     const nonPrayParts = [
       AlarmPart.dailyAzkar,
@@ -95,18 +107,17 @@ class AlarmCubit extends Cubit<AlarmState> {
     ];
     for (final part in nonPrayParts) {
       for (final model in getAlarmPart(part).alarmModels) {
+        final isAutoAzkar = model.alarmType == AlarmType.morningAzkar ||
+            model.alarmType == AlarmType.eveningAzkar;
+        if (isAutoAzkar && todayPrayers != null) continue;
         await _notificationScheduler?.syncAlarm(model);
       }
     }
 
     if (todayPrayers != null) {
-      final prayPart = getAlarmPart(AlarmPart.pray);
-      final enabledMap = <AlarmType, bool>{
-        for (final model in prayPart.alarmModels) model.alarmType: model.isActive,
-      };
       await _notificationScheduler?.scheduleDailyPrayerAlarms(
         todayPrayers,
-        enabledMap: enabledMap,
+        enabledMap: _buildPrayerLinkedEnabledMap(),
       );
     }
   }
@@ -116,14 +127,13 @@ class AlarmCubit extends Cubit<AlarmState> {
     CurrentDayPrayDetailesModel? todayPrayers,
   }) {
     _updateAlarmModelUseCase.call(UpdateAlarmModelParams(alarmModel: alarmModel));
-    if (alarmModel.alarmType.isAdhanType && todayPrayers != null) {
-      final prayPart = getAlarmPart(AlarmPart.pray);
-      final enabledMap = <AlarmType, bool>{
-        for (final model in prayPart.alarmModels) model.alarmType: model.isActive,
-      };
+    final isPrayerLinked = alarmModel.alarmType.isAdhanType ||
+        alarmModel.alarmType == AlarmType.morningAzkar ||
+        alarmModel.alarmType == AlarmType.eveningAzkar;
+    if (isPrayerLinked && todayPrayers != null) {
       unawaited(_notificationScheduler?.scheduleDailyPrayerAlarms(
         todayPrayers,
-        enabledMap: enabledMap,
+        enabledMap: _buildPrayerLinkedEnabledMap(),
       ));
     } else {
       unawaited(_notificationScheduler?.syncAlarm(alarmModel));

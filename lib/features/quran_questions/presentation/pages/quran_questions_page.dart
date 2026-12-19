@@ -22,7 +22,9 @@ class QuranQuestionsPage extends StatelessWidget {
           top: false,
           child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
             builder: (context, state) {
-              if (state.isLoading) return const AppCircularProgressIndicator();
+              if (state.isLoading || state.successQuestionAyah.text.isEmpty) {
+                return const Center(child: AppCircularProgressIndicator());
+              }
 
               return Padding(
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
@@ -74,7 +76,11 @@ class _ScoreDashboardBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: border),
       ),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
         children: [
           _statPill(
             context: context,
@@ -83,7 +89,6 @@ class _ScoreDashboardBar extends StatelessWidget {
             value: state.quastionNumber.arabicNumber,
             color: primary,
           ),
-          const SizedBox(width: 8),
           _statPill(
             context: context,
             icon: Icons.check_circle_rounded,
@@ -91,7 +96,6 @@ class _ScoreDashboardBar extends StatelessWidget {
             value: state.trueAnswersCounter.arabicNumber,
             color: success,
           ),
-          const SizedBox(width: 8),
           _statPill(
             context: context,
             icon: Icons.cancel_rounded,
@@ -99,8 +103,7 @@ class _ScoreDashboardBar extends StatelessWidget {
             value: state.wrongAnwersCounter.arabicNumber,
             color: error,
           ),
-          if (accuracy != null) ...[
-            const Spacer(),
+          if (accuracy != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
@@ -116,7 +119,6 @@ class _ScoreDashboardBar extends StatelessWidget {
                 ),
               ),
             ),
-          ],
         ],
       ),
     );

@@ -111,7 +111,7 @@ class PrayerMinuteOffsetsEditor extends StatelessWidget {
                         onPressed: () async {
                           Navigator.of(sheetContext).pop();
                           await cubit.updatePrayerMinuteOffsets(localOffsets);
-                          ToatsHelper.show('تم حفظ تعديلات الأذان وتحديث المنبهات والبرداية');
+                          ToatsHelper.show('تم حفظ تعديلات الأذان وتحديث المنبهات وشريط الإشعارات');
                         },
                         child: const Text('حفظ التعديلات'),
                       ),

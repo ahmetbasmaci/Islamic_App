@@ -282,7 +282,7 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
                             madhab: selectedMadhab,
                             minuteOffsets: localOffsets,
                           );
-                          ToatsHelper.show('تم تحديث المواقيت وإعادة جدولة الأذان والبرداية');
+                          ToatsHelper.show('تم تحديث المواقيت وإعادة جدولة الأذان وشريط الإشعارات');
                         },
                         child: const Text('حفظ وتحديث المواقيت'),
                       ),

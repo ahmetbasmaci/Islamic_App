@@ -142,11 +142,61 @@ class LocalNotificationScheduler implements INotificationScheduler {
     'قال رسول الله ﷺ: «مَن يَضمَنْ لي ما بينَ لَحيَيهِ وما بينَ رِجلَيهِ أضمَنْ له الجنَّةَ» — رواه البخاري.',
   ];
 
-  static const List<String> _palestineDuas = [
+  /// 18 heartfelt, comprehensive Duas for the people of Palestine (victory, relief, sustenance, protection).
+  static const List<String> palestineDuas = [
     'اللهم انصر إخواننا المستضعفين في فلسطين، واحفظهم بحفظك، وفرّج كربهم، وتقبّل شهداءهم.',
     'اللهم كن لأهلنا في فلسطين عوناً ونصيراً، واشفِ جرحاهم، وآمن روعاتهم، وردّ إليهم أرضهم.',
     'اللهم اربط على قلوب أهل فلسطين، وأنزل عليهم السكينة والثبات، وفرّج عنهم فرجاً عاجلاً غير آجل.',
+    'اللهم ارزق أهلنا في فلسطين من واسع فضلك، واكفهم بحلالك، وأطعم جائعهم، وآوِ شريدهم، واكسُ عاريهم.',
+    'اللهم احفظ المسجد الأقصى وأهله بحفظك الذي لا يُرام، ورُدّ عنه كيد المعتدين.',
+    'اللهم إنا نستودعك أهل فلسطين وأطفالها ونساءها ورجالها، فاحفظهم يا من لا تضيع عنده الودائع.',
+    'اللهم اشفِ مرضى وجرحى أهل فلسطين شفاءً لا يغادر سقماً، واجبر كسرهم، وأبدل خوفهم أمناً.',
+    'اللهم اكفِ أهلنا في فلسطين ما أهمّهم وما أغمّهم، وانزل عليهم رحمتك ولطفك الخفيّ يا لطيف يا خبير.',
+    'اللهم ثبّت أقدام المرابطين في فلسطين، وأنزل عليهم نصرك المبين، واجعل لهم من كل ضيق مخرجاً.',
+    'اللهم سخّر لأهل فلسطين جنود السماء والأرض، وهيّئ لهم أسباب الفرج والتمكين والعزّة.',
+    'اللهم ارحم شهداء فلسطين وارفع درجاتهم في عليّين، واخلف أهليهم فيهم بخير يا أرحم الراحمين.',
+    'اللهم بدّل عسر أهلنا في فلسطين يسراً، وحزنهم فرحاً، وشدّتهم رخاءً وأمناً واستقراراً.',
+    'اللهم افتح لأهل فلسطين أبواب رزقك وكفايتك، وبارك في قليلهم، وأغْنهم بفضلك عمّن سواك.',
+    'اللهم يا مجيب الدعاء، ارفع البلاء والغلاء والعدوان عن أهل فلسطين، واكتب لهم الفرج القريب.',
+    'اللهم احرس أهلنا في غزة وفلسطين بعينك التي لا تنام، واكنفهم بركنك الذي لا يُرام.',
+    'اللهم فرّج همّ المهمومين في فلسطين، ونفّس كرب المكروبين، وفكّ أسر المأسورين برحمتك يا قدير.',
+    'اللهم أنزل على أهل فلسطين دفئاً وسكينة وطمأنينة، واكفهم شرّ كل ذي شرّ يا قويّ يا عزيز.',
+    'اللهم اجعل لأهل فلسطين من بعد الضيق فرجاً، ومن بعد الخوف أمناً، وانصرهم نصراً عزيزاً مؤزّراً.',
   ];
+
+  /// 12 authentic Prophetic Hadiths & virtues on Monday & Thursday fasting.
+  static const List<String> mondayThursdayFastingHadiths = [
+    'قال ﷺ: «تُعرض الأعمال يوم الإثنين والخميس، فأحبُّ أن يُعرض عملي وأنا صائم» — رواه الترمذي وصححه الألباني.',
+    'قال ﷺ: «تُفتح أبواب الجنة يوم الإثنين ويوم الخميس، فيُغفر لكل عبد لا يشرك بالله شيئاً» — رواه مسلم.',
+    'قال ﷺ: «من صام يوماً في سبيل الله باعد الله وجهه عن النار سبعين خريفاً» — متفق عليه.',
+    'قال ﷺ: «إن في الجنة باباً يُقال له الريّان، يدخل منه الصائمون يوم القيامة لا يدخل منه أحد غيرهم» — متفق عليه.',
+    'سُئل النبي ﷺ عن صوم يوم الإثنين فقال: «ذاك يوم وُلدتُ فيه، ويوم بُعثتُ أو أُنزل عليّ فيه» — رواه مسلم.',
+    'قال ﷺ: «الصيام جُنّة وحصن حصين من النار» — رواه أحمد وحسنه الألباني. اغتنم أجر صيام السنة.',
+    'قال الله في الحديث القدسي: «كل عمل ابن آدم له إلا الصوم فإنه لي وأنا أجزي به» — متفق عليه.',
+    'قال ﷺ: «للصائم فرحتان يفرحهما: إذا أفطر فرح، وإذا لقي ربّه فرح بصومه» — متفق عليه.',
+    'قال ﷺ: «الصيام والقرآن يشفعان للعبد يوم القيامة؛ يقول الصيام: أي رب منعته الطعام والشهوات بالنهار فشفّعني فيه» — رواه أحمد.',
+    'قال ﷺ: «والذي نفس محمد بيده، لَخلوف فم الصائم أطيب عند الله من ريح المسك» — متفق عليه.',
+    'قال ﷺ: «من صام يوماً في سبيل الله جعل الله بينه وبين النار خندقاً كما بين السماء والأرض» — رواه الترمذي.',
+    'اغتنم سنة نبيك ﷺ في صيام الإثنين والخميس؛ يومٌ تُرفع فيه الأعمال وتُغفر فيه الذنوب بإذن الله.',
+  ];
+
+  /// 10 authentic Prophetic Hadiths & virtues on White Days (13, 14, 15 Hijri) fasting.
+  static const List<String> whiteDaysFastingHadiths = [
+    'قال أبو هريرة رضي الله عنه: «أوصاني خليلي ﷺ بثلاث: صيام ثلاثة أيام من كل شهر...» — متفق عليه.',
+    'قال ﷺ: «صوم ثلاثة أيام من كل شهر صوم الدهر كله» — متفق عليه.',
+    'قال ﷺ لأبي ذرّ: «إذا صمتَ من الشهر ثلاثاً فصم ثلاث عشرة وأربع عشرة وخمس عشرة» — رواه الترمذي والنسائي.',
+    'عن ابن عباس رضي الله عنهما: «كان رسول الله ﷺ لا يفطر أيام البيض في حضر ولا سفر» — رواه النسائي وحسنه الألباني.',
+    'قال ﷺ: «صوم شهر الصبر وثلاثة أيام من كل شهر يُذهبن وحَر الصدر» — رواه أحمد والبزار وصححه الألباني.',
+    'الحسنة بعشر أمثالها؛ فصيام الأيام البيض (١٣، ١٤، ١٥ هجري) يعدل صيام الشهر كاملاً بإذن الله.',
+    'قال ﷺ: «من صام يوماً في سبيل الله باعد الله وجهه عن النار سبعين خريفاً» — متفق عليه. لا تفوّت صيام الأيام البيض.',
+    'قال ﷺ: «إن في الجنة باباً يُقال له الريّان يدخل منه الصائمون» — متفق عليه. جدّد النية لصيام الأيام البيض.',
+    'وصية نبوية عظيمة: صيام ثلاثة أيام من كل شهر هجري كصيام الدهر كله — بادر باغتنام الأيام البيض.',
+    'قال ﷺ: «للصائم عند فطره دعوة ما تُرد» — رواه ابن ماجه. استعدّ لصيام الأيام البيض المباركة.',
+  ];
+
+  static const int _mondayFastingSlotBaseId = 1970;
+  static const int _thursdayFastingSlotBaseId = 1975;
+  static const int _fastingWeeksAhead = 4;
 
   static const int _maxSlotsPerRepeatedAlarm = 6;
   static const List<String> _rotatingAzkar = [
@@ -157,6 +207,31 @@ class LocalNotificationScheduler implements INotificationScheduler {
     'لا حول ولا قوة إلا بالله العلي العظيم.',
     'سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر.',
   ];
+
+  /// 18 authentic Prophetic Hadiths on the virtue of reading the Quran,
+  /// reward per letter, intercession, and daily constancy (rotated randomly across days).
+  static const List<String> dailyQuranVirtueHadiths = [
+    'قال ﷺ: «من قرأ حرفاً من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول (الم) حرف، ولكن ألف حرف ولام حرف وميم حرف» — رواه الترمذي.',
+    'قال ﷺ: «اقرؤوا القرآن فإنه يأتي يوم القيامة شفيعاً لأصحابه» — رواه مسلم.',
+    'قال ﷺ: «خيركم من تعلّم القرآن وعلّمه» — رواه البخاري.',
+    'قال ﷺ: «الماهر بالقرآن مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران» — متفق عليه.',
+    'قال ﷺ: «يُقال لصاحب القرآن: اقرأ وارتقِ ورتّل كما كنت ترتّل في الدنيا، فإن منزلتك عند آخر آية تقرأها» — رواه أبو داود والترمذي.',
+    'قال ﷺ: «أحبُّ الأعمال إلى الله أدومها وإن قلّ» — رواه البخاري. حافظ اليوم على وردك القرآني ولو صفحة واحدة.',
+    'قال ﷺ: «إن لله أهلين من الناس: أهل القرآن هم أهل الله وخاصته» — رواه ابن ماجه وصححه الألباني.',
+    'قال ﷺ: «مثل المؤمن الذي يقرأ القرآن كمثل الأترجّة؛ ريحها طيّب وطعمها طيّب» — متفق عليه.',
+    'قال ﷺ: «تعاهدوا هذا القرآن، فوالذي نفس محمد بيده لهو أشدّ تفلّتاً من الإبل في عُقُلها» — متفق عليه.',
+    'قال ﷺ: «إن الله يرفع بهذا الكتاب أقواماً ويضع به آخرين» — رواه مسلم.',
+    'قال ﷺ: «لا حسد إلا في اثنتين: رجل آتاه الله القرآن فهو يقوم به آناء الليل وآناء النهار...» — متفق عليه.',
+    'قال ﷺ: «اقرؤوا الزهراوين: البقرة وسورة آل عمران، فإنهما تأتيان يوم القيامة كأنهما غمامتان تحاجّان عن أصحابهما» — رواه مسلم.',
+    'قال ﷺ: «من قرأ عشر آيات في ليلة لم يُكتب من الغافلين» — رواه الحاكم وصححه الألباني.',
+    'قال ﷺ: «إن الذي ليس في جوفه شيء من القرآن كالبيت الخرِب» — رواه الترمذي.',
+    'قال ﷺ: «ما اجتمع قوم في بيت من بيوت الله يتلون كتاب الله ويتدارسونه بينهم إلا نزلت عليهم السكينة وغشيتهم الرحمة» — رواه مسلم.',
+    'قال ﷺ: «الصيام والقرآن يشفعان للعبد يوم القيامة؛ يقول القرآن: منعته النوم بالليل فشفّعني فيه، فيُشفّعان» — رواه أحمد وصححه الألباني.',
+    'صفحة واحدة من المصحف تحوي نحو ٥٠٠ حرف أي أكثر من ٥٠٠٠ حسنة بإذن الله — افتح وردك الآن.',
+    'قال ﷺ: «لا تجعلوا بيوتكم مقابر، إن الشيطان ينفر من البيت الذي تُقرأ فيه سورة البقرة» — رواه مسلم.',
+  ];
+  static const int _dailyQuranSlotBaseId = 1950;
+  static const int _dailyQuranDaysAhead = 14;
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -402,6 +477,21 @@ class LocalNotificationScheduler implements INotificationScheduler {
           await _plugin.cancel(1900 + i);
         }
       }
+      if (alarmType == AlarmType.quranPageEveryDay) {
+        for (int i = 0; i < _dailyQuranDaysAhead; i++) {
+          await _plugin.cancel(_dailyQuranSlotBaseId + i);
+        }
+      }
+      if (alarmType == AlarmType.mondayFasting) {
+        for (int i = 0; i < _fastingWeeksAhead; i++) {
+          await _plugin.cancel(_mondayFastingSlotBaseId + i);
+        }
+      }
+      if (alarmType == AlarmType.thursdayFasting) {
+        for (int i = 0; i < _fastingWeeksAhead; i++) {
+          await _plugin.cancel(_thursdayFastingSlotBaseId + i);
+        }
+      }
       for (int slot = 0; slot < _maxSlotsPerRepeatedAlarm; slot++) {
         await _plugin.cancel(_repeatedSlotId(alarmType, slot));
       }
@@ -509,6 +599,42 @@ class LocalNotificationScheduler implements INotificationScheduler {
         PrinterHelper.printError('Prayer alarm schedule error ($type): $e');
       }
     }
+
+    // Automatically sync Morning Azkar with Fajr Adhan and Evening Azkar with Asr Adhan
+    final reminderMode = await _preferredScheduleMode(forAdhan: false);
+    final autoAzkar = [
+      (AlarmType.morningAzkar, dayModel.fajrTimeModel.time),
+      (AlarmType.eveningAzkar, dayModel.asrTimeModel.time),
+    ];
+    for (final (azkarType, prayTime) in autoAzkar) {
+      final isEnabled = enabledMap?[azkarType] ?? true;
+      final id = _notificationId(azkarType);
+      if (!isEnabled) {
+        await _plugin.cancel(id);
+        continue;
+      }
+      if (prayTime.hour == 0 && prayTime.minute == 0) continue;
+
+      final scheduled = _nextInstanceOfTime(prayTime.hour, prayTime.minute);
+      final title = _defaultTitleFor(azkarType);
+      final body = _defaultBodyFor(azkarType);
+      try {
+        await _plugin.zonedSchedule(
+          id,
+          title,
+          body,
+          scheduled,
+          _azkarNotificationDetails(body),
+          androidScheduleMode: reminderMode,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          matchDateTimeComponents: DateTimeComponents.time,
+          payload: _payloadFor(azkarType),
+        );
+      } catch (e) {
+        PrinterHelper.printError('Auto azkar schedule error ($azkarType): $e');
+      }
+    }
   }
 
   Future<AndroidScheduleMode> _preferredScheduleMode({bool forAdhan = false}) async {
@@ -536,6 +662,15 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
     if (model.alarmType == AlarmType.whiteDaysFasting) {
       await _scheduleWhiteDaysReminders(model, scheduleMode);
+      return;
+    }
+    if (model.alarmType == AlarmType.quranPageEveryDay) {
+      await _scheduleDailyQuranReminders(model, scheduleMode);
+      return;
+    }
+    if (model.alarmType == AlarmType.mondayFasting ||
+        model.alarmType == AlarmType.thursdayFasting) {
+      await _scheduleWeeklyFastingReminders(model, scheduleMode);
       return;
     }
 
@@ -573,12 +708,13 @@ class LocalNotificationScheduler implements INotificationScheduler {
       minute: model.time.minute,
       count: 3,
     );
+    final whitePool = List<String>.from(whiteDaysFastingHadiths)..shuffle(Random());
     for (int i = 0; i < upcoming.length; i++) {
       final item = upcoming[i];
       final tzTime = tz.TZDateTime.from(item.fireAt, tz.local);
       final dayLabel = '${item.fastingHijriDay.day} ${item.fastingHijriDay.monthNameAr}';
-      final body =
-          'غداً ($dayLabel) من الأيام البيض المباركة — صيام ثلاثة أيام من كل شهر كصيام الدهر.';
+      final virtue = whitePool[i % whitePool.length];
+      final body = 'غداً ($dayLabel) من الأيام البيض • $virtue';
       await _plugin.zonedSchedule(
         1900 + i,
         'تذكير صيام الأيام البيض',
@@ -589,6 +725,72 @@ class LocalNotificationScheduler implements INotificationScheduler {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         payload: 'open_hijri_calendar',
+      );
+    }
+  }
+
+  /// Schedules 4 upcoming Monday or Thursday fasting reminders (evening before or
+  /// configured time), each with a freshly shuffled authentic fasting Hadith.
+  Future<void> _scheduleWeeklyFastingReminders(
+    PeriodicAlarmModel model,
+    AndroidScheduleMode scheduleMode,
+  ) async {
+    final isMonday = model.alarmType == AlarmType.mondayFasting;
+    final baseId = isMonday ? _mondayFastingSlotBaseId : _thursdayFastingSlotBaseId;
+    final weekday = isMonday ? DateTime.sunday : DateTime.wednesday;
+    await _plugin.cancel(_notificationId(model.alarmType));
+    for (int i = 0; i < _fastingWeeksAhead; i++) {
+      await _plugin.cancel(baseId + i);
+    }
+
+    final pool = List<String>.from(mondayThursdayFastingHadiths)..shuffle(Random());
+    final firstFire = _nextInstanceOfWeekdayTime(weekday, model.time.hour, model.time.minute);
+    final title = _defaultTitleFor(model.alarmType);
+
+    for (int w = 0; w < _fastingWeeksAhead; w++) {
+      final fireAt = firstFire.add(Duration(days: w * 7));
+      final body = pool[w % pool.length];
+      await _plugin.zonedSchedule(
+        baseId + w,
+        title,
+        body,
+        fireAt,
+        _reminderNotificationDetails(body: body),
+        androidScheduleMode: scheduleMode,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'open_home',
+      );
+    }
+  }
+
+  /// Schedules 14 upcoming daily Quran-wird notifications, each with a freshly
+  /// shuffled authentic Hadith on the virtues and rewards of reading the Quran.
+  Future<void> _scheduleDailyQuranReminders(
+    PeriodicAlarmModel model,
+    AndroidScheduleMode scheduleMode,
+  ) async {
+    await _plugin.cancel(_notificationId(AlarmType.quranPageEveryDay));
+    for (int i = 0; i < _dailyQuranDaysAhead; i++) {
+      await _plugin.cancel(_dailyQuranSlotBaseId + i);
+    }
+
+    final pool = List<String>.from(dailyQuranVirtueHadiths)..shuffle(Random());
+    final firstFire = _nextInstanceOfTime(model.time.hour, model.time.minute);
+
+    for (int dayOffset = 0; dayOffset < _dailyQuranDaysAhead; dayOffset++) {
+      final fireAt = firstFire.add(Duration(days: dayOffset));
+      final body = pool[dayOffset % pool.length];
+      await _plugin.zonedSchedule(
+        _dailyQuranSlotBaseId + dayOffset,
+        'الورد القرآني اليومي',
+        body,
+        fireAt,
+        _reminderNotificationDetails(body: body),
+        androidScheduleMode: scheduleMode,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: 'open_quran',
       );
     }
   }
@@ -634,7 +836,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
           break;
         case AlarmType.duaPhalastine:
           title = 'الدعاء لأهل فلسطين';
-          body = _palestineDuas[i % _palestineDuas.length];
+          body = palestineDuas[(rng.nextInt(palestineDuas.length) + i) % palestineDuas.length];
           details = _reminderNotificationDetails(body: body);
           payload = 'open_home';
           break;
@@ -891,19 +1093,19 @@ class LocalNotificationScheduler implements INotificationScheduler {
       case AlarmType.diferentAzkar:
         return 'سبحان الله وبحمده، سبحان الله العظيم.';
       case AlarmType.quranPageEveryDay:
-        return 'لا تهجر القرآن اليوم • افتح المصحف واقرأ وردك اليومي الآن.';
+        return dailyQuranVirtueHadiths[Random().nextInt(dailyQuranVirtueHadiths.length)];
       case AlarmType.quranKahfSure:
         return 'نور ما بين الجمعتين • لا تنسَ قراءة سورة الكهف يوم الجمعة.';
       case AlarmType.mondayFasting:
-        return 'تُعرض الأعمال يوم الإثنين والخميس؛ اغتنم أجر صيام الإثنين.';
+        return mondayThursdayFastingHadiths[Random().nextInt(mondayThursdayFastingHadiths.length)];
       case AlarmType.thursdayFasting:
-        return 'تُعرض الأعمال يوم الإثنين والخميس؛ اغتنم أجر صيام الخميس.';
+        return mondayThursdayFastingHadiths[Random().nextInt(mondayThursdayFastingHadiths.length)];
       case AlarmType.whiteDaysFasting:
-        return 'غداً يوم من الأيام البيض (١٣، ١٤، ١٥ هجري)؛ صيام ثلاثة أيام من كل شهر كصيام الدهر.';
+        return whiteDaysFastingHadiths[Random().nextInt(whiteDaysFastingHadiths.length)];
       case AlarmType.hadith:
         return _authenticHadiths.first;
       case AlarmType.duaPhalastine:
-        return 'اللهم انصر إخواننا المستضعفين في فلسطين، واحفظهم بحفظك، وفرّج كربهم.';
+        return palestineDuas[Random().nextInt(palestineDuas.length)];
     }
   }
 

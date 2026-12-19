@@ -76,6 +76,16 @@ class AlarmCategoryPart extends StatelessWidget {
         if (prayTime.isNotEmpty && prayTime != '00:00') {
           subtitle = 'وقت الأذان اليوم: $prayTime';
         }
+      } else if (alarmModel.alarmType == AlarmType.morningAzkar) {
+        final fajrTime = prayCubit.getPrayTimeByType(PrayTimeType.fajr);
+        subtitle = (fajrTime.isNotEmpty && fajrTime != '00:00')
+            ? 'تلقائي مع أذان الفجر ($fajrTime)'
+            : 'تلقائي مع أذان الفجر';
+      } else if (alarmModel.alarmType == AlarmType.eveningAzkar) {
+        final asrTime = prayCubit.getPrayTimeByType(PrayTimeType.asr);
+        subtitle = (asrTime.isNotEmpty && asrTime != '00:00')
+            ? 'تلقائي مع أذان العصر ($asrTime)'
+            : 'تلقائي مع أذان العصر';
       } else {
         final hh = alarmModel.time.hour.toString().padLeft(2, '0');
         final mm = alarmModel.time.minute.toString().padLeft(2, '0');
@@ -142,7 +152,11 @@ class AlarmCategoryPart extends StatelessWidget {
 
   Widget _alarmSettingsButton(BuildContext context, AlarmModel alarmModel) {
     if (alarmModel is PeriodicAlarmModel) {
-      if (alarmModel.alarmType.isAdhanType) return const SizedBox.shrink();
+      if (alarmModel.alarmType.isAdhanType ||
+          alarmModel.alarmType == AlarmType.morningAzkar ||
+          alarmModel.alarmType == AlarmType.eveningAzkar) {
+        return const SizedBox.shrink();
+      }
       return IconButton(
         tooltip: 'تغيير الوقت',
         icon: Icon(

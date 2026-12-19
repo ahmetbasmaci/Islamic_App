@@ -5,6 +5,7 @@ class QuranQuestionsState extends Equatable {
   final AyahsAnswersType answersType;
   final AyahsAnswerStates ayahsAnswerStates;
   final Ayah successQuestionAyah;
+  final List<QuranQuestionBottonModel> buttonModels;
   final String errorMessage;
   final bool isLoading;
   final bool isPressed;
@@ -17,11 +18,13 @@ class QuranQuestionsState extends Equatable {
   final int pageTo;
   final int juzFrom;
   final int juzTo;
+
   const QuranQuestionsState({
     required this.questionType,
     required this.answersType,
     required this.ayahsAnswerStates,
     required this.successQuestionAyah,
+    required this.buttonModels,
     required this.errorMessage,
     required this.isLoading,
     required this.isPressed,
@@ -41,8 +44,9 @@ class QuranQuestionsState extends Equatable {
         answersType = AyahsAnswersType.buttons,
         ayahsAnswerStates = AyahsAnswerStates.none,
         successQuestionAyah = Ayah.empty(),
+        buttonModels = const [],
         errorMessage = '',
-        isLoading = false,
+        isLoading = true,
         isPressed = false,
         quastionNumber = 1,
         trueAnswersCounter = 0,
@@ -59,6 +63,7 @@ class QuranQuestionsState extends Equatable {
     AyahsAnswersType? answersType,
     AyahsAnswerStates? ayahsAnswerStates,
     Ayah? successQuestionAyah,
+    List<QuranQuestionBottonModel>? buttonModels,
     String? errorMessage,
     bool? isLoading,
     bool? isPressed,
@@ -77,6 +82,7 @@ class QuranQuestionsState extends Equatable {
       answersType: answersType ?? this.answersType,
       ayahsAnswerStates: ayahsAnswerStates ?? this.ayahsAnswerStates,
       successQuestionAyah: successQuestionAyah ?? this.successQuestionAyah,
+      buttonModels: buttonModels ?? this.buttonModels,
       errorMessage: errorMessage ?? '',
       isLoading: isLoading ?? false,
       isPressed: isPressed ?? this.isPressed,
@@ -98,6 +104,7 @@ class QuranQuestionsState extends Equatable {
         answersType,
         ayahsAnswerStates,
         successQuestionAyah,
+        buttonModels,
         errorMessage,
         isLoading,
         isPressed,

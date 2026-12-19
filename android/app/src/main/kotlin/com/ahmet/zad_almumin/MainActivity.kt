@@ -211,11 +211,11 @@ class MainActivity : AudioServiceActivity() {
 
     private fun openEmailComposer(to: String, subject: String, body: String): Boolean {
         return try {
-            val uri = Uri.Builder()
-                .scheme("mailto")
-                .opaquePart(to)
-                .build()
-            val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+            val encodedSubject = Uri.encode(subject)
+            val encodedBody = Uri.encode(body)
+            val mailtoUri = Uri.parse("mailto:$to?subject=$encodedSubject&body=$encodedBody")
+            val intent = Intent(Intent.ACTION_SENDTO).apply {
+                data = mailtoUri
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
                 putExtra(Intent.EXTRA_SUBJECT, subject)
                 putExtra(Intent.EXTRA_TEXT, body)

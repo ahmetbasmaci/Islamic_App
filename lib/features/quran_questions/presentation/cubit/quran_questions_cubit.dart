@@ -24,7 +24,9 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
   final QuranQuestionSaveAnswerTypeUseCase quranQuestionSaveAnswerTypeUseCase;
   final QuranQuestionSaveQuestionTypeUseCase quranQuestionSaveQuestionTypeUseCase;
   final QuranQuestionGetQuestionTypeUseCase quranQuestionGetQuestionTypeUseCase;
-  late List<QuranQuestionBottonModel> quranQuestionButtonModels;
+  final Future<void> Function()? _ensureDataLoaded;
+
+  List<QuranQuestionBottonModel> get quranQuestionButtonModels => state.buttonModels;
 
   QuranQuestionsCubit({
     required this.quranQuestionGetRandomAyahUseCase,
@@ -40,7 +42,9 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
     required this.quranQuestionSaveAnswerTypeUseCase,
     required this.quranQuestionSaveQuestionTypeUseCase,
     required this.quranQuestionGetQuestionTypeUseCase,
-  }) : super(QuranQuestionsState.init()) {
+    Future<void> Function()? ensureDataLoaded,
+  })  : _ensureDataLoaded = ensureDataLoaded,
+        super(QuranQuestionsState.init()) {
     updateAyah();
   }
 
@@ -114,7 +118,7 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
   void changeAnswerType(AyahsAnswersType newVal) async {
     var result = quranQuestionSaveAnswerTypeUseCase(AnswerTypeParams(answerType: newVal));
     result.then((value) {
-      if (value.isRight()) {
+      if (value.isRight() && !isClosed) {
         emit(state.copyWith(answersType: newVal));
       }
     });
@@ -123,7 +127,7 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
   void changeQuestionType(QuestionType newVal) {
     var result = quranQuestionSaveQuestionTypeUseCase(QuestionTypeParams(questionType: newVal));
     result.then((value) {
-      if (value.isRight()) {
+      if (value.isRight() && !isClosed) {
         emit(state.copyWith(questionType: newVal));
       }
     });
@@ -138,127 +142,143 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
   }
 
   Future<void> updateAyah() async {
-    await GetItManager.instance.ensureQuranQuestionsLoaded();
+    if (!state.isLoading) {
+      emit(state.copyWith(isLoading: true));
+    }
+    await (_ensureDataLoaded?.call() ?? GetItManager.instance.ensureQuranQuestionsLoaded());
     if (isClosed) return;
-    final Ayah ayah = getRandomPageStartAyah;
+
+    final ayah = _fetchRandomAyah();
+    final options = getRandomJuzAndPages(ayah);
 
     emit(
       state.copyWith(
         successQuestionAyah: ayah,
+        buttonModels: options,
+        isLoading: false,
         isPressed: false,
         ayahsAnswerStates: AyahsAnswerStates.none,
       ),
     );
   }
 
-  Ayah get getRandomPageStartAyah {
-    late Ayah newAyah;
-    var result = quranQuestionGetRandomAyahUseCase(GetRandomStartAyahParams(
-      juzFrom: state.juzFrom,
-      juzTo: state.juzTo,
-      pageFrom: state.pageFrom,
-      pageTo: state.pageTo,
-    ));
+  Ayah _fetchRandomAyah() {
+    Ayah newAyah = Ayah.empty();
+    final result = quranQuestionGetRandomAyahUseCase(
+      GetRandomStartAyahParams(
+        juzFrom: state.juzFrom,
+        juzTo: state.juzTo,
+        pageFrom: state.pageFrom,
+        pageTo: state.pageTo,
+      ),
+    );
     result.fold(
       (failure) {
-        emit(state.copyWith(errorMessage: failure.toString()));
+        emit(state.copyWith(errorMessage: failure.toString(), isLoading: false));
         newAyah = Ayah.empty();
       },
       (ayah) {
         newAyah = ayah;
       },
     );
-
-    quranQuestionButtonModels = getRandomJuzAndPages(newAyah);
     return newAyah;
   }
 
   void getNextQuestion() {
-    int questionNumber = increaseQuestionCounter();
-    Ayah newAyah = getRandomPageStartAyah;
+    final questionNumber = increaseQuestionCounter();
+    final newAyah = _fetchRandomAyah();
+    final options = getRandomJuzAndPages(newAyah);
     emit(
       state.copyWith(
+        isLoading: false,
         isPressed: false,
         ayahsAnswerStates: AyahsAnswerStates.none,
         quastionNumber: questionNumber,
         successQuestionAyah: newAyah,
+        buttonModels: options,
       ),
     );
   }
 
+  /// Generates 4 unique, valid multiple-choice options (1 correct + 3 distinct distractors)
+  /// with juz in [1..30] and page in [1..20].
   List<QuranQuestionBottonModel> getRandomJuzAndPages(Ayah newAyah) {
-    List<QuranQuestionBottonModel> list = [];
-    int juz1 = 0;
-    int page1 = 0;
-    int juz2 = 0;
-    int page2 = 0;
-    int juz3 = 0;
-    int page3 = 0;
+    final correctJuz = newAyah.juz.clamp(1, 30);
+    final correctPage = newAyah.page.clamp(1, 20);
+    final rng = Random();
 
-    //check if page1 is not the same as page2 and in arrange betwean 1 and 20
-    int random = Random().nextInt(3);
-    if (random == 0) {
-      page1 = newAyah.page - 1 > 0 ? newAyah.page - 1 : newAyah.page + 1;
-      page2 = newAyah.page - 2 > 0 ? newAyah.page - 2 : newAyah.page + 2;
-      page3 = newAyah.page - 3 > 0 ? newAyah.page - 3 : newAyah.page + 3;
+    final seenKeys = <String>{'$correctJuz:$correctPage'};
+    final usedJuz = <int>{correctJuz};
+    final list = <QuranQuestionBottonModel>[
+      QuranQuestionDefaultBottonModel(juz: correctJuz, page: correctPage),
+    ];
 
-      juz1 = newAyah.juz - 1 > 0 ? newAyah.juz - 1 : newAyah.juz + 1;
-      juz2 = newAyah.juz - 2 > 0 ? newAyah.juz - 2 : newAyah.juz + 2;
-      juz3 = newAyah.juz - 3 > 0 ? newAyah.juz - 3 : newAyah.juz + 3;
-    } else if (random == 1) {
-      page1 = newAyah.page - 1 > 0 ? newAyah.page - 1 : newAyah.page + 2;
-      page2 = newAyah.page - 2 > 0 ? newAyah.page - 2 : newAyah.page + 3;
-      page3 = newAyah.page + 1 < 21 ? newAyah.page + 1 : newAyah.page - 3;
+    int attempts = 0;
+    while (list.length < 4 && attempts < 120) {
+      attempts++;
+      final juzDelta = rng.nextInt(7) - 3; // -3..+3
+      final pageDelta = rng.nextInt(7) - 3;
+      final candidateJuz = (correctJuz + (juzDelta == 0 ? (rng.nextBool() ? 1 : -1) : juzDelta))
+          .clamp(1, 30);
+      final candidatePage =
+          (correctPage + (pageDelta == 0 ? (rng.nextBool() ? 1 : -1) : pageDelta)).clamp(1, 20);
 
-      juz1 = newAyah.juz - 1 > 0 ? newAyah.juz - 1 : newAyah.juz + 2;
-      juz2 = newAyah.juz - 2 > 0 ? newAyah.juz - 2 : newAyah.juz + 3;
-      juz3 = newAyah.juz + 1 < 31 ? newAyah.juz + 1 : newAyah.juz - 3;
-    } else if (random == 2) {
-      page1 = newAyah.page - 1 > 0 ? newAyah.page - 2 : newAyah.page + 3;
-      page2 = newAyah.page + 1 < 21 ? newAyah.page + 1 : newAyah.page - 1;
-      page3 = newAyah.page + 2 < 21 ? newAyah.page + 2 : newAyah.page - 2;
+      // For surahInJuz questions, ensure every option has a distinct Juz.
+      if (state.questionType == QuestionType.surahInJuz && usedJuz.contains(candidateJuz)) {
+        continue;
+      }
 
-      juz1 = newAyah.juz - 1 > 0 ? newAyah.juz - 2 : newAyah.juz + 3;
-      juz2 = newAyah.juz + 1 < 31 ? newAyah.juz + 1 : newAyah.juz - 1;
-      juz3 = newAyah.juz + 2 < 31 ? newAyah.juz + 2 : newAyah.juz - 2;
-    } else if (random == 3) {
-      page1 = newAyah.page + 1 < 21 ? newAyah.page + 1 : newAyah.page - 1;
-      page2 = newAyah.page + 2 < 21 ? newAyah.page + 2 : newAyah.page - 2;
-      page3 = newAyah.page + 3 < 21 ? newAyah.page + 3 : newAyah.page - 3;
-
-      juz1 = newAyah.juz + 1 < 31 ? newAyah.juz + 1 : newAyah.juz - 1;
-      juz2 = newAyah.juz + 2 < 31 ? newAyah.juz + 2 : newAyah.juz - 2;
-      juz3 = newAyah.juz + 3 < 31 ? newAyah.juz + 3 : newAyah.juz - 3;
+      final key = '$candidateJuz:$candidatePage';
+      if (seenKeys.add(key)) {
+        usedJuz.add(candidateJuz);
+        list.add(QuranQuestionDefaultBottonModel(juz: candidateJuz, page: candidatePage));
+      }
     }
 
-    list.add(QuranQuestionDefaultBottonModel(juz: newAyah.juz, page: newAyah.page));
-    list.add(QuranQuestionDefaultBottonModel(juz: juz1, page: page1));
-    list.add(QuranQuestionDefaultBottonModel(juz: juz2, page: page2));
-    list.add(QuranQuestionDefaultBottonModel(juz: juz3, page: page3));
-    list.shuffle(); //resort randomly
+    // Deterministic fallback if random attempts somehow fall short
+    for (int offset = 1; list.length < 4 && offset <= 30; offset++) {
+      final j = ((correctJuz - 1 + offset) % 30) + 1;
+      final p = ((correctPage - 1 + offset) % 20) + 1;
+      final key = '$j:$p';
+      if (seenKeys.add(key)) {
+        list.add(QuranQuestionDefaultBottonModel(juz: j, page: p));
+      }
+    }
+
+    list.shuffle(rng);
     return list;
   }
 
   void buttonAnswerPressed(QuranQuestionBottonModel quranQuestionButtonModel) {
     if (state.isPressed) return;
 
-    quranQuestionButtonModel.isPressed = true;
+    final isAnswerCorrect = _checkAnswer(
+      quranQuestionButtonModel.juz,
+      quranQuestionButtonModel.page,
+    );
 
-    bool isAnswerCorrect = _checkAnswer(quranQuestionButtonModel.juz, quranQuestionButtonModel.page);
+    final updatedModels = state.buttonModels.map((model) {
+      final isTapped = model.juz == quranQuestionButtonModel.juz &&
+          model.page == quranQuestionButtonModel.page;
+      if (isTapped) {
+        return isAnswerCorrect
+            ? QuranQuestionCurrectBottonModel(juz: model.juz, page: model.page)
+            : QuranQuestionWrongBottonModel(juz: model.juz, page: model.page);
+      }
+      if (!isAnswerCorrect && _checkAnswer(model.juz, model.page)) {
+        return QuranQuestionCurrectBottonModel(juz: model.juz, page: model.page);
+      }
+      return model;
+    }).toList(growable: false);
 
-    updateQuestionButtonType(quranQuestionButtonModel, isAnswerCorrect);
+    final trueAnswersCounter =
+        isAnswerCorrect ? increaseTrueAnswerCounter() : state.trueAnswersCounter;
+    final wrongAnwersCounter =
+        isAnswerCorrect ? state.wrongAnwersCounter : increaseWrongAnswerCounter();
 
-    int trueAnswersCounter = state.trueAnswersCounter;
-    int wrongAnwersCounter = state.wrongAnwersCounter;
-
-    if (isAnswerCorrect) {
-      trueAnswersCounter = increaseTrueAnswerCounter();
-    } else {
-      wrongAnwersCounter = increaseWrongAnswerCounter();
-      findCurrectAnswer();
-    }
     emit(
       state.copyWith(
+        buttonModels: updatedModels,
         isPressed: true,
         ayahsAnswerStates: isAnswerCorrect ? AyahsAnswerStates.currect : AyahsAnswerStates.wrong,
         trueAnswersCounter: trueAnswersCounter,
@@ -270,16 +290,16 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
   void dropDownAnswerPressed() {
     if (state.isPressed) return;
 
-    bool isAnswerCorrect = _checkAnswer(state.selectedDropDownAnswerJuz, state.selectedDropDownAnswerPage);
+    final isAnswerCorrect = _checkAnswer(
+      state.selectedDropDownAnswerJuz,
+      state.selectedDropDownAnswerPage,
+    );
 
-    int trueAnswersCounter = state.trueAnswersCounter;
-    int wrongAnwersCounter = state.wrongAnwersCounter;
-    if (isAnswerCorrect) {
-      trueAnswersCounter = increaseTrueAnswerCounter();
-    } else {
-      wrongAnwersCounter = increaseWrongAnswerCounter();
-      findCurrectAnswer();
-    }
+    final trueAnswersCounter =
+        isAnswerCorrect ? increaseTrueAnswerCounter() : state.trueAnswersCounter;
+    final wrongAnwersCounter =
+        isAnswerCorrect ? state.wrongAnwersCounter : increaseWrongAnswerCounter();
+
     emit(
       state.copyWith(
         isPressed: true,
@@ -288,59 +308,20 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
         wrongAnwersCounter: wrongAnwersCounter,
       ),
     );
-
-    emit(state.copyWith(isPressed: true));
   }
 
   bool _checkAnswer(int juz, int page) {
-    bool answerIsTrue = false;
-
-    bool isJuzMatched = juz == state.successQuestionAyah.juz;
-
+    final isJuzMatched = juz == state.successQuestionAyah.juz;
     if (state.questionType == QuestionType.ayahInJuzAndPage) {
-      bool isPageMatched = page == state.successQuestionAyah.page;
-      answerIsTrue = isJuzMatched && isPageMatched;
+      final isPageMatched = page == state.successQuestionAyah.page;
+      return isJuzMatched && isPageMatched;
     } else if (state.questionType == QuestionType.surahInJuz) {
-      answerIsTrue = isJuzMatched;
+      return isJuzMatched;
     }
-    return answerIsTrue;
+    return false;
   }
 
-  void findCurrectAnswer() {
-    for (var element in quranQuestionButtonModels) {
-      if (_checkAnswer(element.juz, element.page)) {
-        updateQuestionButtonType(element, true);
-      }
-    }
-  }
-
-  void updateQuestionButtonType(QuranQuestionBottonModel quranQuestionButtonModel, bool isCurrect) {
-    int index = quranQuestionButtonModels.lastIndexOf(quranQuestionButtonModel);
-    quranQuestionButtonModels.remove(quranQuestionButtonModel);
-    if (isCurrect) {
-      quranQuestionButtonModels.insert(
-        index,
-        QuranQuestionCurrectBottonModel(juz: quranQuestionButtonModel.juz, page: quranQuestionButtonModel.page),
-      );
-    } else {
-      quranQuestionButtonModels.insert(
-        index,
-        QuranQuestionWrongBottonModel(juz: quranQuestionButtonModel.juz, page: quranQuestionButtonModel.page),
-      );
-    }
-  }
-
-  int increaseTrueAnswerCounter() {
-    int currectCounter = state.trueAnswersCounter + 1;
-    return currectCounter;
-  }
-
-  int increaseWrongAnswerCounter() {
-    int wrongCounter = state.wrongAnwersCounter + 1;
-    return wrongCounter;
-  }
-
-  int increaseQuestionCounter() {
-    return state.quastionNumber + 1;
-  }
+  int increaseTrueAnswerCounter() => state.trueAnswersCounter + 1;
+  int increaseWrongAnswerCounter() => state.wrongAnwersCounter + 1;
+  int increaseQuestionCounter() => state.quastionNumber + 1;
 }
