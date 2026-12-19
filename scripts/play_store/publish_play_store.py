@@ -149,25 +149,16 @@ def upload_listings(service, package_name: str, edit_id: str, metadata_dir: str)
                 print(f'Uploaded {min(len(shots), 8)} phoneScreenshots for {lang}')
 
 
-def upload_aab(
+def assign_track(
     service,
     package_name: str,
     edit_id: str,
-    aab_path: str,
+    version_code: int,
     track: str,
     status: str,
     release_name: str,
     notes_dir: str,
 ) -> int:
-    media = MediaFileUpload(aab_path, mimetype='application/octet-stream', resumable=True)
-    bundle = service.edits().bundles().upload(
-        packageName=package_name,
-        editId=edit_id,
-        media_body=media,
-    ).execute()
-    version_code = bundle['versionCode']
-    print(f'Uploaded AAB versionCode={version_code}')
-
     release_notes: List[Dict[str, str]] = []
     if notes_dir and os.path.isdir(notes_dir):
         notes_file = os.path.join(notes_dir, 'release_notes.json')
@@ -195,6 +186,29 @@ def upload_aab(
     return version_code
 
 
+def upload_aab(
+    service,
+    package_name: str,
+    edit_id: str,
+    aab_path: str,
+    track: str,
+    status: str,
+    release_name: str,
+    notes_dir: str,
+) -> int:
+    media = MediaFileUpload(aab_path, mimetype='application/octet-stream', resumable=True)
+    bundle = service.edits().bundles().upload(
+        packageName=package_name,
+        editId=edit_id,
+        media_body=media,
+    ).execute()
+    version_code = bundle['versionCode']
+    print(f'Uploaded AAB versionCode={version_code}')
+    return assign_track(
+        service, package_name, edit_id, version_code, track, status, release_name, notes_dir
+    )
+
+
 def main() -> None:
     load_dotenv()
     parser = argparse.ArgumentParser(description='Publish Zad Al-Mumin to Google Play Store')
@@ -203,11 +217,13 @@ def main() -> None:
     parser.add_argument('--verify', action='store_true')
     parser.add_argument('--upload-listings', default='')
     parser.add_argument('--upload-aab', default='')
+    parser.add_argument('--promote-version-code', type=int, default=0)
     parser.add_argument('--track', default='internal', choices=['internal', 'alpha', 'beta', 'production'])
     parser.add_argument('--status', default='draft', choices=['draft', 'completed', 'inProgress', 'halted'])
     parser.add_argument('--release-name', default='')
     parser.add_argument('--release-notes-dir', default='')
     parser.add_argument('--commit', action='store_true', help='Commit the Play Store edit (without this flag, validates & discards)')
+    parser.add_argument('--changes-not-sent-for-review', action='store_true', help='Commit changes to Play Console without immediately sending for review')
     args = parser.parse_args()
 
     if not args.package or not args.service_account:
@@ -237,8 +253,22 @@ def main() -> None:
                 args.release_name,
                 args.release_notes_dir,
             )
+        elif args.promote_version_code > 0:
+            assign_track(
+                service,
+                args.package,
+                edit_id,
+                args.promote_version_code,
+                args.track,
+                args.status,
+                args.release_name,
+                args.release_notes_dir,
+            )
         if args.commit:
-            service.edits().commit(packageName=args.package, editId=edit_id).execute()
+            commit_kwargs = {'packageName': args.package, 'editId': edit_id}
+            if args.changes_not_sent_for_review:
+                commit_kwargs['changesNotSentForReview'] = True
+            service.edits().commit(**commit_kwargs).execute()
             print('COMMITTED_SUCCESSFULLY')
         else:
             service.edits().validate(packageName=args.package, editId=edit_id).execute()
