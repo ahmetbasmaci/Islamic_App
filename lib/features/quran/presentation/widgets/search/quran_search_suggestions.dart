@@ -173,7 +173,7 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
             ),
             const SizedBox(height: 14),
             Text(
-              isQuran ? 'البحث السريع في القرآن الكريم' : 'البحث الفوري في التفسير الميسّر',
+              isQuran ? 'البحث السريع في القرآن الكريم' : 'البحث الفوري في تفسير الجلالين',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -184,7 +184,7 @@ class _QuranSearchSuggestionsState extends State<QuranSearchSuggestions> {
             Text(
               isQuran
                   ? 'اكتب كلمة من آية، أو اسم سورة، أو رقم صفحة لتظهر جميع النتائج تلقائياً.'
-                  : 'اكتب أي موضوع أو معنى أو كلمة للبحث الفوري في التفسير الميسّر أوفلاين.',
+                  : 'اكتب أي موضوع أو معنى أو كلمة للبحث الفوري في تفسير الجلالين أوفلاين.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 13.5, height: 1.55, color: muted),
             ),

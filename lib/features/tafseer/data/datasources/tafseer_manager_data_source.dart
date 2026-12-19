@@ -32,8 +32,12 @@ class TafseerManagerDataSource implements ITafseerManagertaSource {
   }
 
   Future<void> _updateTafseersDownloadState() async {
-    //check if tafseer is downloaded
+    //check if tafseer is downloaded (or built-in default offline Tafseer Al-Jalalayn)
     for (var element in allTafseerData) {
+      if (element.id == SelectedTafseerIdModel.defaultArabicTafseerId) {
+        element.downloadState = DownloadState.downloaded;
+        continue;
+      }
       bool downloaded = await filesService.checkIfTafseerFileDownloaded(element.id);
       if (downloaded) {
         element.downloadState = DownloadState.downloaded;

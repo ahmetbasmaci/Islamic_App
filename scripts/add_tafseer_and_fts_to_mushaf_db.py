@@ -1,8 +1,8 @@
 """
 Enriches assets/database/quran/mushaf_qiraat.db with:
-  1. Embedded offline Tafseer Al-Muyassar (all 114 surahs / 6,236 ayahs)
+  1. Embedded offline Tafseer Al-Jalalayn (id=2, smallest Arabic Tafseer: all 114 surahs / 6,236 ayahs)
   2. Normalized Arabic FTS5 virtual table (`quran_tafseer_fts`) for instant (<5ms)
-     offline full-text search across both Quran ayahs and Tafseer Al-Muyassar.
+     offline full-text search across both Quran ayahs and Tafseer Al-Jalalayn.
 """
 
 import json
@@ -14,7 +14,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(ROOT, "assets", "database", "quran", "mushaf_qiraat.db")
 QURAN_JSON_PATH = os.path.join(ROOT, "assets", "database", "quran", "allQuran.json")
-MUYASSAR_URL = "https://api.alquran.cloud/v1/quran/ar.muyassar"
+JALALAYN_URL = "https://api.alquran.cloud/v1/quran/ar.jalalayn"
 
 TASHKIL_RE = re.compile(
     r"[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640]"
@@ -55,12 +55,12 @@ def main() -> None:
                 str(a["text"]).strip(),
             )
 
-    print(f"Downloading Tafseer Al-Muyassar from {MUYASSAR_URL} ...")
-    req = urllib.request.Request(MUYASSAR_URL, headers={"User-Agent": "Mozilla/5.0"})
+    print(f"Downloading Tafseer Al-Jalalayn from {JALALAYN_URL} ...")
+    req = urllib.request.Request(JALALAYN_URL, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        muyassar_data = json.loads(resp.read().decode("utf-8"))
+        jalalayn_data = json.loads(resp.read().decode("utf-8"))
 
-    surahs = muyassar_data["data"]["surahs"]
+    surahs = jalalayn_data["data"]["surahs"]
     rows = []
     for s in surahs:
         s_num = int(s["number"])
@@ -80,7 +80,7 @@ def main() -> None:
                 )
             )
 
-    print(f"Prepared {len(rows)} Tafseer Al-Muyassar rows. Updating {DB_PATH} ...")
+    print(f"Prepared {len(rows)} Tafseer Al-Jalalayn rows. Updating {DB_PATH} ...")
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
 

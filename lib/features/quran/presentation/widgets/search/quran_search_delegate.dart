@@ -6,7 +6,7 @@ class QuranSearchDelegate extends SearchDelegate {
   QuranSearchDelegate({required this.quranSearchCubit});
 
   @override
-  String get searchFieldLabel => 'ابحث في القرآن والتفسير الميسّر والسور...';
+  String get searchFieldLabel => 'ابحث في القرآن وتفسير الجلالين والسور...';
 
   @override
   Widget? buildLeading(BuildContext context) => IconButton(

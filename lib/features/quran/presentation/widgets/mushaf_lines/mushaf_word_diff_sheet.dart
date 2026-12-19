@@ -147,7 +147,7 @@ class MushafAyahActionSheet extends StatelessWidget {
                           return _buildTafseerCard(
                             context,
                             muyassar,
-                            title: 'التفسير الميسّر (أوفلاين)',
+                            title: 'تفسير الجلالين (افتراضي • أوفلاين)',
                           );
                         },
                       ),
