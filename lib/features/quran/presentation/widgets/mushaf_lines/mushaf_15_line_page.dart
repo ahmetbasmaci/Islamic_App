@@ -4,9 +4,12 @@ import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
 
-/// Authentic 15-line Madinah Mushaf page renderer (Ayah-app style).
-/// Renders each page with exact printed Mushaf line arrangement while keeping
-/// every single ayah & Hafs/Shu'bah differing word interactive and tappable.
+/// High-performance 15-line Madinah Mushaf page renderer (Ayah-app style).
+/// Optimized for 120 FPS swiping:
+/// - Synchronous cache reads + RepaintBoundary per page
+/// - Strict BlocBuilder `buildWhen` scoping to this page only
+/// - Single LayoutBuilder per page (not per line)
+/// - Line-level RTL hit-testing (15 GestureDetectors instead of ~200 per page)
 class Mushaf15LinePage extends StatefulWidget {
   final int page;
 
@@ -20,7 +23,13 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
   @override
   void initState() {
     super.initState();
-    context.read<MushafQiraatCubit>().ensurePageLoaded(widget.page);
+    final cubit = context.read<MushafQiraatCubit>();
+    if (cubit.getCachedPageSync(widget.page) == null) {
+      cubit.ensurePageLoaded(widget.page);
+    } else {
+      // Trigger neighbor prefetch without rebuilding current page
+      cubit.ensurePageLoaded(widget.page);
+    }
   }
 
   @override
@@ -38,53 +47,74 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final borderGold = isDark ? const Color(0xFF2C3530) : const Color(0xFFD8C7A0);
 
     return BlocBuilder<MushafQiraatCubit, MushafQiraatState>(
+      buildWhen: (prev, curr) =>
+          prev.loadedPages[widget.page] != curr.loadedPages[widget.page] ||
+          prev.activeRiwayah != curr.activeRiwayah ||
+          prev.showDiffsWithCounterpart != curr.showDiffsWithCounterpart,
       builder: (context, qiraatState) {
-        final layout = qiraatState.loadedPages[widget.page];
+        final layout = qiraatState.loadedPages[widget.page] ??
+            context.read<MushafQiraatCubit>().getCachedPageSync(widget.page);
         if (layout == null) {
-          return Container(
+          return ColoredBox(
             color: pageBg,
-            child: const Center(child: CircularProgressIndicator()),
+            child: const Center(child: CircularProgressIndicator(strokeWidth: 2.2)),
           );
         }
 
         return BlocBuilder<QuranCubit, QuranState>(
-          buildWhen: (prev, curr) =>
-              prev.selectedAyah != curr.selectedAyah ||
-              prev.markedAyahs != curr.markedAyahs,
+          buildWhen: (prev, curr) {
+            final prevOnThisPage = prev.selectedAyah.page == widget.page;
+            final currOnThisPage = curr.selectedAyah.page == widget.page;
+            final selectionChangedForThisPage =
+                (prevOnThisPage || currOnThisPage) && prev.selectedAyah != curr.selectedAyah;
+            return selectionChangedForThisPage || prev.markedAyahs != curr.markedAyahs;
+          },
           builder: (context, quranState) {
             final isOpeningPage = widget.page == 1 || widget.page == 2;
-            return Container(
+            final markedKeys = quranState.markedAyahs.isEmpty
+                ? const <String>{}
+                : quranState.markedAyahs.map((a) => '${a.surahNumber}:${a.number}').toSet();
+
+            return ColoredBox(
               color: pageBg,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: Column(
-                children: [
-                  _buildTopMetaBar(context, layout, qiraatState),
-                  Expanded(
-                    child: Container(
-                      width: double.infinity,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: isOpeningPage ? 14 : 6,
-                        vertical: isOpeningPage ? 16 : 4,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                          color: borderGold.withValues(alpha: isOpeningPage ? 0.9 : 0.45),
-                          width: isOpeningPage ? 2.0 : 0.9,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                child: Column(
+                  children: [
+                    _buildTopMetaBar(context, layout, qiraatState),
+                    Expanded(
+                      child: Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isOpeningPage ? 14 : 6,
+                          vertical: isOpeningPage ? 16 : 4,
                         ),
-                        borderRadius: BorderRadius.circular(isOpeningPage ? 14 : 8),
-                      ),
-                      child: _buildLinesColumn(
-                        context: context,
-                        layout: layout,
-                        qiraatState: qiraatState,
-                        quranState: quranState,
-                        isOpeningPage: isOpeningPage,
+                        decoration: BoxDecoration(
+                          border: Border.all(
+                            color: borderGold.withValues(alpha: isOpeningPage ? 0.9 : 0.45),
+                            width: isOpeningPage ? 2.0 : 0.9,
+                          ),
+                          borderRadius: BorderRadius.circular(isOpeningPage ? 14 : 8),
+                        ),
+                        child: LayoutBuilder(
+                          builder: (context, frameConstraints) {
+                            return _buildLinesColumn(
+                              context: context,
+                              layout: layout,
+                              qiraatState: qiraatState,
+                              quranState: quranState,
+                              markedKeys: markedKeys,
+                              isOpeningPage: isOpeningPage,
+                              lineMaxWidth: frameConstraints.maxWidth,
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                  _buildBottomPageNumber(context, layout),
-                ],
+                    _buildBottomPageNumber(context, layout),
+                  ],
+                ),
               ),
             );
           },
@@ -156,22 +186,51 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required MushafPageLayout layout,
     required MushafQiraatState qiraatState,
     required QuranState quranState,
+    required Set<String> markedKeys,
     required bool isOpeningPage,
+    required double lineMaxWidth,
   }) {
+    final isDark = context.isDark;
     final activeFont = qiraatState.activeProfile.fontFamily;
-    final lines = layout.lines;
+    final primary = context.themeColors.primary;
+    final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final baseStyle = TextStyle(
+      fontFamily: activeFont,
+      fontSize: 23,
+      height: 1.25,
+      color: isDark ? const Color(0xFFECE8DD) : const Color(0xFF1A1A1A),
+    );
+    final ayahEndStyle = baseStyle.copyWith(
+      color: isDark ? const Color(0xFFD9B86C) : primary,
+    );
+    final diffStyle = baseStyle.copyWith(color: diffColor);
+    final selectedBg = primary.withValues(alpha: isDark ? 0.30 : 0.20);
+    final diffBg = diffColor.withValues(alpha: isDark ? 0.22 : 0.11);
+    final markedBg = Colors.amber.withValues(alpha: isDark ? 0.20 : 0.18);
+    final diffBorder = Border(
+      bottom: BorderSide(color: diffColor.withValues(alpha: 0.75), width: 1.4),
+    );
 
     return Column(
       mainAxisAlignment: isOpeningPage ? MainAxisAlignment.center : MainAxisAlignment.spaceEvenly,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: lines.map((line) {
+      children: layout.lines.map((line) {
         final lineWidget = _buildSingleLine(
           context: context,
           line: line,
           layout: layout,
           qiraatState: qiraatState,
           quranState: quranState,
+          markedKeys: markedKeys,
           activeFont: activeFont,
+          lineMaxWidth: lineMaxWidth,
+          baseStyle: baseStyle,
+          ayahEndStyle: ayahEndStyle,
+          diffStyle: diffStyle,
+          selectedBg: selectedBg,
+          diffBg: diffBg,
+          markedBg: markedBg,
+          diffBorder: diffBorder,
         );
 
         return isOpeningPage
@@ -190,7 +249,16 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required MushafPageLayout layout,
     required MushafQiraatState qiraatState,
     required QuranState quranState,
+    required Set<String> markedKeys,
     required String activeFont,
+    required double lineMaxWidth,
+    required TextStyle baseStyle,
+    required TextStyle ayahEndStyle,
+    required TextStyle diffStyle,
+    required Color selectedBg,
+    required Color diffBg,
+    required Color markedBg,
+    required Border diffBorder,
   }) {
     if (line.lineType == MushafLineType.surahHeader) {
       return MushafSurahHeaderBanner(surahNameAr: line.surahNameAr);
@@ -199,116 +267,153 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       return MushafBasmalahLine(fontFamily: activeFont);
     }
 
-    final isDark = context.isDark;
-    final textColor = isDark ? const Color(0xFFECE8DD) : const Color(0xFF1A1A1A);
-    final primary = context.themeColors.primary;
-    final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
-
     final selectedAyah = quranState.selectedAyah;
-    final markedKeys = quranState.markedAyahs
-        .map((a) => '${a.surahNumber}:${a.number}')
-        .toSet();
-
+    final hasSelectionOnPage = selectedAyah.page == widget.page;
+    final hasMarked = markedKeys.isNotEmpty;
     final isShortLine = line.isCentered || line.words.length <= 4;
 
-    final wordWidgets = line.words.map((word) {
-      final isSelectedAyah = selectedAyah.surahNumber == word.surahNumber &&
+    final wordWidgets = <Widget>[];
+    for (int i = 0; i < line.words.length; i++) {
+      final word = line.words[i];
+      final isSelectedAyah = hasSelectionOnPage &&
+          selectedAyah.surahNumber == word.surahNumber &&
           selectedAyah.number == word.ayahNumber;
-      final isMarkedAyah = markedKeys.contains('${word.surahNumber}:${word.ayahNumber}');
+      final isMarkedAyah =
+          hasMarked && markedKeys.contains('${word.surahNumber}:${word.ayahNumber}');
       final showDiffHighlight =
           qiraatState.showDiffsWithCounterpart && word.hasDiffBetweenHafsAndShubah;
 
-      Color? wordBg;
-      if (isSelectedAyah) {
-        wordBg = primary.withValues(alpha: isDark ? 0.30 : 0.20);
-      } else if (showDiffHighlight) {
-        wordBg = diffColor.withValues(alpha: isDark ? 0.22 : 0.11);
-      } else if (isMarkedAyah) {
-        wordBg = Colors.amber.withValues(alpha: isDark ? 0.20 : 0.18);
-      }
-
       final displayText = word.textFor(qiraatState.activeRiwayah);
-      final wordTextColor = word.isAyahEnd
-          ? (isDark ? const Color(0xFFD9B86C) : primary)
-          : (showDiffHighlight ? diffColor : textColor);
+      final TextStyle style = word.isAyahEnd
+          ? ayahEndStyle
+          : (showDiffHighlight ? diffStyle : baseStyle);
 
-      return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => _handleWordTap(
-          context: context,
-          word: word,
-          layout: layout,
-          qiraatState: qiraatState,
-          isDiffHighlight: showDiffHighlight,
-        ),
-        onLongPress: () => _openAyahSheet(
-          context: context,
-          word: word,
-          layout: layout,
-          activeRiwayah: qiraatState.activeRiwayah,
-        ),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
-          decoration: BoxDecoration(
-            color: wordBg,
-            borderRadius: BorderRadius.circular(4),
-            border: showDiffHighlight
-                ? Border(
-                    bottom: BorderSide(
-                      color: diffColor.withValues(alpha: 0.75),
-                      width: 1.4,
-                    ),
-                  )
-                : null,
-          ),
-          child: Text(
-            displayText,
-            textDirection: TextDirection.rtl,
-            style: TextStyle(
-              fontFamily: activeFont,
-              fontSize: 23,
-              height: 1.25,
-              color: wordTextColor,
-            ),
-          ),
-        ),
+      Widget wordWidget = Text(
+        displayText,
+        textDirection: TextDirection.rtl,
+        style: style,
       );
-    }).toList();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return SizedBox(
-          width: constraints.maxWidth,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.center,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: constraints.maxWidth),
-              child: Row(
-                textDirection: TextDirection.rtl,
-                mainAxisAlignment: isShortLine
-                    ? MainAxisAlignment.center
-                    : MainAxisAlignment.spaceBetween,
-                mainAxisSize: MainAxisSize.max,
-                children: isShortLine
-                    ? _addHorizontalGaps(wordWidgets, 5)
-                    : wordWidgets,
-              ),
-            ),
+      if (isSelectedAyah || showDiffHighlight || isMarkedAyah) {
+        final bg = isSelectedAyah ? selectedBg : (showDiffHighlight ? diffBg : markedBg);
+        wordWidget = DecoratedBox(
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(4),
+            border: showDiffHighlight ? diffBorder : null,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: wordWidget,
           ),
         );
+      }
+
+      // Only attach a dedicated per-word tap target on highlighted diff words (0-2 per page)
+      if (showDiffHighlight) {
+        wordWidget = GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _openAyahSheet(
+            context: context,
+            word: word,
+            layout: layout,
+            activeRiwayah: qiraatState.activeRiwayah,
+          ),
+          child: wordWidget,
+        );
+      }
+
+      wordWidgets.add(wordWidget);
+      if (isShortLine && i < line.words.length - 1) {
+        wordWidgets.add(const SizedBox(width: 5));
+      }
+    }
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapUp: (details) {
+        final tappedWord = _hitTestWordInLine(
+          line: line,
+          localDx: details.localPosition.dx,
+          lineWidth: lineMaxWidth,
+          activeRiwayah: qiraatState.activeRiwayah,
+        );
+        if (tappedWord == null) {
+          context.read<QuranCubit>().pagePressed();
+          return;
+        }
+        final isDiff =
+            qiraatState.showDiffsWithCounterpart && tappedWord.hasDiffBetweenHafsAndShubah;
+        _handleWordTap(
+          context: context,
+          word: tappedWord,
+          layout: layout,
+          qiraatState: qiraatState,
+          isDiffHighlight: isDiff,
+        );
       },
+      onLongPressStart: (details) {
+        final tappedWord = _hitTestWordInLine(
+          line: line,
+          localDx: details.localPosition.dx,
+          lineWidth: lineMaxWidth,
+          activeRiwayah: qiraatState.activeRiwayah,
+        );
+        if (tappedWord != null) {
+          _openAyahSheet(
+            context: context,
+            word: tappedWord,
+            layout: layout,
+            activeRiwayah: qiraatState.activeRiwayah,
+          );
+        }
+      },
+      child: SizedBox(
+        width: lineMaxWidth,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.center,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: lineMaxWidth),
+            child: Row(
+              textDirection: TextDirection.rtl,
+              mainAxisAlignment:
+                  isShortLine ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+              mainAxisSize: MainAxisSize.max,
+              children: wordWidgets,
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  List<Widget> _addHorizontalGaps(List<Widget> items, double gap) {
-    if (items.length <= 1) return items;
-    final spaced = <Widget>[];
-    for (int i = 0; i < items.length; i++) {
-      spaced.add(items[i]);
-      if (i < items.length - 1) spaced.add(SizedBox(width: gap));
+  /// Resolves which MushafWord in an RTL line corresponds to a tap position without
+  /// allocating 200+ individual GestureDetectors per page.
+  MushafWord? _hitTestWordInLine({
+    required MushafLine line,
+    required double localDx,
+    required double lineWidth,
+    required QiraahRiwayah activeRiwayah,
+  }) {
+    if (line.words.isEmpty || lineWidth <= 0) return null;
+    if (line.words.length == 1) return line.words.first;
+
+    final rtlRatio = ((lineWidth - localDx) / lineWidth).clamp(0.0, 1.0);
+    double totalWeight = 0;
+    final weights = <double>[];
+    for (final w in line.words) {
+      final weight = w.textFor(activeRiwayah).length.toDouble() + 2.0;
+      weights.add(weight);
+      totalWeight += weight;
     }
-    return spaced;
+
+    double cumulative = 0;
+    for (int i = 0; i < line.words.length; i++) {
+      cumulative += weights[i] / totalWeight;
+      if (rtlRatio <= cumulative) return line.words[i];
+    }
+    return line.words.last;
   }
 
   void _handleWordTap({

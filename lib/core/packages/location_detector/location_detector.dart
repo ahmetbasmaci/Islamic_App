@@ -1,11 +1,68 @@
 import 'package:geolocator/geolocator.dart';
 import '../../helpers/dialogs_helper.dart';
+
+class LocationPermissionStatus {
+  const LocationPermissionStatus({
+    required this.serviceEnabled,
+    required this.permissionGranted,
+    required this.deniedForever,
+  });
+
+  final bool serviceEnabled;
+  final bool permissionGranted;
+  final bool deniedForever;
+
+  bool get isReady => serviceEnabled && permissionGranted;
+}
+
 abstract class ILocationDetector {
   Future<Position?> get currentPosition;
+  Future<LocationPermissionStatus> checkPermissionStatus();
+  Future<LocationPermissionStatus> requestPermissionOrOpenSettings();
+  void clearCachedPosition();
 }
 
 class LocationDetector implements ILocationDetector {
   Position? _currentPosition;
+
+  @override
+  void clearCachedPosition() {
+    _currentPosition = null;
+  }
+
+  @override
+  Future<LocationPermissionStatus> checkPermissionStatus() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    final permission = await Geolocator.checkPermission();
+    final granted = permission == LocationPermission.always ||
+        permission == LocationPermission.whileInUse;
+    return LocationPermissionStatus(
+      serviceEnabled: serviceEnabled,
+      permissionGranted: granted,
+      deniedForever: permission == LocationPermission.deniedForever,
+    );
+  }
+
+  @override
+  Future<LocationPermissionStatus> requestPermissionOrOpenSettings() async {
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      await Geolocator.openLocationSettings();
+      return checkPermissionStatus();
+    }
+
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.deniedForever) {
+      await Geolocator.openAppSettings();
+    }
+
+    clearCachedPosition();
+    return checkPermissionStatus();
+  }
+
   @override
   Future<Position?> get currentPosition async {
     if (_currentPosition != null) return _currentPosition;
@@ -15,39 +72,22 @@ class LocationDetector implements ILocationDetector {
   }
 
   Future<Position?> _determinePosition() async {
-    bool serviceEnabled = await _checkServiceEnabled();
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) return null;
 
-    LocationPermission permission = await _checkPermission();
-    if (permission == LocationPermission.denied) return null;
-
-    // Permissions are denied forever, handle appropriately.
-    if (permission == LocationPermission.deniedForever)
-      return Future.error('Location permissions are permanently denied, we cannot request permissions.');
-
-    return await Geolocator.getCurrentPosition();
-  }
-
-  Future<bool> _checkServiceEnabled() async {
-    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      bool okHitted = await DialogsHelper.showAllowAppToUseLocationDialog();
-      if (okHitted) {
-        serviceEnabled = await Geolocator.openLocationSettings();
-      }
-    }
-    return serviceEnabled;
-  }
-
-  Future<LocationPermission> _checkPermission() async {
-    LocationPermission permission = await Geolocator.checkPermission();
-
+    var permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
-      bool userOk = await DialogsHelper.showAllowAppToUseLocationDialog();
+      final userOk = await DialogsHelper.showAllowAppToUseLocationDialog();
       if (userOk) {
         permission = await Geolocator.requestPermission();
       }
     }
-    return permission;
+
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      return null;
+    }
+
+    return Geolocator.getCurrentPosition();
   }
 }

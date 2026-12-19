@@ -109,14 +109,12 @@ class MessageLookup extends MessageLookupByLibrary {
         "haniRifai": MessageLookupByLibrary.simpleMessage("هاني الرفاعي"),
         "high": MessageLookupByLibrary.simpleMessage("عالي"),
         "hijriDate": MessageLookupByLibrary.simpleMessage("التاريخ الهجري"),
-        "home": MessageLookupByLibrary.simpleMessage("الرئيسية"),
+        "home": MessageLookupByLibrary.simpleMessage("زاد اليوم"),
         "homeZikr": MessageLookupByLibrary.simpleMessage("أذكار المنزل"),
         "ibrahimAldosary":
             MessageLookupByLibrary.simpleMessage("ابراهيم الدوسري"),
         "isha": MessageLookupByLibrary.simpleMessage("العشاء"),
         "ishaPray": MessageLookupByLibrary.simpleMessage("صلاة العشاء"),
-        "joinToShayhIbrahimTelegramGroup": MessageLookupByLibrary.simpleMessage(
-            "انضم إلى مجموعة الشيخ إبراهيم على التليجرام"),
         "juz": MessageLookupByLibrary.simpleMessage("الجُزْءُ"),
         "language": MessageLookupByLibrary.simpleMessage("اللغة"),
         "light": MessageLookupByLibrary.simpleMessage("فاتح"),
@@ -128,7 +126,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "maherAlmuaqly": MessageLookupByLibrary.simpleMessage("ماهر المعيقلي"),
         "mahmoudAliAlBanna":
             MessageLookupByLibrary.simpleMessage("محمود علي البنا"),
-        "mainPageTitle": MessageLookupByLibrary.simpleMessage("الرئيسية"),
+        "mainPageTitle": MessageLookupByLibrary.simpleMessage("زاد اليوم"),
         "medium": MessageLookupByLibrary.simpleMessage("متوسط"),
         "monday": MessageLookupByLibrary.simpleMessage("الاثنين"),
         "mondayFasting": MessageLookupByLibrary.simpleMessage("صيام الاثنين "),
@@ -177,9 +175,6 @@ class MessageLookup extends MessageLookupByLibrary {
         "searchForAyahOrSureOrPage": MessageLookupByLibrary.simpleMessage(
             "البحث عن سورة أو آية أو صفحة"),
         "settings": MessageLookupByLibrary.simpleMessage("الاعدادات"),
-        "shayhIbrahimGroup":
-            MessageLookupByLibrary.simpleMessage("shayhIbrahimGroup"),
-        "shayhIbrahimTarjama": MessageLookupByLibrary.simpleMessage("test"),
         "skip": MessageLookupByLibrary.simpleMessage("تخطي"),
         "sleepZikr": MessageLookupByLibrary.simpleMessage("أذكار النوم"),
         "sun": MessageLookupByLibrary.simpleMessage("الشمس"),

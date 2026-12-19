@@ -14,7 +14,7 @@ class AppIcons {
   static Icon share = const Icon(Icons.ios_share_outlined);
   static Icon person = const Icon(Icons.person_2_outlined);
   static Icon shop = const Icon(Icons.shopify);
-  static Icon backArrow = const Icon(Icons.arrow_forward);
+  static Icon backArrow = const Icon(Icons.arrow_back_rounded);
   static Icon selectAll = const Icon(Icons.select_all);
   static Icon alarmOn = const Icon(Icons.alarm);
   static Icon alarmOff = const Icon(Icons.alarm_off_rounded);
@@ -24,7 +24,6 @@ class AppIcons {
   static Icon book = const Icon(Icons.book_outlined);
   static Icon tafseer = const Icon(Icons.my_library_books_rounded);
   static Icon quran = const Icon(CupertinoIcons.book);
-  static Icon memorize = const Icon(CupertinoIcons.dot_radiowaves_left_right);
   static Icon quranText = const Icon(Icons.menu_book_sharp);
   static Icon quranImages = const Icon(Icons.image_outlined);
 

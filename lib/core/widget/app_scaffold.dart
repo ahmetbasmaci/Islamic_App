@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:zad_almumin/core/utils/resources/app_sizes.dart';
 import 'app_appbar.dart';
 
-import 'drawer/app_drawer.dart';
-
 class AppScaffold extends StatelessWidget {
   const AppScaffold({
     super.key,
@@ -15,21 +13,31 @@ class AppScaffold extends StatelessWidget {
     this.floatingActionButton,
     this.showSettingsBtn = false,
     this.showDrawerBtn = false,
-    this.centerTitle = false,
-    this.resizeToAvoidBottomInset = false,
+    this.showBackBtn,
+    this.isRootTab = false,
+    this.centerTitle = true,
+    this.resizeToAvoidBottomInset = true,
+    this.bottom,
   });
+
   final String title;
   final Widget? leading;
   final List<Widget>? actions;
   final bool showSettingsBtn;
   final bool showDrawerBtn;
+  final bool? showBackBtn;
+  final bool isRootTab;
   final bool centerTitle;
   final Widget body;
   final Widget? floatingActionButton;
   final bool resizeToAvoidBottomInset;
   final bool usePadding;
+  final PreferredSizeWidget? bottom;
+
   @override
   Widget build(BuildContext context) {
+    final effectiveShowBack = showBackBtn ?? !isRootTab;
+
     return Scaffold(
       appBar: AppAppBar(
         title: title,
@@ -37,13 +45,16 @@ class AppScaffold extends StatelessWidget {
         actions: actions,
         showSettingsBtn: showSettingsBtn,
         showDrawerBtn: showDrawerBtn,
+        showBackBtn: effectiveShowBack,
         centerTitle: centerTitle,
+        bottom: bottom,
       ),
-      drawer: const AppDrawer(),
-      body: Container(
-        padding: usePadding ? EdgeInsets.symmetric(horizontal: AppSizes.screenPadding) : null,
-        child: body,
-      ),
+      body: usePadding
+          ? Padding(
+              padding: EdgeInsets.symmetric(horizontal: AppSizes.screenPadding),
+              child: body,
+            )
+          : body,
       floatingActionButton: floatingActionButton,
       resizeToAvoidBottomInset: resizeToAvoidBottomInset,
     );

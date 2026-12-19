@@ -26,10 +26,15 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     ));
   }
 
+  /// Synchronous cache lookup so swiped pages render on frame 0 with zero loading flash.
+  MushafPageLayout? getCachedPageSync(int pageNumber) {
+    return state.loadedPages[pageNumber] ?? _dataSource.getCachedPageLayout(pageNumber);
+  }
+
   Future<void> ensurePageLoaded(int pageNumber) async {
     if (pageNumber < 1 || pageNumber > 604) return;
     if (state.loadedPages.containsKey(pageNumber)) {
-      unawaited(_prefetch(pageNumber));
+      unawaited(_prefetchIntoState(pageNumber));
       return;
     }
     if (_inFlightPages.contains(pageNumber)) return;
@@ -37,26 +42,52 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
 
     try {
       final layout = await _dataSource.getPageLayout(pageNumber);
-      final updated = Map<int, MushafPageLayout>.from(state.loadedPages)
-        ..[pageNumber] = layout;
-      // Keep cubit state memory bounded to 16 recently visited pages
-      if (updated.length > 16) {
-        final keysToDrop = updated.keys.take(updated.length - 16).toList();
-        for (final k in keysToDrop) {
-          if ((k - pageNumber).abs() > 2) updated.remove(k);
-        }
-      }
-      emit(state.copyWith(loadedPages: updated));
-      unawaited(_prefetch(pageNumber));
+      _mergePagesIntoState({pageNumber: layout}, pageNumber);
+      unawaited(_prefetchIntoState(pageNumber));
     } catch (e) {
-      emit(state.copyWith(errorMessage: e.toString()));
+      if (!isClosed) emit(state.copyWith(errorMessage: e.toString()));
     } finally {
       _inFlightPages.remove(pageNumber);
     }
   }
 
-  Future<void> _prefetch(int pageNumber) async {
-    await _dataSource.prefetchAdjacent(pageNumber);
+  Future<void> _prefetchIntoState(int pageNumber) async {
+    final missingNeighbors = [
+      pageNumber + 1,
+      pageNumber - 1,
+      pageNumber + 2,
+      pageNumber - 2,
+    ].where((p) => p >= 1 && p <= 604 && !state.loadedPages.containsKey(p)).toList();
+
+    if (missingNeighbors.isEmpty) return;
+
+    final prefetched = await _dataSource.prefetchAdjacent(pageNumber);
+    final newEntries = <int, MushafPageLayout>{};
+    for (final entry in prefetched.entries) {
+      if (!state.loadedPages.containsKey(entry.key)) {
+        newEntries[entry.key] = entry.value;
+      }
+    }
+    if (newEntries.isNotEmpty && !isClosed) {
+      _mergePagesIntoState(newEntries, pageNumber);
+    }
+  }
+
+  void _mergePagesIntoState(Map<int, MushafPageLayout> newPages, int anchorPage) {
+    final updated = Map<int, MushafPageLayout>.from(state.loadedPages)
+      ..addAll(newPages);
+    if (updated.length > 24) {
+      final keysToDrop = updated.keys
+          .where((k) => (k - anchorPage).abs() > 3)
+          .take(updated.length - 24)
+          .toList();
+      for (final k in keysToDrop) {
+        updated.remove(k);
+      }
+    }
+    if (!isClosed) {
+      emit(state.copyWith(loadedPages: updated));
+    }
   }
 
   Future<void> selectRiwayah(QiraahRiwayah riwayah) async {

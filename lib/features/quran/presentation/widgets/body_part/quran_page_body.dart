@@ -10,12 +10,16 @@ class QuranPageBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<QuranCubit, QuranState>(
+      buildWhen: (prev, curr) =>
+          prev.showTafseerPage != curr.showTafseerPage ||
+          prev.markedPages != curr.markedPages,
       builder: (context, state) {
         final quranCubit = context.read<QuranCubit>();
         final markedPageNumbers = state.markedPages
             .where((element) => element.isMarked)
             .map((element) => element.pageNumber)
             .toSet();
+        final bgColor = context.themeColors.background;
 
         return SafeArea(
           child: Directionality(
@@ -23,15 +27,24 @@ class QuranPageBody extends StatelessWidget {
             child: PageView.builder(
               controller: quranCubit.pageController,
               itemCount: quranCubit.totalPages,
-              onPageChanged: quranCubit.onPageChanged,
+              allowImplicitScrolling: true,
+              physics: const PageScrollPhysics(parent: BouncingScrollPhysics()),
+              onPageChanged: (index) {
+                quranCubit.onPageChanged(index);
+                context.read<MushafQiraatCubit>().ensurePageLoaded(index + 1);
+              },
               itemBuilder: (context, index) {
                 final page = index + 1;
                 final isMarked = markedPageNumbers.contains(page);
-                return _quranPageWidget(
-                  isMarked: isMarked,
-                  context: context,
-                  page: page,
-                  state: state,
+                return RepaintBoundary(
+                  key: ValueKey('mushaf_page_$page'),
+                  child: _quranPageWidget(
+                    isMarked: isMarked,
+                    context: context,
+                    page: page,
+                    showTafseerPage: state.showTafseerPage,
+                    bgColor: bgColor,
+                  ),
                 );
               },
             ),
@@ -41,26 +54,25 @@ class QuranPageBody extends StatelessWidget {
     );
   }
 
-  QuranBanner _quranPageWidget({
+  Widget _quranPageWidget({
     required bool isMarked,
     required BuildContext context,
     required int page,
-    required QuranState state,
+    required bool showTafseerPage,
+    required Color bgColor,
   }) {
-    // Primary Mushaf view: Ayah-style interactive 15-line engine (Hafs & Shu'bah + Diffs).
-    // Switches cleanly to Tafseer view when Tafseer mode is toggled.
-    final Widget pageContent = state.showTafseerPage
+    final Widget pageContent = showTafseerPage
         ? QuranPageBodyTexts(page: page)
         : Mushaf15LinePage(page: page);
 
     return QuranBanner(
       isMarked: isMarked,
       child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
         onTap: () => context.read<QuranCubit>().pagePressed(),
         onLongPress: () => context.read<QuranCubit>().showAddQuranPageMarkDialog(),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          color: context.themeColors.background,
+        child: ColoredBox(
+          color: bgColor,
           child: pageContent,
         ),
       ),

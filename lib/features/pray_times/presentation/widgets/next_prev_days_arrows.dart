@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/pray_times/pray_times.dart';
 
 class NextPrevDaysArrows extends StatelessWidget {
@@ -7,26 +9,66 @@ class NextPrevDaysArrows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _previosDayButton(context),
-        _nextDayButton(context),
-      ],
-    );
-  }
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
 
-  IconButton _nextDayButton(BuildContext context) {
-    return IconButton(
-      onPressed: () async => await context.read<PrayTimesCubit>().updatePreviosdayPrayerTimes(),
-      icon: const Icon(Icons.arrow_forward_ios),
-    );
-  }
+    return BlocBuilder<PrayTimesCubit, PrayTimesState>(
+      builder: (context, state) {
+        final model = state.currentDayPrayDetailesModel;
+        final dayName = model.dayName.translatedName;
 
-  IconButton _previosDayButton(BuildContext context) {
-    return IconButton(
-      onPressed: () async => await context.read<PrayTimesCubit>().updateNextdayPrayerTimes(),
-      icon: const Icon(Icons.arrow_back_ios),
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: border, width: 1),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: 'اليوم السابق',
+                onPressed: state.isLoading
+                    ? null
+                    : () => context.read<PrayTimesCubit>().updatePreviosdayPrayerTimes(),
+                icon: Icon(Icons.arrow_back_ios_rounded, size: 18, color: primary),
+              ),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      dayName,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${model.hijriDate} هـ   •   ${model.gregorianDate}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.themeColors.onBackground.withValues(alpha: 0.68),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'اليوم التالي',
+                onPressed: state.isLoading
+                    ? null
+                    : () => context.read<PrayTimesCubit>().updateNextdayPrayerTimes(),
+                icon: Icon(Icons.arrow_forward_ios_rounded, size: 18, color: primary),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

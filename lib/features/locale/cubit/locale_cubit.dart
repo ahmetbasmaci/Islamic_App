@@ -6,7 +6,7 @@ import '../../../core/utils/resources/app_storage_keys.dart';
 part 'locale_state.dart';
 
 class LocaleCubit extends Cubit<LocaleState> {
-  LocaleCubit({required this.localStorage}) : super(const LocaleState('en'));
+  LocaleCubit({required this.localStorage}) : super(const LocaleState('ar'));
 
   ILocalStorage localStorage;
   void getSavedLocale() {

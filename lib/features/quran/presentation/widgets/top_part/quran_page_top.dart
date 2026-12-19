@@ -9,40 +9,69 @@ class QuranPageTop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+
     return BlocBuilder<QuranCubit, QuranState>(
+      buildWhen: (prev, curr) =>
+          prev.showTopFooterPart != curr.showTopFooterPart ||
+          (curr.showTopFooterPart &&
+              prev.selectedPageInfo != curr.selectedPageInfo),
       builder: (context, state) {
         final visible = state.showTopFooterPart;
-        return SafeArea(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: visible ? (kToolbarHeight + 48) : 0,
-            width: context.width,
-            decoration: AppDecorations.quranTopCard(context),
-            clipBehavior: Clip.hardEdge,
-            child: SingleChildScrollView(
-              physics: const NeverScrollableScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: kToolbarHeight,
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-                          icon: AppIcons.drawer,
-                          onPressed: () => Scaffold.of(context).openDrawer(),
+        final pageInfo = state.selectedPageInfo;
+        final cleanSurahName = pageInfo.surahName.removeTashkil.trim();
+        final surahTitle = cleanSurahName.startsWith('سورة')
+            ? cleanSurahName
+            : 'سورة $cleanSurahName';
+        final titleText = cleanSurahName.isNotEmpty
+            ? '$surahTitle • ص ${pageInfo.pageNumber.arabicNumber}'
+            : 'القرآن الكريم';
+
+        return IgnorePointer(
+          ignoring: !visible,
+          child: AnimatedSlide(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            offset: visible ? Offset.zero : const Offset(0, -1.1),
+            child: AnimatedOpacity(
+              duration: const Duration(milliseconds: 180),
+              opacity: visible ? 1.0 : 0.0,
+              child: Container(
+                padding: EdgeInsets.only(top: topInset),
+                decoration: AppDecorations.quranTopCard(context),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: kToolbarHeight,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Row(
+                          children: [
+                            const QuranTopEndDrawerButton(),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                titleText,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: context.themeColors.onBackground,
+                                ),
+                              ),
+                            ),
+                            const QuranTopSearchButton(),
+                            const QuranTopMenuButton(),
+                          ],
                         ),
-                        const QuranTopHomeButton(),
-                        const QuranTopMenuButton(),
-                        const Spacer(),
-                        const QuranTopSearchButton(),
-                        const QuranTopEndDrawerButton(),
-                      ],
+                      ),
                     ),
-                  ),
-                  MushafQiraahToolbar(currentPage: state.selectedPageInfo.pageNumber),
-                ],
+                    MushafQiraahToolbar(currentPage: pageInfo.pageNumber),
+                    const SizedBox(height: 4),
+                  ],
+                ),
               ),
             ),
           ),

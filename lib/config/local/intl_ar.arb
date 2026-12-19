@@ -14,7 +14,7 @@
     "next": "التالي",
     "prev": "السابق",
     "skip": "تخطي",
-    "mainPageTitle": "الرئيسية",
+    "mainPageTitle": "زاد اليوم",
     "settings": "الاعدادات",
     "theme": "الثيم",
     "changeTheme": "تغيير ثيم التطبيق",
@@ -44,7 +44,7 @@
     "hajZikr": "أذكار الحج والعمرة",
     "allahNamesZikr": "أذكار أسماء الله الحسنى",
     "programSections": "أقسام التطبيق",
-    "home": "الرئيسية",
+    "home": "زاد اليوم",
     "quran": "القرآن الكريم",
     "alarm": "المنبهات",
     "prayTimes": "أوقات الصلاة",
@@ -138,9 +138,6 @@
     "hadiths":"الأحاديث",
     "abdullahMatroud" : "عبد الله مطرود",
     "changeTafseerLanguage" : "تغيير لغة التفسير",
-    "shayhIbrahimGroup" : "shayhIbrahimGroup",
-    "shayhIbrahimTarjama" : "test",
-    "joinToShayhIbrahimTelegramGroup" : "انضم إلى مجموعة الشيخ إبراهيم على التليجرام",
     "linkNotAvailable": "الرابط غير متاح",
     
     "s":"s"

@@ -36,6 +36,28 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     this.notificationScheduler,
   }) : super(PrayTimesState.initial());
 
+  Future<LocationPermissionStatus> checkLocationPermission() =>
+      locationDetector.checkPermissionStatus();
+
+  Future<LocationPermissionStatus> requestLocationPermission() =>
+      locationDetector.requestPermissionOrOpenSettings();
+
+  Future<NotificationPermissionStatus> checkNotificationPermissions() async {
+    return await notificationScheduler?.checkPermissions() ??
+        const NotificationPermissionStatus(
+          notificationsGranted: true,
+          exactAlarmsGranted: true,
+        );
+  }
+
+  Future<NotificationPermissionStatus> requestNotificationPermissions() async {
+    return await notificationScheduler?.requestPermissions() ??
+        const NotificationPermissionStatus(
+          notificationsGranted: true,
+          exactAlarmsGranted: true,
+        );
+  }
+
   PrayTimeModel get nextPrayModel {
     final day = state.currentDayPrayDetailesModel;
     if (day.fajrTimeModel.isNextPray) return day.fajrTimeModel;
@@ -74,8 +96,42 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     await _updatePrayerTimes(currentPageDate.subtract(const Duration(days: 1)));
   }
 
-  Future<void> updateTodayPrayerTimes() async {
+  Future<void> updateTodayPrayerTimes({bool forceRefreshLocation = false}) async {
+    if (forceRefreshLocation) {
+      locationDetector.clearCachedPosition();
+    }
     await _updatePrayerTimes(DateTime.now());
+  }
+
+  Future<void> resyncTodayPrayerAlarms() async {
+    final dayModel = state.currentDayPrayDetailesModel;
+    if (dayModel.fajrTimeModel.time.hour == 0 && dayModel.fajrTimeModel.time.minute == 0) {
+      return;
+    }
+    await notificationScheduler?.scheduleDailyPrayerAlarms(
+      dayModel,
+      enabledMap: _readAdhanEnabledMap(),
+    );
+  }
+
+  Map<AlarmType, bool> _readAdhanEnabledMap() {
+    final raw = localStorage?.read(AppStorageKeys.allAlarmParts);
+    final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    bool isEnabled(AlarmType type) {
+      final entry = map[type.name];
+      if (entry is Map && entry['isActive'] is bool) {
+        return entry['isActive'] as bool;
+      }
+      return true;
+    }
+
+    return {
+      AlarmType.fajrAdhan: isEnabled(AlarmType.fajrAdhan),
+      AlarmType.duhrAdhan: isEnabled(AlarmType.duhrAdhan),
+      AlarmType.asrAdhan: isEnabled(AlarmType.asrAdhan),
+      AlarmType.maghribAdhan: isEnabled(AlarmType.maghribAdhan),
+      AlarmType.ishaAdhan: isEnabled(AlarmType.ishaAdhan),
+    };
   }
 
   Future<void> _updatePrayerTimes(DateTime date) async {
@@ -107,6 +163,12 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
             ? ''
             : 'تعذّر تحديد الموقع الحالي؛ تم عرض مواقيت مكة المكرمة افتراضياً.',
       ));
+      if (_isSameCalendarDay(date, DateTime.now())) {
+        unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
+          dayModel,
+          enabledMap: _readAdhanEnabledMap(),
+        ));
+      }
       _startCountdownTimer();
       return;
     }
@@ -128,6 +190,12 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
           currentDayPrayDetailesModel: dayModel,
           errorMessage: '',
         ));
+        if (_isSameCalendarDay(date, DateTime.now())) {
+          unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
+            dayModel,
+            enabledMap: _readAdhanEnabledMap(),
+          ));
+        }
       },
       (praiesInDayModel) {
         final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(praiesInDayModel);
@@ -138,7 +206,10 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
           errorMessage: '',
         ));
         if (_isSameCalendarDay(date, DateTime.now())) {
-          unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(dayModel));
+          unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
+            dayModel,
+            enabledMap: _readAdhanEnabledMap(),
+          ));
         }
       },
     );
@@ -220,7 +291,6 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       }
     }
 
-    // Past Isha -> next prayer is tomorrow's Fajr
     day.fajrTimeModel.isNextPray = true;
   }
 

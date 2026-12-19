@@ -175,7 +175,7 @@ class AppThemes {
         backgroundColor: cardColor,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.horizontal(left: Radius.circular(20)),
+          borderRadius: BorderRadiusDirectional.horizontal(end: Radius.circular(20)),
         ),
       ),
     );

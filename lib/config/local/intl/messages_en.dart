@@ -108,14 +108,12 @@ class MessageLookup extends MessageLookupByLibrary {
         "haniRifai": MessageLookupByLibrary.simpleMessage("Hani Rifai"),
         "high": MessageLookupByLibrary.simpleMessage("High"),
         "hijriDate": MessageLookupByLibrary.simpleMessage("Hijri Date"),
-        "home": MessageLookupByLibrary.simpleMessage("Home"),
+        "home": MessageLookupByLibrary.simpleMessage("Daily Feed"),
         "homeZikr": MessageLookupByLibrary.simpleMessage("Home Azkars"),
         "ibrahimAldosary":
             MessageLookupByLibrary.simpleMessage("Ibrahim Aldosary"),
         "isha": MessageLookupByLibrary.simpleMessage("Isha"),
         "ishaPray": MessageLookupByLibrary.simpleMessage("Isha Pray"),
-        "joinToShayhIbrahimTelegramGroup": MessageLookupByLibrary.simpleMessage(
-            "Join To Shayh Ibrahim Telegram Group"),
         "juz": MessageLookupByLibrary.simpleMessage("Juz"),
         "language": MessageLookupByLibrary.simpleMessage("Language"),
         "light": MessageLookupByLibrary.simpleMessage("Light"),
@@ -127,7 +125,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "maherAlmuaqly": MessageLookupByLibrary.simpleMessage("Maher Almuaqly"),
         "mahmoudAliAlBanna":
             MessageLookupByLibrary.simpleMessage("Mahmoud Ali AlBanna"),
-        "mainPageTitle": MessageLookupByLibrary.simpleMessage("Main"),
+        "mainPageTitle": MessageLookupByLibrary.simpleMessage("Daily Feed"),
         "medium": MessageLookupByLibrary.simpleMessage("Medium"),
         "monday": MessageLookupByLibrary.simpleMessage("Monday"),
         "mondayFasting": MessageLookupByLibrary.simpleMessage("Monday Fasting"),
@@ -176,9 +174,6 @@ class MessageLookup extends MessageLookupByLibrary {
         "searchForAyahOrSureOrPage": MessageLookupByLibrary.simpleMessage(
             "Search for Ayah or Sure or Page"),
         "settings": MessageLookupByLibrary.simpleMessage("Settings"),
-        "shayhIbrahimGroup":
-            MessageLookupByLibrary.simpleMessage("shayhIbrahimGroup"),
-        "shayhIbrahimTarjama": MessageLookupByLibrary.simpleMessage("test"),
         "skip": MessageLookupByLibrary.simpleMessage("Skip"),
         "sleepZikr": MessageLookupByLibrary.simpleMessage("Sleep Azkars"),
         "sun": MessageLookupByLibrary.simpleMessage("Sun"),

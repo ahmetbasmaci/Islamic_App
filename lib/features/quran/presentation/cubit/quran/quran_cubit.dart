@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
@@ -23,6 +25,7 @@ class QuranCubit extends Cubit<QuranState> {
   static const int kahfStartPageIndex = 292; // Page 293 (0-based index)
 
   PageController? _pageController;
+  Timer? _savePageDebounce;
   int _currentPageIndex = 0;
 
   int get totalPages => defaultTotalPages;
@@ -52,6 +55,8 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void disposePage() {
+    _savePageDebounce?.cancel();
+    _savePageDebounce = null;
     _pageController?.dispose();
     _pageController = null;
   }
@@ -250,10 +255,14 @@ class QuranCubit extends Cubit<QuranState> {
     return savedIndex.clamp(0, totalPages - 1);
   }
 
-  void _updateCurrentPageInfo([int? pageIndex]) async {
+  void _updateCurrentPageInfo([int? pageIndex]) {
     final targetIndex = (pageIndex ?? _currentPageIndex).clamp(0, totalPages - 1);
-    await quranDataRepository.saveCurrentPageIndex(targetIndex);
-    var result = quranDataRepository.getAyahsInPage(targetIndex + 1);
+    _savePageDebounce?.cancel();
+    _savePageDebounce = Timer(const Duration(milliseconds: 300), () {
+      quranDataRepository.saveCurrentPageIndex(targetIndex);
+    });
+
+    final result = quranDataRepository.getAyahsInPage(targetIndex + 1);
     result.fold(
       (l) => emit(state.copyWith(message: l.message)),
       (ayahsInPage) {
@@ -265,7 +274,6 @@ class QuranCubit extends Cubit<QuranState> {
         }
 
         final Ayah ayah = ayahsInPage.first;
-
         final SelectedPageInfo newSelectedPage = state.selectedPageInfo.copyWith(
           juz: ayah.juz,
           pageNumber: pageNumber,
@@ -273,8 +281,25 @@ class QuranCubit extends Cubit<QuranState> {
           surahName: ayah.surahName,
         );
 
-        emit(state.copyWith(selectedPageInfo: newSelectedPage));
-        _updateSelectStartEndAyahs();
+        ResitationSettings? updatedResitation;
+        if (ayah.surahNumber != state.resitationSettings.startAyah.surahNumber) {
+          final List<Ayah> surahAyahs = getSurahByNumber(ayah.surahNumber).ayahs;
+          if (surahAyahs.isNotEmpty) {
+            final firstPlayableAyah = surahAyahs.firstWhere(
+              (a) => !a.isBasmalah || a.surahNumber == 1,
+              orElse: () => surahAyahs.first,
+            );
+            updatedResitation = state.resitationSettings.copyWith(
+              startAyah: firstPlayableAyah,
+              endAyah: surahAyahs.last,
+            );
+          }
+        }
+
+        emit(state.copyWith(
+          selectedPageInfo: newSelectedPage,
+          resitationSettings: updatedResitation,
+        ));
       },
     );
   }

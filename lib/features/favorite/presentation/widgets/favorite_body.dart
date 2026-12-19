@@ -52,6 +52,32 @@ class FavoriteBody extends StatelessWidget {
       }
     }
 
+    if (cards.isEmpty) {
+      return Expanded(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.favorite_border_rounded,
+                  size: 46,
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.45),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'لا توجد عناصر محفوظة في المفضلة بعد',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Expanded(
       child: RefreshIndicator(
         onRefresh: () async {
