@@ -10,7 +10,7 @@ class QuranTopEndDrawerButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuranAppbarButton(
       child: IconButton(
-        onPressed: () => AppConstants.scaffoldKey.currentState!.openEndDrawer(),
+        onPressed: () => AppConstants.scaffoldKey.currentState!.openDrawer(),
         icon: AppIcons.book,
       ),
     );

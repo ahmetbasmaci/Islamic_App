@@ -38,7 +38,7 @@ class _QuranPageState extends State<QuranPage> with TickerProviderStateMixin {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       key: AppConstants.scaffoldKey,
-      endDrawer: const QuranEndDrawer(),
+      drawer: const QuranEndDrawer(),
       body: const Stack(
         children: [
           Positioned.fill(child: QuranPageBody()),

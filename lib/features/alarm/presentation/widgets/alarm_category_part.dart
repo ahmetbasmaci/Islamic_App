@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../pray_times/data/models/time.dart';
 import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
@@ -169,37 +170,23 @@ class AlarmCategoryPart extends StatelessWidget {
     }
 
     final repeated = alarmModel as RepeatedAlarmModel;
-    return PopupMenuButton<RepeatAlarmType>(
+    return AppModernIconMenu<RepeatAlarmType>(
       tooltip: 'تكرار التنبيه',
+      menuTitle: 'تكرار التنبيه',
+      selectedValue: repeated.repeatAlarmType,
       icon: const Icon(Icons.tune_rounded, size: 20),
+      minMenuWidth: 200,
       onSelected: (value) {
         context.read<AlarmCubit>().updateAlarmRepeated(repeated, value);
       },
-      itemBuilder: (context) => RepeatAlarmType.values.map((e) {
-        final isSelected = repeated.repeatAlarmType == e;
-        return PopupMenuItem<RepeatAlarmType>(
-          value: e,
-          child: Row(
-            children: [
-              Icon(
-                isSelected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                size: 18,
-                color: isSelected
-                    ? context.themeColors.primary
-                    : context.themeColors.onBackground.withValues(alpha: 0.4),
-              ),
-              const SizedBox(width: 10),
-              Text(
-                e.translatedName,
-                style: TextStyle(
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                  color: isSelected ? context.themeColors.primary : null,
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
+      items: RepeatAlarmType.values
+          .map(
+            (e) => AppModernDropdownItem<RepeatAlarmType>(
+              value: e,
+              label: e.translatedName,
+            ),
+          )
+          .toList(),
     );
   }
 }
