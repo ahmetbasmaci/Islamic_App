@@ -91,10 +91,10 @@ class _OnboardingpageState extends State<Onboardingpage> {
   }
 
   void _onDonePress(BuildContext context) {
-    NavigatorHelper.pushReplacementNamed(AppRoutes.home);
+    NavigatorHelper.pushReplacementNamed(AppRoutes.quran);
   }
 
   void _onSkipPress(BuildContext context) {
-    NavigatorHelper.pushReplacementNamed(AppRoutes.home);
+    NavigatorHelper.pushReplacementNamed(AppRoutes.quran);
   }
 }

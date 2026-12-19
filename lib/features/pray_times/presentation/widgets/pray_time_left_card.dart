@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/features/pray_times/pray_times.dart';
 
@@ -8,66 +9,53 @@ import '../../../../core/widget/progress_indicator/app_circular_progress_indicat
 
 class PrayTimeLeftCard extends StatelessWidget {
   const PrayTimeLeftCard({super.key});
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<PrayTimesCubit, PrayTimesState>(
       builder: (context, state) {
+        final primary = context.themeColors.primary;
+        final surface = AppThemes.cardSurface(context.theme.brightness);
+        final border = AppThemes.hairlineBorder(context.theme.brightness);
+
         return Container(
-          margin: EdgeInsets.only(top: AppSizes.spaceBetweanParts),
-          decoration: _cardDecoration(context),
-          width: context.width * .55,
-          height: context.height * .25,
+          margin: EdgeInsets.only(top: AppSizes.spaceBetweanParts, bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          width: context.width * 0.72,
+          decoration: BoxDecoration(
+            color: surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: primary.withValues(alpha: 0.35), width: 1.2),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: context.isDark ? 0.24 : 0.05),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Expanded(child: Center(child: _prayTimeNameTitle(context))),
-              Expanded(
-                child: Center(child: _prayTimeLeft(context)),
-              )
+              Text(
+                context.read<PrayTimesCubit>().nextPrayModel.prayTimeType.translatedName,
+                style: AppStyles.titleMedium(context).copyWith(color: primary),
+              ),
+              Divider(height: 20, color: border),
+              state.isLoading
+                  ? const AppCircularProgressIndicator()
+                  : Text(
+                      state.timeLeftToNextPrayTime,
+                      textAlign: TextAlign.center,
+                      style: AppStyles.titleLarge(context).copyWith(
+                        fontSize: 28,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
             ],
           ),
         );
       },
-    );
-  }
-
-  BoxDecoration _cardDecoration(BuildContext context) {
-    return BoxDecoration(
-      color: context.themeColors.background,
-      borderRadius: BorderRadius.circular(100),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: .2),
-          blurRadius: 10,
-          offset: const Offset(0, -3),
-        ),
-        BoxShadow(
-          color: context.themeColors.primary,
-          blurRadius: 6,
-          offset: const Offset(0, 6),
-        ),
-      ],
-    );
-  }
-
-  Widget _prayTimeLeft(BuildContext context) {
-    return context.read<PrayTimesCubit>().state.isLoading
-        ? const AppCircularProgressIndicator()
-        : _prayTimeLeftTitle(context);
-  }
-
-  Widget _prayTimeLeftTitle(BuildContext context) {
-    return Text(
-      context.read<PrayTimesCubit>().state.timeLeftToNextPrayTime,
-      textAlign: TextAlign.center,
-      style: AppStyles.titleLarge(context),
-    );
-  }
-
-  Text _prayTimeNameTitle(BuildContext context) {
-    return Text(
-      context.read<PrayTimesCubit>().nextPrayModel.prayTimeType.translatedName,
-      style: AppStyles.titleMedium(context),
     );
   }
 }

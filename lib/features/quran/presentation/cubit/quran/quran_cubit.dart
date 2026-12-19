@@ -36,14 +36,12 @@ class QuranCubit extends Cubit<QuranState> {
 
     _hideTopFooterPartsVisabilety();
 
-    final bool quranViewModeInImages = _getSavedQuranViewMode;
     final double quranFontSize = _getSavedQuranFontSize;
     final bool showTafseerPage = _getSavedQuranTafsserMode;
     final List<MarkedPage> markedPages = _getSavedSavedMarkedPages;
     final List<Ayah> markedAyah = _getSavedSavedMarkedAyahs;
 
     emit(state.copyWith(
-      quranViewModeInImages: quranViewModeInImages,
       quranFontSize: quranFontSize,
       showTafseerPage: showTafseerPage,
       markedPages: markedPages,
@@ -114,13 +112,6 @@ class QuranCubit extends Cubit<QuranState> {
       ayah = getAyah(state.selectedPageInfo.surahNumber, ayahNumber);
     }
     updateSelectedAyah(ayah);
-  }
-
-  void changeQuranViewMode() async {
-    await quranDataRepository.saveQuranViewMode(!state.quranViewModeInImages);
-    emit(state.copyWith(
-      quranViewModeInImages: !state.quranViewModeInImages,
-    ));
   }
 
   void updateQuranFontSize(double fontSize) async {
@@ -361,26 +352,13 @@ class QuranCubit extends Cubit<QuranState> {
           NavigatorHelper.pushNamed(AppRoutes.tafseer);
           return;
         }
-        bool newQuranViewModeInImages = state.quranViewModeInImages;
-        if (!state.showTafseerPage && state.quranViewModeInImages) newQuranViewModeInImages = false;
         emit(
           state.copyWith(
             showTafseerPage: !state.showTafseerPage,
-            quranViewModeInImages: newQuranViewModeInImages,
           ),
         );
       },
     );
-  }
-
-  bool get _getSavedQuranViewMode {
-    bool quranViewModeInImages = true;
-    var result = quranDataRepository.getSavedQuranViewMode;
-    result.fold(
-      (l) => emit(state.copyWith(message: l.message)),
-      (savedMode) => quranViewModeInImages = savedMode,
-    );
-    return quranViewModeInImages;
   }
 
   double get _getSavedQuranFontSize {

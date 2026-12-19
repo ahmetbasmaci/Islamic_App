@@ -34,8 +34,8 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
   @override
   Widget build(BuildContext context) {
     final isDark = context.isDark;
-    final pageBg = isDark ? const Color(0xFF171B1E) : const Color(0xFFFCF8EE);
-    final borderGold = isDark ? const Color(0xFF3E4A42) : const Color(0xFFD9C79E);
+    final pageBg = isDark ? const Color(0xFF111513) : const Color(0xFFFAF6EE);
+    final borderGold = isDark ? const Color(0xFF2C3530) : const Color(0xFFD8C7A0);
 
     return BlocBuilder<MushafQiraatCubit, MushafQiraatState>(
       builder: (context, qiraatState) {
@@ -101,7 +101,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final isDark = context.isDark;
     final mutedText = isDark ? const Color(0xFFB8B2A3) : const Color(0xFF5D5340);
     final primary = context.themeColors.primary;
-    final diffAccent = isDark ? const Color(0xFFE57373) : const Color(0xFFB71C1C);
+    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -202,7 +202,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final isDark = context.isDark;
     final textColor = isDark ? const Color(0xFFECE8DD) : const Color(0xFF1A1A1A);
     final primary = context.themeColors.primary;
-    final diffColor = isDark ? const Color(0xFFFF8A80) : const Color(0xFFB71C1C);
+    final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
 
     final selectedAyah = quranState.selectedAyah;
     final markedKeys = quranState.markedAyahs

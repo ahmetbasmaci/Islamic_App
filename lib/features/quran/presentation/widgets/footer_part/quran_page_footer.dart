@@ -11,32 +11,33 @@ class QuranPageFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<QuranCubit, QuranState>(
       builder: (context, state) {
-        return _animatedParent(
-          context: context,
-          child: const Column(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: <Widget>[
-              QuranFooterDownloadingProgressPart(),
-              QuranFooterSelectReaderAndSurahParts(),
-              QuranFooterButtonsPart(),
-            ],
+        final bottomInset = MediaQuery.of(context).padding.bottom;
+        final footerHeight = AppSizes.downPartHeight +
+            bottomInset +
+            (state.isLoading ? AppSizes.loadingRowHeight : 0);
+
+        return AnimatedPositioned(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          bottom: state.showTopFooterPart ? 0 : -(footerHeight + 16),
+          left: 0,
+          right: 0,
+          child: Container(
+            height: footerHeight,
+            width: context.width,
+            padding: EdgeInsets.only(bottom: bottomInset),
+            decoration: AppDecorations.quranBottmCard(context),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: <Widget>[
+                QuranFooterDownloadingProgressPart(),
+                QuranFooterSelectReaderAndSurahParts(),
+                QuranFooterButtonsPart(),
+              ],
+            ),
           ),
         );
       },
-    );
-  }
-
-  Widget _animatedParent({required BuildContext context, required Widget child}) {
-    return AnimatedPositioned(
-      duration: const Duration(milliseconds: 300),
-      bottom: context.read<QuranCubit>().state.showTopFooterPart ? 0 : -AppSizes.downPartHeight,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: AppSizes.downPartHeight + (context.read<QuranCubit>().state.isLoading ? AppSizes.loadingRowHeight : 0),
-        width: context.width,
-        decoration: AppDecorations.quranBottmCard(context),
-        child: child,
-      ),
     );
   }
 }

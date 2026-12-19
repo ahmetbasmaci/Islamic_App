@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
+import 'package:zad_almumin/core/widget/drawer/app_drawer.dart';
 import '../../quran.dart';
 
 class QuranPage extends StatefulWidget {
@@ -34,6 +35,7 @@ class _QuranPageState extends State<QuranPage> with TickerProviderStateMixin {
         return Scaffold(
           resizeToAvoidBottomInset: false,
           key: AppConstants.scaffoldKey,
+          drawer: const AppDrawer(),
           endDrawer: const QuranEndDrawer(),
           body: SizedBox(
             height: context.height,

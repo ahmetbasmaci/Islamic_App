@@ -49,6 +49,7 @@ class MushafWord extends Equatable {
   final String hafsText;
   final String? shubahText;
   final WordDiffCategory? diffCategory;
+  final String? pronunciationNote;
 
   const MushafWord({
     required this.id,
@@ -62,6 +63,7 @@ class MushafWord extends Equatable {
     required this.hafsText,
     this.shubahText,
     this.diffCategory,
+    this.pronunciationNote,
   });
 
   bool get hasDiffBetweenHafsAndShubah =>
@@ -94,6 +96,7 @@ class MushafWord extends Equatable {
       hafsText: map['hafs_text'] as String,
       shubahText: map['shubah_text'] as String?,
       diffCategory: WordDiffCategory.fromDb(map['diff_category'] as String?),
+      pronunciationNote: map['pronunciation_note'] as String?,
     );
   }
 
@@ -186,4 +189,71 @@ class AyahDiffSummary extends Equatable {
 
   @override
   List<Object?> get props => [surahNumber, ayahNumber, page, diffCount];
+}
+
+class SurahDiffGroup extends Equatable {
+  final int surahNumber;
+  final String surahNameAr;
+  final int startPage;
+  final int diffWordsCount;
+
+  const SurahDiffGroup({
+    required this.surahNumber,
+    required this.surahNameAr,
+    required this.startPage,
+    required this.diffWordsCount,
+  });
+
+  factory SurahDiffGroup.fromMap(Map<String, dynamic> map) {
+    return SurahDiffGroup(
+      surahNumber: map['surah_number'] as int,
+      surahNameAr: (map['name_ar'] as String?) ?? '',
+      startPage: (map['start_page'] as int?) ?? 1,
+      diffWordsCount: (map['diff_words_count'] as int?) ?? 0,
+    );
+  }
+
+  @override
+  List<Object?> get props => [surahNumber, diffWordsCount];
+}
+
+class WordDiffEntry extends Equatable {
+  final int id;
+  final int surahNumber;
+  final String surahNameAr;
+  final int ayahNumber;
+  final int page;
+  final String hafsWord;
+  final String shubahWord;
+  final WordDiffCategory? diffCategory;
+  final String pronunciationNote;
+
+  const WordDiffEntry({
+    required this.id,
+    required this.surahNumber,
+    required this.surahNameAr,
+    required this.ayahNumber,
+    required this.page,
+    required this.hafsWord,
+    required this.shubahWord,
+    this.diffCategory,
+    required this.pronunciationNote,
+  });
+
+  factory WordDiffEntry.fromMap(Map<String, dynamic> map) {
+    return WordDiffEntry(
+      id: map['id'] as int,
+      surahNumber: map['surah_number'] as int,
+      surahNameAr: (map['name_ar'] as String?) ?? '',
+      ayahNumber: map['ayah_number'] as int,
+      page: map['page'] as int,
+      hafsWord: map['hafs_text'] as String,
+      shubahWord: (map['shubah_text'] as String?) ?? (map['hafs_text'] as String),
+      diffCategory: WordDiffCategory.fromDb(map['diff_category'] as String?),
+      pronunciationNote: (map['pronunciation_note'] as String?) ?? '',
+    );
+  }
+
+  @override
+  List<Object?> get props => [id, surahNumber, ayahNumber, hafsWord, shubahWord];
 }

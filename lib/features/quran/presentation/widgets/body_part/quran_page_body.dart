@@ -48,12 +48,10 @@ class QuranPageBody extends StatelessWidget {
     required QuranState state,
   }) {
     // Primary Mushaf view: Ayah-style interactive 15-line engine (Hafs & Shu'bah + Diffs).
-    // Falls back to Tafseer text view when Tafseer mode is active.
+    // Switches cleanly to Tafseer view when Tafseer mode is toggled.
     final Widget pageContent = state.showTafseerPage
         ? QuranPageBodyTexts(page: page)
-        : state.quranViewModeInImages
-            ? Mushaf15LinePage(page: page)
-            : QuranPageBodyTexts(page: page);
+        : Mushaf15LinePage(page: page);
 
     return QuranBanner(
       isMarked: isMarked,

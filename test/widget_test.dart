@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
@@ -85,6 +86,18 @@ void main() {
       );
       expect(sameWord.hasDiffBetweenHafsAndShubah, isFalse);
       expect(sameWord.textFor(QiraahRiwayah.shubahAsim), 'بِسۡمِ');
+    });
+
+    test('QiraatRulesLocalDataSource exposes Imam Asim pair and Shu\'bah rules', () {
+      final source = QiraatRulesLocalDataSource();
+      final pairs = source.getQariPairs();
+      final asim = pairs.firstWhere((p) => p.id == 'asim');
+      final rules = source.getPrinciplesForQari('asim');
+
+      expect(asim.isAvailable, isTrue);
+      expect(asim.primaryRiwayah, QiraahRiwayah.hafsAsim);
+      expect(asim.secondaryRiwayah, QiraahRiwayah.shubahAsim);
+      expect(rules.length, greaterThanOrEqualTo(6));
     });
   });
 }

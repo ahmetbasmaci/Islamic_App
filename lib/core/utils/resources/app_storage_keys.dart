@@ -10,7 +10,6 @@ class AppStorageKeys {
   static const String allAlarmParts = 'allAlarmParts';
   static const String pageIndex = 'pageIndex';
   static const String searchFilterList = 'searchFilterList';
-  static const String quranViewModeInImages = 'quranViewModeInImages';
   static const String quranFontSize = 'quranFontSize';
   static const String quranTafsserMode = 'quranTafsserMode';
   static const String selectedQuranReader = 'selectedQuranReader';

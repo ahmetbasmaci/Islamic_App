@@ -251,28 +251,6 @@ class QuranDataRepository implements IQuranDataRepository {
   }
 
   @override
-  Either<Failure, bool> get getSavedQuranViewMode {
-    try {
-      var result = quranDataDataSource.getSavedQuranViewMode;
-      return Right(result);
-    } catch (e) {
-      PrinterHelper.print(e.toString());
-      return Left(JsonFailure(e.toString()));
-    }
-  }
-
-  @override
-  Future<Either<Failure, void>> saveQuranViewMode(bool quranViewModeInImages) async {
-    try {
-      await quranDataDataSource.saveQuranViewMode(quranViewModeInImages);
-      return const Right(null);
-    } catch (e) {
-      PrinterHelper.print(e.toString());
-      return Left(JsonFailure(e.toString()));
-    }
-  }
-
-  @override
   Either<Failure, double> get getSavedQuranFontSize {
     try {
       var result = quranDataDataSource.getSavedQuranFontSize;

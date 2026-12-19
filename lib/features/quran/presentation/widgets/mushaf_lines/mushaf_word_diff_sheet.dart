@@ -174,12 +174,14 @@ class MushafAyahActionSheet extends StatelessWidget {
     final isDark = context.isDark;
     final activeProfile = RiwayahCatalog.byType(activeRiwayah);
     final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
-    final diffAccent = isDark ? const Color(0xFFE57373) : const Color(0xFFB71C1C);
+    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final activeWord = diffWord.textFor(activeRiwayah);
+    final counterpartWord = diffWord.textFor(counterpartProfile.riwayah);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: diffAccent.withValues(alpha: isDark ? 0.14 : 0.06),
+        color: diffAccent.withValues(alpha: isDark ? 0.12 : 0.05),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: diffAccent.withValues(alpha: 0.35)),
       ),
@@ -190,15 +192,16 @@ class MushafAyahActionSheet extends StatelessWidget {
             children: [
               Icon(Icons.compare_arrows_rounded, color: diffAccent, size: 20),
               const SizedBox(width: 6),
-              Text(
-                'الفرق بين حفص وشعبة في هذه الكلمة',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                  color: diffAccent,
+              Expanded(
+                child: Text(
+                  'في ${counterpartProfile.nameAr}: «$counterpartWord» بدل «$activeWord»',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                    color: diffAccent,
+                  ),
                 ),
               ),
-              const Spacer(),
               if (diffWord.diffCategory != null)
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -225,7 +228,7 @@ class MushafAyahActionSheet extends StatelessWidget {
                   context: context,
                   title: activeProfile.nameAr,
                   badge: 'الرواية الحالية',
-                  word: diffWord.textFor(activeRiwayah),
+                  word: activeWord,
                   fontFamily: activeProfile.fontFamily,
                   highlightColor: context.themeColors.primary,
                 ),
@@ -235,14 +238,48 @@ class MushafAyahActionSheet extends StatelessWidget {
                 child: _riwayahWordTile(
                   context: context,
                   title: counterpartProfile.nameAr,
-                  badge: 'الفرق المقابل',
-                  word: diffWord.textFor(counterpartProfile.riwayah),
+                  badge: 'الراوي الآخر عن ${activeProfile.imamNameAr}',
+                  word: counterpartWord,
                   fontFamily: counterpartProfile.fontFamily,
                   highlightColor: diffAccent,
                 ),
               ),
             ],
           ),
+          if (diffWord.pronunciationNote != null && diffWord.pronunciationNote!.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF232926) : const Color(0xFFFFFDF8),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: context.themeColors.primary.withValues(alpha: 0.2),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.record_voice_over_outlined,
+                    size: 18,
+                    color: context.themeColors.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      diffWord.pronunciationNote!,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        height: 1.55,
+                        color: context.themeColors.onBackground,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

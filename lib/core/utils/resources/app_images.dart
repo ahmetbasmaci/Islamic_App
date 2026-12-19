@@ -33,6 +33,4 @@ class AppImages {
   static String get toilet => 'assets/images/icons/toilet.png';
   static String get wakeUp => 'assets/images/icons/wakeup.png';
   static String get phalastine => 'assets/images/icons/phalastine.png';
-  static String quranPage(int page) => 'assets/images/quran pages/00$page.png';
-  static String quranPageBackground(int page) => 'assets/images/quran pages/000$page.png';
 }
