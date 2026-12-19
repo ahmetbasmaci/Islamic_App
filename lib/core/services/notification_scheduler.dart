@@ -40,15 +40,21 @@ abstract class INotificationScheduler {
   });
   Future<void> cancelAlarm(AlarmType alarmType);
   Future<void> showTestAdhanNotification();
+  Future<void> scheduleTestAdhanInSeconds(int seconds);
 }
 
 class LocalNotificationScheduler implements INotificationScheduler {
-  static const String _adhanChannelId = 'zad_almumin_adhan_v2';
+  static const String _adhanChannelId = 'zad_almumin_adhan_v3';
   static const String _adhanChannelName = 'تنبيهات الأذان';
   static const String _adhanChannelDesc = 'إشعارات مواقيت الصلاة بصوت أذان المدينة المنورة';
-  static const String _reminderChannelId = 'zad_almumin_reminders_v2';
+  static const String _reminderChannelId = 'zad_almumin_reminders_v3';
   static const String _reminderChannelName = 'أذكار وتنبيهات زاد المؤمن';
   static const String _reminderChannelDesc = 'تنبيهات الأذكار والورد اليومي وسورة الكهف والصيام';
+  static const List<String> _legacyChannelIds = [
+    'zad_almumin_adhan_channel',
+    'zad_almumin_adhan_v2',
+    'zad_almumin_reminders_v2',
+  ];
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
   bool _initialized = false;
@@ -88,6 +94,11 @@ class LocalNotificationScheduler implements INotificationScheduler {
       if (Platform.isAndroid) {
         final androidImpl = _plugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
+        for (final legacyId in _legacyChannelIds) {
+          try {
+            await androidImpl?.deleteNotificationChannel(legacyId);
+          } catch (_) {}
+        }
         await androidImpl?.createNotificationChannel(
           const AndroidNotificationChannel(
             _adhanChannelId,
@@ -96,6 +107,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
             importance: Importance.max,
             sound: RawResourceAndroidNotificationSound('adhan_madina'),
             playSound: true,
+            enableVibration: true,
             audioAttributesUsage: AudioAttributesUsage.alarm,
           ),
         );
@@ -107,6 +119,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
             importance: Importance.high,
             sound: RawResourceAndroidNotificationSound('notification'),
             playSound: true,
+            enableVibration: true,
           ),
         );
       }
@@ -197,9 +210,27 @@ class LocalNotificationScheduler implements INotificationScheduler {
     if (!_initialized) return;
     await _plugin.show(
       9999,
-      'زاد المؤمن • تجربة التنبيه',
+      'زاد المؤمن • تجربة الأذان',
       'الإشعارات وصوت الأذان يعملان بنجاح على جهازك',
       _adhanNotificationDetails(),
+    );
+  }
+
+  @override
+  Future<void> scheduleTestAdhanInSeconds(int seconds) async {
+    await init();
+    if (!_initialized) return;
+    final scheduleMode = await _preferredScheduleMode(forAdhan: true);
+    final when = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
+    await _plugin.zonedSchedule(
+      9998,
+      'زاد المؤمن • اختبار الأذان المجدول',
+      'نجحت جدولة الأذان في الخلفية بدقة على جهازك',
+      when,
+      _adhanNotificationDetails(),
+      androidScheduleMode: scheduleMode,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
     );
   }
 
@@ -251,7 +282,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
     await init();
     if (!_initialized) return;
 
-    final scheduleMode = await _preferredScheduleMode();
+    final scheduleMode = await _preferredScheduleMode(forAdhan: true);
 
     final prayers = [
       (AlarmType.fajrAdhan, 'حان الآن موعد أذان الفجر', dayModel.fajrTimeModel.time),
@@ -289,12 +320,15 @@ class LocalNotificationScheduler implements INotificationScheduler {
     }
   }
 
-  Future<AndroidScheduleMode> _preferredScheduleMode() async {
+  Future<AndroidScheduleMode> _preferredScheduleMode({bool forAdhan = false}) async {
     if (!Platform.isAndroid) return AndroidScheduleMode.exactAllowWhileIdle;
     final status = await checkPermissions();
-    return status.exactAlarmsGranted
-        ? AndroidScheduleMode.exactAllowWhileIdle
-        : AndroidScheduleMode.inexactAllowWhileIdle;
+    if (!status.exactAlarmsGranted) {
+      return AndroidScheduleMode.inexactAllowWhileIdle;
+    }
+    return forAdhan
+        ? AndroidScheduleMode.alarmClock
+        : AndroidScheduleMode.exactAllowWhileIdle;
   }
 
   Future<void> _schedulePeriodicAlarm(
@@ -362,6 +396,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
         audioAttributesUsage: AudioAttributesUsage.alarm,
         category: AndroidNotificationCategory.alarm,
         visibility: NotificationVisibility.public,
+        fullScreenIntent: true,
         actions: <AndroidNotificationAction>[
           AndroidNotificationAction(
             'stop_adhan',

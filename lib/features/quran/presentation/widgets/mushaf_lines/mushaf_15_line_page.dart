@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
@@ -273,6 +276,9 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final isShortLine = line.isCentered || line.words.length <= 4;
 
     final wordWidgets = <Widget>[];
+    final highlightRuns = <_WordHighlightSpec?>[];
+    bool hasContinuousHighlight = false;
+
     for (int i = 0; i < line.words.length; i++) {
       final word = line.words[i];
       final isSelectedAyah = hasSelectionOnPage &&
@@ -294,13 +300,12 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
         style: style,
       );
 
-      if (isSelectedAyah || showDiffHighlight || isMarkedAyah) {
-        final bg = isSelectedAyah ? selectedBg : (showDiffHighlight ? diffBg : markedBg);
+      if (showDiffHighlight) {
         wordWidget = DecoratedBox(
           decoration: BoxDecoration(
-            color: bg,
+            color: diffBg,
             borderRadius: BorderRadius.circular(4),
-            border: showDiffHighlight ? diffBorder : null,
+            border: diffBorder,
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
@@ -324,9 +329,49 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       }
 
       wordWidgets.add(wordWidget);
+      if (isSelectedAyah || isMarkedAyah) {
+        hasContinuousHighlight = true;
+        highlightRuns.add(
+          _WordHighlightSpec(
+            ayahKey: '${word.surahNumber}:${word.ayahNumber}',
+            color: isSelectedAyah ? selectedBg : markedBg,
+          ),
+        );
+      } else {
+        highlightRuns.add(null);
+      }
+
       if (isShortLine && i < line.words.length - 1) {
         wordWidgets.add(const SizedBox(width: 5));
+        final nextWord = line.words[i + 1];
+        final sameAyahAsNext =
+            nextWord.surahNumber == word.surahNumber && nextWord.ayahNumber == word.ayahNumber;
+        if (sameAyahAsNext && (isSelectedAyah || isMarkedAyah)) {
+          highlightRuns.add(
+            _WordHighlightSpec(
+              ayahKey: '${word.surahNumber}:${word.ayahNumber}',
+              color: isSelectedAyah ? selectedBg : markedBg,
+            ),
+          );
+        } else {
+          highlightRuns.add(null);
+        }
       }
+    }
+
+    Widget lineRow = Row(
+      textDirection: TextDirection.rtl,
+      mainAxisAlignment:
+          isShortLine ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
+      mainAxisSize: MainAxisSize.max,
+      children: wordWidgets,
+    );
+
+    if (hasContinuousHighlight) {
+      lineRow = _ContinuousAyahHighlightBox(
+        specs: highlightRuns,
+        child: lineRow,
+      );
     }
 
     return GestureDetector(
@@ -375,13 +420,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           alignment: Alignment.center,
           child: ConstrainedBox(
             constraints: BoxConstraints(minWidth: lineMaxWidth),
-            child: Row(
-              textDirection: TextDirection.rtl,
-              mainAxisAlignment:
-                  isShortLine ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
-              mainAxisSize: MainAxisSize.max,
-              children: wordWidgets,
-            ),
+            child: lineRow,
           ),
         ),
       ),
@@ -493,5 +532,126 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
         ),
       ),
     );
+  }
+}
+
+class _WordHighlightSpec {
+  final String ayahKey;
+  final Color color;
+
+  const _WordHighlightSpec({required this.ayahKey, required this.color});
+
+  @override
+  bool operator ==(Object other) =>
+      other is _WordHighlightSpec && ayahKey == other.ayahKey && color == other.color;
+
+  @override
+  int get hashCode => Object.hash(ayahKey, color);
+}
+
+/// Paints a seamless, continuous highlight background spanning all words AND
+/// inter-word spaces belonging to the same selected or marked ayah on a
+/// justified Mushaf line, without altering 15-line word justification.
+class _ContinuousAyahHighlightBox extends SingleChildRenderObjectWidget {
+  final List<_WordHighlightSpec?> specs;
+
+  const _ContinuousAyahHighlightBox({
+    required this.specs,
+    required super.child,
+  });
+
+  @override
+  _RenderContinuousAyahHighlightBox createRenderObject(BuildContext context) {
+    return _RenderContinuousAyahHighlightBox(specs: specs);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderContinuousAyahHighlightBox renderObject,
+  ) {
+    renderObject.specs = specs;
+  }
+}
+
+class _RenderContinuousAyahHighlightBox extends RenderProxyBox {
+  List<_WordHighlightSpec?> _specs;
+
+  _RenderContinuousAyahHighlightBox({required List<_WordHighlightSpec?> specs})
+      : _specs = specs;
+
+  set specs(List<_WordHighlightSpec?> value) {
+    if (_listEquals(_specs, value)) return;
+    _specs = value;
+    markNeedsPaint();
+  }
+
+  static bool _listEquals(List<_WordHighlightSpec?> a, List<_WordHighlightSpec?> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final flex = child;
+    if (flex is RenderFlex && _specs.isNotEmpty) {
+      final childRects = <Rect>[];
+      RenderBox? cursor = flex.firstChild;
+      while (cursor != null) {
+        final pd = cursor.parentData as FlexParentData;
+        childRects.add(
+          Rect.fromLTWH(
+            offset.dx + pd.offset.dx,
+            offset.dy + pd.offset.dy,
+            cursor.size.width,
+            cursor.size.height,
+          ),
+        );
+        cursor = pd.nextSibling;
+      }
+
+      final count = math.min(childRects.length, _specs.length);
+      final paint = Paint()..style = PaintingStyle.fill;
+
+      int i = 0;
+      while (i < count) {
+        final spec = _specs[i];
+        if (spec == null) {
+          i++;
+          continue;
+        }
+
+        double minLeft = childRects[i].left;
+        double maxRight = childRects[i].right;
+        double minTop = childRects[i].top;
+        double maxBottom = childRects[i].bottom;
+
+        int j = i + 1;
+        while (j < count && _specs[j] == spec) {
+          final r = childRects[j];
+          if (r.left < minLeft) minLeft = r.left;
+          if (r.right > maxRight) maxRight = r.right;
+          if (r.top < minTop) minTop = r.top;
+          if (r.bottom > maxBottom) maxBottom = r.bottom;
+          j++;
+        }
+
+        paint.color = spec.color;
+        final runRect = RRect.fromLTRBR(
+          minLeft - 3,
+          minTop,
+          maxRight + 3,
+          maxBottom,
+          const Radius.circular(6),
+        );
+        context.canvas.drawRRect(runRect, paint);
+        i = j;
+      }
+    }
+
+    super.paint(context, offset);
   }
 }

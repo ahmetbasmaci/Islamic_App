@@ -4,9 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:zad_almumin/core/helpers/dialogs_helper.dart';
-import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
-import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 import 'package:zad_almumin/src/injection_container.dart';
@@ -248,9 +247,41 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void endDrawerSavedItemPressed(int page) {
-    goToPage(page);
+    openBookmarkedPage(page);
+  }
 
-    NavigatorHelper.pop();
+  void openBookmarkedPage(int pageNumber) {
+    if (pageNumber <= 0) return;
+    goToPage(pageNumber - 1);
+    hideSelectedAyah();
+    AppConstants.scaffoldKey.currentState?.closeDrawer();
+  }
+
+  void openBookmarkedAyah(Ayah ayah) {
+    if (ayah.page <= 0) return;
+    goToPage(ayah.page - 1);
+    updateSelectedAyah(ayah);
+    AppConstants.scaffoldKey.currentState?.closeDrawer();
+  }
+
+  void removeMarkedPage(int pageNumber) async {
+    final markedList = List<MarkedPage>.from(state.markedPages)
+      ..removeWhere((element) => element.pageNumber == pageNumber);
+    await quranDataRepository.savedMarkedPages(markedList);
+    emit(state.copyWith(markedPages: markedList));
+    ToatsHelper.show('تمت إزالة الصفحة من الإشارات المرجعية');
+  }
+
+  void removeMarkedAyah(Ayah ayah) async {
+    final markedList = List<Ayah>.from(state.markedAyahs)
+      ..removeWhere(
+        (element) =>
+            element.surahNumber == ayah.surahNumber &&
+            element.number == ayah.number,
+      );
+    await quranDataRepository.savedMarkedAyahs(markedList);
+    emit(state.copyWith(markedAyahs: markedList));
+    ToatsHelper.show('تمت إزالة الآية من الإشارات المرجعية');
   }
 
   int _resolveInitialPageIndex(bool showInKahf) {
@@ -376,23 +407,9 @@ class QuranCubit extends Cubit<QuranState> {
   }
 
   void changeShowTafseerPage() async {
-    var result = await tafseerManagerRepository.getSelectedTafseerId;
-
-    result.fold(
-      (l) => emit(state.copyWith(message: l.message)),
-      (selectedTafseerId) {
-        if (selectedTafseerId.arabicId == 0 && selectedTafseerId.englishId == 0) {
-          ToatsHelper.show('يجب اختيار تفسير اولا');
-          NavigatorHelper.pushNamed(AppRoutes.tafseer);
-          return;
-        }
-        emit(
-          state.copyWith(
-            showTafseerPage: !state.showTafseerPage,
-          ),
-        );
-      },
-    );
+    final nextMode = !state.showTafseerPage;
+    quranDataRepository.saveQuranTafsserMode(nextMode);
+    emit(state.copyWith(showTafseerPage: nextMode));
   }
 
   double get _getSavedQuranFontSize {
