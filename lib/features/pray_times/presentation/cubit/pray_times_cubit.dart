@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/params/params.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
@@ -55,15 +56,69 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     );
   }
 
+  static const int minPrayerMinuteOffset = -5;
+  static const int maxPrayerMinuteOffset = 5;
+
+  Map<PrayTimeType, int> get prayerMinuteOffsets {
+    final raw = localStorage?.read(AppStorageKeys.prayerMinuteOffsets);
+    final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    int readOffset(PrayTimeType type) {
+      final value = map[type.name];
+      if (value is num) {
+        return value.toInt().clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset);
+      }
+      return 0;
+    }
+
+    return {
+      PrayTimeType.fajr: readOffset(PrayTimeType.fajr),
+      PrayTimeType.duhr: readOffset(PrayTimeType.duhr),
+      PrayTimeType.asr: readOffset(PrayTimeType.asr),
+      PrayTimeType.maghrib: readOffset(PrayTimeType.maghrib),
+      PrayTimeType.isha: readOffset(PrayTimeType.isha),
+    };
+  }
+
+  bool get hasAnyPrayerMinuteOffset =>
+      prayerMinuteOffsets.values.any((offset) => offset != 0);
+
+  Future<void> updatePrayerMinuteOffsets(Map<PrayTimeType, int> offsets) async {
+    final serialized = <String, int>{
+      for (final entry in offsets.entries)
+        entry.key.name: entry.value.clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset),
+    };
+    await localStorage?.write(AppStorageKeys.prayerMinuteOffsets, serialized);
+    await _updatePrayerTimes(currentPageDate);
+  }
+
+  PraiesInDayModel _applySavedOffsets(PraiesInDayModel raw) {
+    final offsets = prayerMinuteOffsets;
+    return raw.withMinuteOffsets(
+      fajrOffset: offsets[PrayTimeType.fajr] ?? 0,
+      duhrOffset: offsets[PrayTimeType.duhr] ?? 0,
+      asrOffset: offsets[PrayTimeType.asr] ?? 0,
+      maghribOffset: offsets[PrayTimeType.maghrib] ?? 0,
+      ishaOffset: offsets[PrayTimeType.isha] ?? 0,
+    );
+  }
+
   Future<void> updateCalculationSettings({
     CalculationMethod? method,
     Madhab? madhab,
+    Map<PrayTimeType, int>? minuteOffsets,
   }) async {
     if (method != null) {
       await localStorage?.write(AppStorageKeys.prayerCalculationMethod, method.name);
     }
     if (madhab != null) {
       await localStorage?.write(AppStorageKeys.prayerMadhab, madhab.name);
+    }
+    if (minuteOffsets != null) {
+      final serialized = <String, int>{
+        for (final entry in minuteOffsets.entries)
+          entry.key.name: entry.value.clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset),
+      };
+      await localStorage?.write(AppStorageKeys.prayerMinuteOffsets, serialized);
     }
     await _updatePrayerTimes(currentPageDate);
   }
@@ -144,6 +199,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       dayModel,
       enabledMap: _readAdhanEnabledMap(),
     );
+    await PrayerBarHelper.syncPrayerBar(dayModel);
   }
 
   Map<AlarmType, bool> _readAdhanEnabledMap() {
@@ -181,12 +237,14 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       await _saveLastLocation(position.latitude, position.longitude);
     } else {
       final fallback = _loadSavedOrDefaultPosition();
-      final offlineDay = PraiesInDayModel.fromOfflineCalculation(
-        latitude: fallback.$1,
-        longitude: fallback.$2,
-        date: date,
-        method: selectedMethod,
-        madhab: selectedMadhab,
+      final offlineDay = _applySavedOffsets(
+        PraiesInDayModel.fromOfflineCalculation(
+          latitude: fallback.$1,
+          longitude: fallback.$2,
+          date: date,
+          method: selectedMethod,
+          madhab: selectedMadhab,
+        ),
       );
       final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
       _markNextPrayer(dayModel, DateTime.now());
@@ -202,6 +260,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
           dayModel,
           enabledMap: _readAdhanEnabledMap(),
         ));
+        unawaited(PrayerBarHelper.syncPrayerBar(dayModel));
       }
       _startCountdownTimer();
       return;
@@ -218,11 +277,13 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
 
     result.fold(
       (failure) {
-        final offlineDay = PraiesInDayModel.fromPositionOffline(
-          position: position!,
-          date: date,
-          method: selectedMethod,
-          madhab: selectedMadhab,
+        final offlineDay = _applySavedOffsets(
+          PraiesInDayModel.fromPositionOffline(
+            position: position!,
+            date: date,
+            method: selectedMethod,
+            madhab: selectedMadhab,
+          ),
         );
         final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
         _markNextPrayer(dayModel, DateTime.now());
@@ -236,10 +297,12 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
             dayModel,
             enabledMap: _readAdhanEnabledMap(),
           ));
+          unawaited(PrayerBarHelper.syncPrayerBar(dayModel));
         }
       },
       (praiesInDayModel) {
-        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(praiesInDayModel);
+        final adjusted = _applySavedOffsets(praiesInDayModel);
+        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(adjusted);
         _markNextPrayer(dayModel, DateTime.now());
         emit(state.copyWith(
           isLoading: false,
@@ -251,6 +314,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
             dayModel,
             enabledMap: _readAdhanEnabledMap(),
           ));
+          unawaited(PrayerBarHelper.syncPrayerBar(dayModel));
         }
       },
     );

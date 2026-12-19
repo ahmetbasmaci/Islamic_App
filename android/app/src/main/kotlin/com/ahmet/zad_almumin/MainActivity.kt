@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     companion object {
         private const val POWER_CHANNEL = "com.ahmet.zad_almumin/device_power"
+        private const val PRAYER_BAR_CHANNEL = "com.ahmet.zad_almumin/prayer_bar"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -77,6 +78,47 @@ class MainActivity : AudioServiceActivity() {
                     "openExactAlarmSettings" -> {
                         openExactAlarmSettings()
                         result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PRAYER_BAR_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "updateAndStart" -> {
+                        val fajr = call.argument<String>("fajr") ?: "05:00"
+                        val duhr = call.argument<String>("duhr") ?: "12:15"
+                        val asr = call.argument<String>("asr") ?: "15:30"
+                        val maghrib = call.argument<String>("maghrib") ?: "18:00"
+                        val isha = call.argument<String>("isha") ?: "19:30"
+                        val hijri = call.argument<String>("hijri") ?: ""
+                        val enabled = call.argument<Boolean>("enabled") ?: PrayerBarService.isEnabled(this)
+                        PrayerBarService.saveSchedule(
+                            context = this,
+                            fajr = fajr,
+                            duhr = duhr,
+                            asr = asr,
+                            maghrib = maghrib,
+                            isha = isha,
+                            hijri = hijri,
+                            enabled = enabled,
+                        )
+                        PrayerBarService.startOrUpdate(this)
+                        result.success(true)
+                    }
+                    "setEnabled" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: true
+                        PrayerBarService.setEnabledFlag(this, enabled)
+                        if (enabled) {
+                            PrayerBarService.startOrUpdate(this)
+                        } else {
+                            PrayerBarService.stop(this)
+                        }
+                        result.success(true)
+                    }
+                    "isEnabled" -> {
+                        result.success(PrayerBarService.isEnabled(this))
                     }
                     else -> result.notImplemented()
                 }

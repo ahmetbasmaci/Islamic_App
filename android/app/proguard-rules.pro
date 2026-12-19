@@ -1,3 +1,6 @@
+# Keep app native services & receivers
+-keep class com.ahmet.zad_almumin.** { *; }
+
 # Keep Flutter & plugin classes safe under R8 shrinking
 -keep class io.flutter.app.** { *; }
 -keep class io.flutter.plugin.** { *; }

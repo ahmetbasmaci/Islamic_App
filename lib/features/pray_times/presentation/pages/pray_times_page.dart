@@ -10,6 +10,7 @@ import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/packages/location_detector/location_detector.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
@@ -17,6 +18,7 @@ import '../../../../core/widget/app_scaffold.dart';
 import '../widgets/next_prev_days_arrows.dart';
 import '../widgets/pray_time_left_card.dart';
 import '../widgets/pray_times_info.dart';
+import '../widgets/prayer_minute_offsets_sheet.dart';
 
 class PrayTimesPage extends StatefulWidget {
   const PrayTimesPage({super.key});
@@ -167,6 +169,7 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
     final cubit = context.read<PrayTimesCubit>();
     var selectedMethod = cubit.selectedMethod;
     var selectedMadhab = cubit.selectedMadhab;
+    final localOffsets = Map<PrayTimeType, int>.from(cubit.prayerMinuteOffsets);
 
     const methodLabels = <CalculationMethod, String>{
       CalculationMethod.muslim_world_league: 'رابطة العالم الإسلامي',
@@ -179,84 +182,112 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
 
     await showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       builder: (sheetContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final primary = context.themeColors.primary;
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'إعدادات حساب المواقيت',
-                      textAlign: TextAlign.center,
-                      style: context.theme.textTheme.titleMedium?.copyWith(color: primary),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'طريقة الحساب',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: primary,
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'إعدادات حساب المواقيت',
+                        textAlign: TextAlign.center,
+                        style: context.theme.textTheme.titleMedium?.copyWith(color: primary),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    AppModernDropdown<CalculationMethod>(
-                      value: methodLabels.containsKey(selectedMethod)
-                          ? selectedMethod
-                          : CalculationMethod.muslim_world_league,
-                      preferOpenUpward: true,
-                      leadingIcon: Icons.public_rounded,
-                      menuTitle: 'طريقة حساب المواقيت',
-                      maxMenuHeight: context.height * 0.45,
-                      items: methodLabels.entries
-                          .map(
-                            (e) => AppModernDropdownItem<CalculationMethod>(
-                              value: e.key,
-                              label: e.value,
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (val) => setModalState(() => selectedMethod = val),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'المذهب الفقهي (وقت العصر)',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                        color: primary,
+                      const SizedBox(height: 16),
+                      Text(
+                        'طريقة الحساب',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: primary,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    SegmentedButton<Madhab>(
-                      segments: const [
-                        ButtonSegment(value: Madhab.shafi, label: Text('الجمهور (الشافعي)')),
-                        ButtonSegment(value: Madhab.hanafi, label: Text('الحنفي')),
-                      ],
-                      selected: {selectedMadhab},
-                      onSelectionChanged: (set) {
-                        if (set.isNotEmpty) setModalState(() => selectedMadhab = set.first);
-                      },
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: () async {
-                        Navigator.of(sheetContext).pop();
-                        await cubit.updateCalculationSettings(
-                          method: selectedMethod,
-                          madhab: selectedMadhab,
-                        );
-                        ToatsHelper.show('تم تحديث طريقة الحساب وإعادة جدولة الأذان');
-                      },
-                      child: const Text('حفظ وتحديث المواقيت'),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      AppModernDropdown<CalculationMethod>(
+                        value: methodLabels.containsKey(selectedMethod)
+                            ? selectedMethod
+                            : CalculationMethod.muslim_world_league,
+                        preferOpenUpward: true,
+                        leadingIcon: Icons.public_rounded,
+                        menuTitle: 'طريقة حساب المواقيت',
+                        maxMenuHeight: context.height * 0.45,
+                        items: methodLabels.entries
+                            .map(
+                              (e) => AppModernDropdownItem<CalculationMethod>(
+                                value: e.key,
+                                label: e.value,
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) => setModalState(() => selectedMethod = val),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'المذهب الفقهي (وقت العصر)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SegmentedButton<Madhab>(
+                        segments: const [
+                          ButtonSegment(value: Madhab.shafi, label: Text('الجمهور (الشافعي)')),
+                          ButtonSegment(value: Madhab.hanafi, label: Text('الحنفي')),
+                        ],
+                        selected: {selectedMadhab},
+                        onSelectionChanged: (set) {
+                          if (set.isNotEmpty) setModalState(() => selectedMadhab = set.first);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'تعديل دقائق الأذان يدوياً (±٥ دقائق)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                          color: primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      PrayerMinuteOffsetsEditor(
+                        offsets: localOffsets,
+                        onChanged: (type, val) {
+                          setModalState(() => localOffsets[type] = val);
+                        },
+                        onResetAll: () {
+                          setModalState(() {
+                            for (final key in localOffsets.keys.toList()) {
+                              localOffsets[key] = 0;
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      ElevatedButton(
+                        onPressed: () async {
+                          Navigator.of(sheetContext).pop();
+                          await cubit.updateCalculationSettings(
+                            method: selectedMethod,
+                            madhab: selectedMadhab,
+                            minuteOffsets: localOffsets,
+                          );
+                          ToatsHelper.show('تم تحديث المواقيت وإعادة جدولة الأذان والبرداية');
+                        },
+                        child: const Text('حفظ وتحديث المواقيت'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );

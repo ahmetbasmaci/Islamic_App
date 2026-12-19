@@ -5,6 +5,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/extentions/enum_extentions.dart';
+import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
@@ -139,6 +140,37 @@ void main() {
         madhab: Madhab.hanafi,
       );
       expect(shafi.asrTime, isNot(equals(hanafi.asrTime)));
+    });
+
+    test('PrayerBarHelper formats Hijri date into Arabic month name and digits', () {
+      expect(PrayerBarHelper.formatArabicHijriDate('09-07-1448'), '٩ رجب ١٤٤٨ هـ');
+      expect(PrayerBarHelper.formatArabicHijriDate('01-09-1448'), '١ رمضان ١٤٤٨ هـ');
+    });
+
+    test('PraiesInDayModel.withMinuteOffsets shifts times cleanly across hour boundaries', () {
+      final base = PraiesInDayModel(
+        gregorianDate: '19-12-2026',
+        hijriDate: '09-07-1448',
+        fajrTime: '05:02',
+        sunTime: '06:45',
+        duhrTime: '12:30',
+        asrTime: '15:58',
+        maghribTime: '17:58',
+        ishaTime: '19:00',
+        dayName: 'Saturday',
+      );
+      final shifted = base.withMinuteOffsets(
+        fajrOffset: -5,
+        duhrOffset: 3,
+        asrOffset: 4,
+        maghribOffset: 5,
+        ishaOffset: -2,
+      );
+      expect(shifted.fajrTime, '04:57');
+      expect(shifted.duhrTime, '12:33');
+      expect(shifted.asrTime, '16:02');
+      expect(shifted.maghribTime, '18:03');
+      expect(shifted.ishaTime, '18:58');
     });
   });
 
