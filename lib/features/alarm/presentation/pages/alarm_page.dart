@@ -118,7 +118,13 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     if (!after.allGranted &&
         before.notificationsGranted == after.notificationsGranted &&
         before.exactAlarmsGranted == after.exactAlarmsGranted) {
-      await Geolocator.openAppSettings();
+      if (!after.notificationsGranted) {
+        await DevicePowerHelper.openNotificationSettings();
+      } else if (!after.exactAlarmsGranted) {
+        await DevicePowerHelper.openExactAlarmSettings();
+      } else {
+        await Geolocator.openAppSettings();
+      }
     } else if (after.allGranted) {
       final prayCubit = context.read<PrayTimesCubit>();
       await alarmCubit.syncAllAlarms(prayCubit.state.currentDayPrayDetailesModel);
@@ -145,14 +151,15 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
           tooltip: 'تجربة تنبيه الأذان',
           icon: const Icon(Icons.notifications_active_outlined),
           onPressed: () async {
-            final status = await context.read<AlarmCubit>().checkPermissions();
+            final alarmCubit = context.read<AlarmCubit>();
+            final status = await alarmCubit.checkPermissions();
             if (!status.notificationsGranted) {
               await _handleFixPermissions();
               return;
             }
-            if (!context.mounted) return;
-            await context.read<AlarmCubit>().showTestAdhanNotification();
-            ToatsHelper.show('تم إرسال تنبيه تجريبي بصوت الأذان');
+            await alarmCubit.showTestAdhanNotification();
+            await alarmCubit.scheduleTestAdhanInSeconds(5);
+            ToatsHelper.show('تم إرسال تجربة الأذان الفورية وسيصل اختبار مجدول بعد ٥ ثوانٍ');
           },
         ),
       ],
@@ -195,6 +202,7 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                   }
                 },
                 onOpenXiaomiAutostart: () => DevicePowerHelper.openXiaomiAutostartSettings(),
+                onOpenNotificationSettings: () => DevicePowerHelper.openNotificationSettings(),
               ),
             ],
           );
@@ -209,11 +217,13 @@ class _BatteryReliabilityCard extends StatelessWidget {
     required this.isBatteryExempt,
     required this.onRequestBatteryExemption,
     required this.onOpenXiaomiAutostart,
+    required this.onOpenNotificationSettings,
   });
 
   final bool isBatteryExempt;
   final VoidCallback onRequestBatteryExemption;
   final VoidCallback onOpenXiaomiAutostart;
+  final VoidCallback onOpenNotificationSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -307,6 +317,17 @@ class _BatteryReliabilityCard extends StatelessWidget {
                 onPressed: onOpenXiaomiAutostart,
                 icon: const Icon(Icons.bolt_rounded, size: 17),
                 label: const Text('التشغيل التلقائي (شاومي)'),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  foregroundColor: primary,
+                  side: BorderSide(color: primary.withValues(alpha: 0.4)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: onOpenNotificationSettings,
+                icon: const Icon(Icons.notifications_active_outlined, size: 17),
+                label: const Text('إعدادات إشعارات التطبيق'),
               ),
             ],
           ),

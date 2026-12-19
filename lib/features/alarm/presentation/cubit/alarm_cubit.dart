@@ -50,6 +50,10 @@ class AlarmCubit extends Cubit<AlarmState> {
     await _notificationScheduler?.showTestAdhanNotification();
   }
 
+  Future<void> scheduleTestAdhanInSeconds(int seconds) async {
+    await _notificationScheduler?.scheduleTestAdhanInSeconds(seconds);
+  }
+
   AlarmPartModel getAlarmPart(AlarmPart aLarmType) {
     final result = _getAlarmPartDataUseCase.call(
       GetAlarmDataPartParams(aLarmType: aLarmType),

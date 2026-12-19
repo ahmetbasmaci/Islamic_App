@@ -32,4 +32,18 @@ class DevicePowerHelper {
       await _channel.invokeMethod('openXiaomiAutostartSettings');
     } catch (_) {}
   }
+
+  static Future<void> openNotificationSettings() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod('openNotificationSettings');
+    } catch (_) {}
+  }
+
+  static Future<void> openExactAlarmSettings() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod('openExactAlarmSettings');
+    } catch (_) {}
+  }
 }

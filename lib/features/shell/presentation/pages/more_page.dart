@@ -29,7 +29,7 @@ class MorePage extends StatelessWidget {
             final isDark = state.theme.brightness == Brightness.dark;
             return IconButton(
               tooltip: strings.changeTheme,
-              icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+              icon: Icon(isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
               onPressed: () => context.read<ThemeCubit>().triggerTheme(),
             );
           },

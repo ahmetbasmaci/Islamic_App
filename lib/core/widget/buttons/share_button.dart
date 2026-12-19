@@ -18,7 +18,7 @@ class ShareButton extends StatelessWidget {
 
         onDone?.call();
       },
-      icon: AnimatedSwitcher(duration: const Duration(milliseconds: 300), child: AppIcons.share),
+      icon: const AnimatedSwitcher(duration: Duration(milliseconds: 300), child: AppIcons.share),
     );
   }
 }

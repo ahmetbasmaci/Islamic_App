@@ -42,10 +42,14 @@ class FavoriteSearchDelegate extends SearchDelegate {
 
   @override
   List<Widget>? buildActions(BuildContext context) =>
-      [IconButton(icon: const Icon(Icons.arrow_forward), onPressed: () => close(context, null))];
+      [
+        if (query.isNotEmpty)
+          IconButton(icon: const Icon(Icons.close_rounded), onPressed: () => query = ''),
+      ];
 
   @override //back button
-  Widget? buildLeading(BuildContext context) => IconButton(icon: const Icon(Icons.close), onPressed: () => query = '');
+  Widget? buildLeading(BuildContext context) =>
+      IconButton(icon: const Icon(Icons.arrow_back_rounded), onPressed: () => close(context, null));
 
   @override
   Widget buildResults(BuildContext context) => _body();

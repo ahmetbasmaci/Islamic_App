@@ -231,7 +231,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                   onChanged: cubit.updateSearchQuery,
                   decoration: const InputDecoration(
                     hintText: 'بحث بكلمة أو آية...',
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    prefixIcon: Icon(Icons.search_rounded, size: 18),
                     contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   ),
                 ),
@@ -476,7 +476,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.arrow_back, size: 14, color: diffAccent),
+                              child: Icon(Icons.arrow_back_rounded, size: 14, color: diffAccent),
                             ),
                             Text(
                               ex.shubahWord,

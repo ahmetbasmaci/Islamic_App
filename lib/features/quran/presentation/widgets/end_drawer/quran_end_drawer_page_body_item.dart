@@ -15,12 +15,12 @@ class QuranEndDrawerPageBodyItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scrollbar(
       child: ListView.builder(
-        shrinkWrap: true,
+        padding: const EdgeInsets.only(top: 4, bottom: 16),
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         itemCount: itemsCount,
         itemBuilder: (context, index) {
           return Padding(
-            padding: EdgeInsets.only(bottom: index != itemsCount - 1 ? 10 : 0),
+            padding: EdgeInsets.only(bottom: index != itemsCount - 1 ? 8 : 0),
             child: AnimatedListItemDownToUp(
               index: index,
               child: itemChild(index),
