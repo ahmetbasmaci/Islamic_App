@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
@@ -36,6 +37,64 @@ class MushafQiraahToolbar extends StatelessWidget {
               child: Row(
                 children: [
                   _riwayahSegmentedToggle(context, state, cubit, primary, isDark),
+                  const SizedBox(width: 8),
+                  FilterChip(
+                    visualDensity: VisualDensity.compact,
+                    selected: state.isMemorizationActive,
+                    selectedColor: primary.withValues(alpha: 0.16),
+                    checkmarkColor: primary,
+                    avatar: state.isMemorizationActive
+                        ? null
+                        : Icon(Icons.visibility_off_outlined, size: 15, color: primary),
+                    side: BorderSide(
+                      color: state.isMemorizationActive
+                          ? primary.withValues(alpha: 0.55)
+                          : context.theme.dividerColor,
+                    ),
+                    label: Text(
+                      switch (state.memorizationMode) {
+                        MemorizationMaskMode.off => 'وضع التحفيظ',
+                        MemorizationMaskMode.hideAyahs => 'تحفيظ: إخفاء الآيات',
+                        MemorizationMaskMode.hideAlternateWords => 'تحفيظ: كلمات متبادلة',
+                      },
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: state.isMemorizationActive
+                            ? primary
+                            : context.themeColors.onBackground,
+                      ),
+                    ),
+                    onSelected: (_) {
+                      HapticFeedback.selectionClick();
+                      cubit.cycleMemorizationMode();
+                    },
+                  ),
+                  if (state.isMemorizationActive) ...[
+                    const SizedBox(width: 6),
+                    ActionChip(
+                      visualDensity: VisualDensity.compact,
+                      avatar: Icon(
+                        state.revealedMemorizationKeys.isEmpty
+                            ? Icons.visibility_rounded
+                            : Icons.visibility_off_rounded,
+                        size: 15,
+                        color: primary,
+                      ),
+                      label: Text(
+                        state.revealedMemorizationKeys.isEmpty ? 'كشف الصفحة' : 'إخفاء الكل',
+                        style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+                      ),
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        if (state.revealedMemorizationKeys.isEmpty) {
+                          cubit.revealAllOnPage(currentPage);
+                        } else {
+                          cubit.hideAllMemorization();
+                        }
+                      },
+                    ),
+                  ],
                   const SizedBox(width: 8),
                   FilterChip(
                     visualDensity: VisualDensity.compact,

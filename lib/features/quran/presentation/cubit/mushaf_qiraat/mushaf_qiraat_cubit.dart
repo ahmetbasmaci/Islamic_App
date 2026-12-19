@@ -102,6 +102,56 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     emit(state.copyWith(showDiffsWithCounterpart: next));
   }
 
+  void cycleMemorizationMode() {
+    final nextMode = switch (state.memorizationMode) {
+      MemorizationMaskMode.off => MemorizationMaskMode.hideAyahs,
+      MemorizationMaskMode.hideAyahs => MemorizationMaskMode.hideAlternateWords,
+      MemorizationMaskMode.hideAlternateWords => MemorizationMaskMode.off,
+    };
+    emit(state.copyWith(
+      memorizationMode: nextMode,
+      revealedMemorizationKeys: const <String>{},
+    ));
+  }
+
+  void setMemorizationMode(MemorizationMaskMode mode) {
+    emit(state.copyWith(
+      memorizationMode: mode,
+      revealedMemorizationKeys: const <String>{},
+    ));
+  }
+
+  void toggleRevealMemorizationWord(MushafWord word) {
+    if (!state.isMemorizationActive || word.isAyahEnd) return;
+    final key = state.memorizationKeyForWord(word);
+    final updated = Set<String>.from(state.revealedMemorizationKeys);
+    if (updated.contains(key)) {
+      updated.remove(key);
+    } else {
+      updated.add(key);
+    }
+    emit(state.copyWith(revealedMemorizationKeys: updated));
+  }
+
+  void revealAllOnPage(int pageNumber) {
+    final layout = getCachedPageSync(pageNumber);
+    if (layout == null || !state.isMemorizationActive) return;
+    final updated = Set<String>.from(state.revealedMemorizationKeys);
+    for (final line in layout.lines) {
+      for (final word in line.words) {
+        if (!word.isAyahEnd) {
+          updated.add(state.memorizationKeyForWord(word));
+        }
+      }
+    }
+    emit(state.copyWith(revealedMemorizationKeys: updated));
+  }
+
+  void hideAllMemorization() {
+    if (state.revealedMemorizationKeys.isEmpty) return;
+    emit(state.copyWith(revealedMemorizationKeys: const <String>{}));
+  }
+
   Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber) {
     return _dataSource.getPageDiffs(pageNumber);
   }
