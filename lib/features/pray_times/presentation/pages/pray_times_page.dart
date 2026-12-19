@@ -5,9 +5,11 @@ import 'package:geolocator/geolocator.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/packages/location_detector/location_detector.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/utils/app_router.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../../core/widget/app_scaffold.dart';
@@ -266,6 +268,11 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
       usePadding: false,
       isRootTab: true,
       actions: [
+        IconButton(
+          tooltip: 'بوصلة القبلة',
+          icon: const Icon(Icons.explore_outlined),
+          onPressed: () => NavigatorHelper.pushNamed(AppRoutes.qibla),
+        ),
         IconButton(
           tooltip: 'طريقة الحساب والمذهب',
           icon: const Icon(Icons.tune_rounded),

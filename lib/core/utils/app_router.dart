@@ -6,6 +6,7 @@ import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/pages/favorite_page.dart';
+import 'package:zad_almumin/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/presentation/pages/quran_questions_page.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/main_shell_page.dart';
@@ -34,6 +35,7 @@ enum AppRoutes {
   settings("/settings"),
   azkar("/azkar"),
   alarm("/alarm"),
+  qibla("/qibla"),
   qiraatGuide("/qiraatGuide"),
   tafseer("/tafseer"),
   quranReaderSurahDownloadScreen("/quranReaderSurahDownloadScreen"),
@@ -164,6 +166,18 @@ GoRouter appRouter = GoRouter(
         child: BlocProvider(
           create: (context) => GetItManager.instance.alarmCubit,
           child: const AlarmPage(),
+        ),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.qibla.path,
+      name: AppRoutes.qibla.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: QiblaPage(
+          locationDetector: GetItManager.instance.locationDetector,
+          localStorage: GetItManager.instance.localStorage,
         ),
       ),
     ),

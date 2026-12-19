@@ -81,6 +81,15 @@ class MorePage extends StatelessWidget {
               title: isAr ? 'العبادات والمحفوظات' : 'Worship & Saved',
               items: [
                 _MoreMenuItem(
+                  title: isAr ? 'بوصلة القبلة' : 'Qibla Compass',
+                  subtitle: isAr
+                      ? 'تحديد اتجاه الكعبة المشرفة بدقة وبدون إنترنت'
+                      : 'Offline Qibla direction compass',
+                  icon: Icons.explore_outlined,
+                  accent: context.themeColors.primary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.qibla),
+                ),
+                _MoreMenuItem(
                   title: strings.alarm,
                   subtitle: isAr
                       ? 'تنبيهات الأذان، أذكار الصباح والمساء، الكهف، والصيام'

@@ -67,6 +67,8 @@ class GetItManager {
   AppDeveloperCubit get appDeveloperCubit => _sl<AppDeveloperCubit>();
   FavoriteCubit get favoriteCubit => _sl<FavoriteCubit>();
   FavoriteButtonCubit get favoriteButtonCubit => _sl<FavoriteButtonCubit>();
+  ILocationDetector get locationDetector => _sl<ILocationDetector>();
+  ILocalStorage get localStorage => _sl<ILocalStorage>();
 
   final _sl = GetIt.instance;
 
