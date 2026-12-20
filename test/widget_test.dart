@@ -474,5 +474,22 @@ void main() {
       expect(File('assets/database/quran/readers_url.json').existsSync(), isFalse);
       expect(File('assets/database/tafseer/tafseers_manager_all.json').existsSync(), isFalse);
     });
+
+    test('Yasser Salama (Hadr) bundled timings asset covers all 114 surahs cleanly', () {
+      expect(Mp3QuranTimingService.hasExactAyahTiming(QuranReader.yaserAlsalamahHadr), isTrue);
+      expect(
+        Mp3QuranTimingService.surahMp3Url(QuranReader.yaserAlsalamahHadr, 1),
+        'https://media.way2quran.com/yasser-salama/hafs-an-asim/hadr/001.mp3',
+      );
+      final raw = json.decode(
+        File('assets/database/quran/yasser_salama_hadr_timings.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final surahs = raw['surahs'] as Map<String, dynamic>;
+      expect(surahs.length, 114);
+      final s1 = surahs['1'] as List<dynamic>;
+      expect(s1.length, 7);
+      final s99 = surahs['99'] as List<dynamic>;
+      expect(s99.length, greaterThanOrEqualTo(8));
+    });
   });
 }

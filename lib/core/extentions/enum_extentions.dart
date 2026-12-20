@@ -97,6 +97,8 @@ extension QuranReadersExtentions on QuranReader {
         return AppStrings.of(AppConstants.context).yaserAldosary;
       case QuranReader.yaserAlsalamah:
         return AppStrings.of(AppConstants.context).yaserAlsalamah;
+      case QuranReader.yaserAlsalamahHadr:
+        return AppStrings.of(AppConstants.context).yaserAlsalamahHadr;
       case QuranReader.ibrahimAldosary:
         return AppStrings.of(AppConstants.context).ibrahimAldosary;
       case QuranReader.aymanSwaid:

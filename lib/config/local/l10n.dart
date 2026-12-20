@@ -7726,11 +7726,21 @@ class AppStrings {
     );
   }
 
-  /// `Yaser Alsalamah`
+  /// `Yasser Salama`
   String get yaserAlsalamah {
     return Intl.message(
-      "Yaser Alsalamah",
+      "Yasser Salama",
       name: 'yaserAlsalamah',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Yasser Salama (Hadr)`
+  String get yaserAlsalamahHadr {
+    return Intl.message(
+      "Yasser Salama (Hadr)",
+      name: 'yaserAlsalamahHadr',
       desc: '',
       args: [],
     );
