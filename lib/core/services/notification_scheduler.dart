@@ -311,7 +311,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
       final offset = DateTime.now().timeZoneOffset;
       tz.setLocalLocation(_resolveLocationForOffset(offset));
 
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidInit = AndroidInitializationSettings('@drawable/ic_stat_zad_almumin');
       const darwinInit = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,
