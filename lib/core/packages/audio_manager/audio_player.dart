@@ -1,15 +1,22 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as just_audio;
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 import '../../../features/quran/quran.dart';
 import 'audio_manager.dart';
 import 'background_audio_bootstrap.dart';
 
 abstract class IAudioPlayer {
+  static const double minSpeed = 1.0;
+  static const double maxSpeed = 1.5;
+  static const List<double> speedPresets = [1.0, 1.15, 1.25, 1.35, 1.5];
+
   Future<bool> playPauseSingleAudio(AudioFile audioFile, Function onComplate);
   Future<bool> playPauseMultibleAudio(
     List<AudioFile> audioFiles,
@@ -31,6 +38,10 @@ abstract class IAudioPlayer {
   Future<AudioStreamModel> streamPosition();
   Stream<Duration> get livePositionStream;
   Stream<Duration?> get liveDurationStream;
+  double get playbackSpeed;
+  ValueListenable<double> get playbackSpeedListenable;
+  Future<void> setPlaybackSpeed(double speed);
+  Future<double> cyclePlaybackSpeed();
   bool get isPlaying;
 }
 
@@ -47,11 +58,58 @@ class AudioPlayer implements IAudioPlayer {
   List<AyahTimingSegment> _activeTimings = const [];
   Map<int, Ayah> _activeTimingAyahByNum = const {};
   int? _lastTimedAyahNum;
+  late final ValueNotifier<double> _speedNotifier = ValueNotifier<double>(_readSavedSpeed());
+
+  static double _readSavedSpeed() {
+    try {
+      final raw = GetItManager.instance.localStorage.read<num>(AppStorageKeys.quranPlaybackSpeed);
+      if (raw != null) {
+        return raw.toDouble().clamp(IAudioPlayer.minSpeed, IAudioPlayer.maxSpeed);
+      }
+    } catch (_) {}
+    return IAudioPlayer.minSpeed;
+  }
+
+  @override
+  double get playbackSpeed => _speedNotifier.value;
+
+  @override
+  ValueListenable<double> get playbackSpeedListenable => _speedNotifier;
+
+  @override
+  Future<void> setPlaybackSpeed(double speed) async {
+    final clamped = double.parse(
+      speed.clamp(IAudioPlayer.minSpeed, IAudioPlayer.maxSpeed).toStringAsFixed(2),
+    );
+    _speedNotifier.value = clamped;
+    try {
+      await GetItManager.instance.localStorage.write(AppStorageKeys.quranPlaybackSpeed, clamped);
+    } catch (_) {}
+    if (_playerInstance != null) {
+      await _playerInstance!.setSpeed(clamped);
+    }
+  }
+
+  @override
+  Future<double> cyclePlaybackSpeed() async {
+    const presets = IAudioPlayer.speedPresets;
+    final current = _speedNotifier.value;
+    double next = presets.first;
+    for (final p in presets) {
+      if (p > current + 0.01) {
+        next = p;
+        break;
+      }
+    }
+    await setPlaybackSpeed(next);
+    return next;
+  }
 
   Future<just_audio.AudioPlayer> _ensurePlayer() async {
     if (_playerInstance != null) return _playerInstance!;
     await BackgroundAudioBootstrap.ensureInitialized();
     _playerInstance = just_audio.AudioPlayer();
+    await _playerInstance!.setSpeed(_speedNotifier.value);
     return _playerInstance!;
   }
 
@@ -198,6 +256,7 @@ class AudioPlayer implements IAudioPlayer {
         ? just_audio.LoopMode.one
         : (loopPlaylist ? just_audio.LoopMode.all : just_audio.LoopMode.off);
     await player.setLoopMode(loopMode);
+    await player.setSpeed(_speedNotifier.value);
     await player.setAudioSources(
       sources,
       initialIndex: safeStartIndex,

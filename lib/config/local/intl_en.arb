@@ -660,6 +660,8 @@
   "quranPageRemovedFromBookmarks": "Page removed from bookmarks",
   "quranPageShortBadge": "p. {page}",
   "quranPageTafseerTooltip": "Page tafseer",
+  "quranPlaybackSpeedTitle": "Recitation speed",
+  "quranPlaybackSpeedTooltip": "Change recitation speed (1x – 1.5x)",
   "quranPreviousAyah": "Previous ayah",
   "quranQiraatGuideChip": "Qira'at principles & diffs",
   "quranReaderCacheCleared": "Reciter storage cleared",

@@ -6656,6 +6656,26 @@ class AppStrings {
     );
   }
 
+  /// `Recitation speed`
+  String get quranPlaybackSpeedTitle {
+    return Intl.message(
+      "Recitation speed",
+      name: 'quranPlaybackSpeedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change recitation speed (1x – 1.5x)`
+  String get quranPlaybackSpeedTooltip {
+    return Intl.message(
+      "Change recitation speed (1x – 1.5x)",
+      name: 'quranPlaybackSpeedTooltip',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Previous ayah`
   String get quranPreviousAyah {
     return Intl.message(

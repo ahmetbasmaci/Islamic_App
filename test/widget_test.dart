@@ -5,6 +5,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
 import 'package:zad_almumin/core/extentions/enum_extentions.dart';
+import 'package:zad_almumin/core/packages/audio_manager/audio_player.dart';
 import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
@@ -490,6 +491,17 @@ void main() {
       expect(s1.length, 7);
       final s99 = surahs['99'] as List<dynamic>;
       expect(s99.length, greaterThanOrEqualTo(8));
+    });
+
+    test('IAudioPlayer speed presets stay strictly within 1.0x to 1.5x', () {
+      expect(IAudioPlayer.minSpeed, 1.0);
+      expect(IAudioPlayer.maxSpeed, 1.5);
+      expect(IAudioPlayer.speedPresets.first, 1.0);
+      expect(IAudioPlayer.speedPresets.last, 1.5);
+      expect(
+        IAudioPlayer.speedPresets.every((s) => s >= 1.0 && s <= 1.5),
+        isTrue,
+      );
     });
   });
 }
