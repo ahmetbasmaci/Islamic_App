@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.IBinder
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import java.util.Calendar
 
 /**
@@ -435,7 +436,8 @@ class PrayerBarService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_zad_almumin)
+            .setColor(ContextCompat.getColor(this, R.color.ic_launcher_background))
             .setContentTitle("${snap.headline} • ${snap.hijriLabel}")
             .setContentText("${snap.badgeText} — ${snap.subtitle}")
             .setCustomContentView(collapsedView)

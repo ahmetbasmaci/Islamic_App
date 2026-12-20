@@ -33,6 +33,7 @@ class BackgroundAudioBootstrap {
       await JustAudioBackground.init(
         androidNotificationChannelId: 'com.ahmet.zad_almumin.channel.audio',
         androidNotificationChannelName: _resolveChannelName(),
+        androidNotificationIcon: 'drawable/ic_stat_zad_almumin',
         androidNotificationOngoing: true,
         androidStopForegroundOnPause: true,
       );
