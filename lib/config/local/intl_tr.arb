@@ -660,6 +660,8 @@
   "quranPageRemovedFromBookmarks": "Sayfa yer imlerinden kaldırıldı",
   "quranPageShortBadge": "s. {page}",
   "quranPageTafseerTooltip": "Sayfa tefsiri",
+  "quranPlaybackSpeedTitle": "Tilavet hızı",
+  "quranPlaybackSpeedTooltip": "Tilavet hızını değiştir (1x – 1.5x)",
   "quranPreviousAyah": "Önceki ayet",
   "quranQiraatGuideChip": "Kıraat usul ve farkları",
   "quranReaderCacheCleared": "Kari önbelleği başarıyla temizlendi",

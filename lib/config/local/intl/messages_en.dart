@@ -773,6 +773,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranPageRemovedFromBookmarks": MessageLookupByLibrary.simpleMessage("Page removed from bookmarks"),
         "quranPageShortBadge": m72,
         "quranPageTafseerTooltip": MessageLookupByLibrary.simpleMessage("Page tafseer"),
+        "quranPlaybackSpeedTitle": MessageLookupByLibrary.simpleMessage("Recitation speed"),
+        "quranPlaybackSpeedTooltip": MessageLookupByLibrary.simpleMessage("Change recitation speed (1x – 1.5x)"),
         "quranPreviousAyah": MessageLookupByLibrary.simpleMessage("Previous ayah"),
         "quranQiraatGuideChip": MessageLookupByLibrary.simpleMessage("Qira'at principles & diffs"),
         "quranReaderCacheCleared": MessageLookupByLibrary.simpleMessage("Reciter storage cleared"),

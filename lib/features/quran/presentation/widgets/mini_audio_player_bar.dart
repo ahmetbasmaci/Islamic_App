@@ -62,7 +62,7 @@ class MiniQuranAudioBar extends StatelessWidget {
             : s.quranRecitationChannelName;
         final readerLabel = activeReader.translatedName;
         final hasAyahSkip = !activeReader.isSurahLevelAudio ||
-            Mp3QuranTimingService.timingReadId(activeReader) != null;
+            Mp3QuranTimingService.hasExactAyahTiming(activeReader);
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
@@ -159,6 +159,13 @@ class MiniQuranAudioBar extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 4),
+                          // Recitation speed cycle pill (1x – 1.5x)
+                          _MiniSpeedPill(
+                            primary: primary,
+                            onSurface: onSurface,
+                            tooltip: s.quranPlaybackSpeedTooltip,
+                          ),
+                          const SizedBox(width: 2),
                           // Previous ayah / -10s
                           _MiniIconButton(
                             icon: hasAyahSkip
@@ -232,6 +239,70 @@ class MiniQuranAudioBar extends StatelessWidget {
                       trackColor: border,
                     ),
                   ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MiniSpeedPill extends StatelessWidget {
+  const _MiniSpeedPill({
+    required this.primary,
+    required this.onSurface,
+    required this.tooltip,
+  });
+
+  final Color primary;
+  final Color onSurface;
+  final String tooltip;
+
+  static String formatSpeed(double speed) {
+    if ((speed - speed.roundToDouble()).abs() < 0.005) {
+      return '${speed.toInt()}x';
+    }
+    final text = speed.toStringAsFixed(2);
+    return '${text.endsWith('0') ? text.substring(0, text.length - 1) : text}x';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final audioPlayer = GetItManager.instance.audioPlayer;
+    return ValueListenableBuilder<double>(
+      valueListenable: audioPlayer.playbackSpeedListenable,
+      builder: (context, speed, _) {
+        final isFast = speed > 1.01;
+        return Tooltip(
+          message: tooltip,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              audioPlayer.cyclePlaybackSpeed();
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+              decoration: BoxDecoration(
+                color: isFast
+                    ? primary.withValues(alpha: 0.16)
+                    : onSurface.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: isFast
+                      ? primary.withValues(alpha: 0.45)
+                      : onSurface.withValues(alpha: 0.14),
+                ),
+              ),
+              child: Text(
+                formatSpeed(speed),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: isFast ? primary : onSurface.withValues(alpha: 0.78),
                 ),
               ),
             ),

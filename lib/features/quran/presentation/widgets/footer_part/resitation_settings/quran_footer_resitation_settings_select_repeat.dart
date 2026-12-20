@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/packages/audio_manager/audio_player.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 import '../../../../quran.dart';
 
 class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
@@ -20,6 +22,8 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _buildPlaybackSpeedSelector(context, s, primary),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   Icon(Icons.repeat_rounded, size: 17, color: primary),
@@ -68,6 +72,96 @@ class QuranFooterResitationSettingsSelectRepeat extends StatelessWidget {
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPlaybackSpeedSelector(
+    BuildContext context,
+    AppStrings s,
+    Color primary,
+  ) {
+    final audioPlayer = GetItManager.instance.audioPlayer;
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final onBg = context.themeColors.onBackground;
+
+    String formatSpeed(double speed) {
+      if ((speed - speed.roundToDouble()).abs() < 0.005) {
+        return '${speed.toInt()}x';
+      }
+      final text = speed.toStringAsFixed(2);
+      return '${text.endsWith('0') ? text.substring(0, text.length - 1) : text}x';
+    }
+
+    return ValueListenableBuilder<double>(
+      valueListenable: audioPlayer.playbackSpeedListenable,
+      builder: (context, currentSpeed, _) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.speed_rounded, size: 17, color: primary),
+                const SizedBox(width: 6),
+                Text(
+                  s.quranPlaybackSpeedTitle,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: onBg,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  formatSpeed(currentSpeed),
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: primary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: IAudioPlayer.speedPresets.map((speed) {
+                final selected = (currentSpeed - speed).abs() < 0.01;
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        audioPlayer.setPlaybackSpeed(speed);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 160),
+                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected ? primary : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: selected ? primary : border,
+                          ),
+                        ),
+                        child: Text(
+                          formatSpeed(speed),
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? Colors.white : onBg.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
         );
       },
     );

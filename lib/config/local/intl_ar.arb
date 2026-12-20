@@ -660,6 +660,8 @@
   "quranPageRemovedFromBookmarks": "تمت إزالة الصفحة من الإشارات المرجعية",
   "quranPageShortBadge": "ص {page}",
   "quranPageTafseerTooltip": "تفسير الصفحة",
+  "quranPlaybackSpeedTitle": "سرعة التلاوة",
+  "quranPlaybackSpeedTooltip": "تغيير سرعة التلاوة (١× – ١.٥×)",
   "quranPreviousAyah": "الآية السابقة",
   "quranQiraatGuideChip": "كتاب الأصول والفروقات",
   "quranReaderCacheCleared": "تم تفريغ ذاكرة القارئ بنجاح",

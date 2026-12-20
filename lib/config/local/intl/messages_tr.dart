@@ -773,6 +773,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranPageRemovedFromBookmarks": MessageLookupByLibrary.simpleMessage("Sayfa yer imlerinden kaldırıldı"),
         "quranPageShortBadge": m72,
         "quranPageTafseerTooltip": MessageLookupByLibrary.simpleMessage("Sayfa tefsiri"),
+        "quranPlaybackSpeedTitle": MessageLookupByLibrary.simpleMessage("Tilavet hızı"),
+        "quranPlaybackSpeedTooltip": MessageLookupByLibrary.simpleMessage("Tilavet hızını değiştir (1x – 1.5x)"),
         "quranPreviousAyah": MessageLookupByLibrary.simpleMessage("Önceki ayet"),
         "quranQiraatGuideChip": MessageLookupByLibrary.simpleMessage("Kıraat usul ve farkları"),
         "quranReaderCacheCleared": MessageLookupByLibrary.simpleMessage("Kari önbelleği başarıyla temizlendi"),
