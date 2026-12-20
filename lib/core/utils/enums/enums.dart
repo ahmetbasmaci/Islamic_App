@@ -68,6 +68,7 @@ enum WeekDays { saturday, sunday, monday, tuesday, wednesday, thursday, friday, 
 enum QuranReader {
   yaserAldosary,
   yaserAlsalamah,
+  yaserAlsalamahHadr,
   ibrahimAldosary,
   aymanSwaid,
   alhasri,

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
@@ -36,11 +37,13 @@ class Mp3QuranReciterSource {
   final int? timingReadId;
   final String folderUrl;
   final bool padSurahCode;
+  final String? bundledAssetPath;
 
   const Mp3QuranReciterSource({
     required this.timingReadId,
     required this.folderUrl,
     this.padSurahCode = true,
+    this.bundledAssetPath,
   });
 
   String surahUrl(int surahNumber) {
@@ -55,6 +58,7 @@ class Mp3QuranTimingService {
   Mp3QuranTimingService._();
 
   static final Map<String, List<AyahTimingSegment>> _memoryCache = {};
+  static final Map<String, Map<int, List<AyahTimingSegment>>> _bundledCache = {};
 
   static const Map<QuranReader, Mp3QuranReciterSource> _sources = {
     // --- Shu'bah 'an 'Asim (exact millisecond ayah-aligned reciters only) ---
@@ -79,6 +83,11 @@ class Mp3QuranTimingService {
     QuranReader.yaserAlsalamah: Mp3QuranReciterSource(
       timingReadId: 152,
       folderUrl: 'https://cdn.mp3quran.net/audio/yasser-salama/r1/',
+    ),
+    QuranReader.yaserAlsalamahHadr: Mp3QuranReciterSource(
+      timingReadId: null,
+      folderUrl: 'https://media.way2quran.com/yasser-salama/hafs-an-asim/hadr/',
+      bundledAssetPath: 'assets/database/quran/yasser_salama_hadr_timings.json',
     ),
     QuranReader.ibrahimAldosary: Mp3QuranReciterSource(
       timingReadId: 232,
@@ -168,7 +177,12 @@ class Mp3QuranTimingService {
 
   static bool supportsFullSurahStream(QuranReader reader) => _sources.containsKey(reader);
 
-  static bool hasExactAyahTiming(QuranReader reader) => _sources[reader]?.timingReadId != null;
+  static bool hasExactAyahTiming(QuranReader reader) {
+    final src = _sources[reader];
+    return src != null && (src.timingReadId != null || src.bundledAssetPath != null);
+  }
+
+  static String? bundledTimingAssetPath(QuranReader reader) => _sources[reader]?.bundledAssetPath;
 
   static String? surahMp3Url(QuranReader reader, int surahNumber) {
     return _sources[reader]?.surahUrl(surahNumber);
@@ -176,11 +190,18 @@ class Mp3QuranTimingService {
 
   static int? timingReadId(QuranReader reader) => _sources[reader]?.timingReadId;
 
-  /// Loads exact millisecond ayah timing segments from memory -> disk cache -> MP3Quran v3 API.
+  /// Loads exact millisecond ayah timing segments from bundled offline asset,
+  /// or memory -> disk cache -> MP3Quran v3 API.
   static Future<List<AyahTimingSegment>> getSurahTimings(
     QuranReader reader,
     int surahNumber,
   ) async {
+    final assetPath = bundledTimingAssetPath(reader);
+    if (assetPath != null) {
+      final surahMap = await _loadBundledAsset(assetPath);
+      return surahMap[surahNumber] ?? const [];
+    }
+
     final readId = timingReadId(reader);
     if (readId == null) return const [];
 
@@ -236,6 +257,38 @@ class Mp3QuranTimingService {
     } catch (_) {}
 
     return const [];
+  }
+
+  static Future<Map<int, List<AyahTimingSegment>>> _loadBundledAsset(String assetPath) async {
+    final cached = _bundledCache[assetPath];
+    if (cached != null) return cached;
+    try {
+      final raw = await rootBundle.loadString(assetPath);
+      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final surahsRaw = decoded['surahs'] as Map<String, dynamic>? ?? const {};
+      final parsed = <int, List<AyahTimingSegment>>{};
+      for (final entry in surahsRaw.entries) {
+        final sNum = int.tryParse(entry.key);
+        if (sNum == null) continue;
+        final rows = entry.value as List<dynamic>;
+        parsed[sNum] = rows
+            .whereType<List<dynamic>>()
+            .where((r) => r.length >= 3)
+            .map(
+              (r) => AyahTimingSegment(
+                ayahNumber: (r[0] as num).toInt(),
+                startMs: (r[1] as num).toInt(),
+                endMs: (r[2] as num).toInt(),
+              ),
+            )
+            .where((s) => s.ayahNumber > 0)
+            .toList(growable: false);
+      }
+      _bundledCache[assetPath] = parsed;
+      return parsed;
+    } catch (_) {
+      return const {};
+    }
   }
 
   /// Returns exact millisecond start time for [ayahNumber], or null if unavailable.

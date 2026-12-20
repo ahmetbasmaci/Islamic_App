@@ -16,6 +16,7 @@ class AyahApi implements IAyahApi {
   AyahApi() {
     _readersUrls = {
       QuranReader.yaserAlsalamah: "${_baseUrl}Yaser_Salamah_128kbps/",
+      QuranReader.yaserAlsalamahHadr: "${_baseUrl}Yaser_Salamah_128kbps/",
       QuranReader.yaserAldosary: "${_baseUrl}Yasser_Ad-Dussary_128kbps/",
       QuranReader.ibrahimAldosary: "${_baseUrl}warsh/warsh_ibrahim_aldosary_128kbps/",
       QuranReader.aymanSwaid: "${_baseUrl}Ayman_Sowaid_64kbps/",
