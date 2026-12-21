@@ -6196,6 +6196,16 @@ class AppStrings {
     );
   }
 
+  /// `Exit Hifz`
+  String get quranHifzExitShort {
+    return Intl.message(
+      "Exit Hifz",
+      name: 'quranHifzExitShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Hide all`
   String get quranHifzHideAll {
     return Intl.message(
