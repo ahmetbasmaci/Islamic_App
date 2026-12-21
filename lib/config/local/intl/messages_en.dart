@@ -727,6 +727,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranFullMushafAlreadyDownloaded": MessageLookupByLibrary.simpleMessage("The full Mushaf is already downloaded for this reciter"),
         "quranFullQuranBatchTitle": MessageLookupByLibrary.simpleMessage("the full Quran"),
         "quranFullSurahRecitation": MessageLookupByLibrary.simpleMessage("Full surah recitation"),
+        "quranHifzExitShort": MessageLookupByLibrary.simpleMessage("Exit Hifz"),
         "quranHifzHideAll": MessageLookupByLibrary.simpleMessage("Hide all"),
         "quranHifzModeHideAllWords": MessageLookupByLibrary.simpleMessage("Hifz: Hide all words"),
         "quranHifzModeHideAlternateWords": MessageLookupByLibrary.simpleMessage("Hifz: Alternate words"),

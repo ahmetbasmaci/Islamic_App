@@ -346,27 +346,23 @@ void main() {
         hafsText: '٢',
       );
 
-      final hideAyahs = MushafQiraatState.initial().copyWith(
-        memorizationMode: MemorizationMaskMode.hideAyahs,
-      );
-      expect(hideAyahs.isWordMasked(w1), isFalse); // first cue word stays visible
-      expect(hideAyahs.isWordMasked(w2), isTrue);
-      expect(hideAyahs.isWordMasked(endMarker), isFalse);
+      final offState = MushafQiraatState.initial();
+      expect(offState.isMemorizationActive, isFalse);
+      expect(offState.isWordMasked(w1), isFalse);
+      expect(offState.isWordMasked(w2), isFalse);
 
-      final revealed = hideAyahs.copyWith(
-        revealedMemorizationKeys: {hideAyahs.memorizationKeyForWord(w2)},
-      );
-      expect(revealed.isWordMasked(w2), isFalse);
-
-      // 3rd mode: hideAllWords hides even the very first word of each ayah, leaving only ayah-end marker visible.
-      final hideAll = MushafQiraatState.initial().copyWith(
+      // Binary Hifz mode: hideAllWords hides every word of each ayah including the first word; only ayah-end marker stays visible.
+      final hideAll = offState.copyWith(
         memorizationMode: MemorizationMaskMode.hideAllWords,
       );
+      expect(hideAll.isMemorizationActive, isTrue);
       expect(hideAll.isWordMasked(w1), isTrue);
       expect(hideAll.isWordMasked(w2), isTrue);
       expect(hideAll.isWordMasked(endMarker), isFalse);
+
+      // Tapping any word (or the ayah-end marker) reveals the full ayah.
       final revealedAll = hideAll.copyWith(
-        revealedMemorizationKeys: {hideAll.memorizationKeyForWord(w1)},
+        revealedMemorizationKeys: {hideAll.memorizationKeyForWord(endMarker)},
       );
       expect(revealedAll.isWordMasked(w1), isFalse);
       expect(revealedAll.isWordMasked(w2), isFalse);

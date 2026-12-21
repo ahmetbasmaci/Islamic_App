@@ -727,6 +727,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranFullMushafAlreadyDownloaded": MessageLookupByLibrary.simpleMessage("Tam Mushaf bu kari için zaten indirilmiş"),
         "quranFullQuranBatchTitle": MessageLookupByLibrary.simpleMessage("Kur'an-ı Kerim"),
         "quranFullSurahRecitation": MessageLookupByLibrary.simpleMessage("Tam sure tilaveti"),
+        "quranHifzExitShort": MessageLookupByLibrary.simpleMessage("Ezberden çık"),
         "quranHifzHideAll": MessageLookupByLibrary.simpleMessage("Tümünü gizle"),
         "quranHifzModeHideAllWords": MessageLookupByLibrary.simpleMessage("Ezber: Tüm kelimeleri gizle"),
         "quranHifzModeHideAlternateWords": MessageLookupByLibrary.simpleMessage("Ezber: Dönüşümlü kelimeler"),

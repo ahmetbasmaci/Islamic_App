@@ -103,12 +103,9 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
   }
 
   void cycleMemorizationMode() {
-    final nextMode = switch (state.memorizationMode) {
-      MemorizationMaskMode.off => MemorizationMaskMode.hideAyahs,
-      MemorizationMaskMode.hideAyahs => MemorizationMaskMode.hideAllWords,
-      MemorizationMaskMode.hideAllWords => MemorizationMaskMode.hideAlternateWords,
-      MemorizationMaskMode.hideAlternateWords => MemorizationMaskMode.off,
-    };
+    final nextMode = state.memorizationMode == MemorizationMaskMode.off
+        ? MemorizationMaskMode.hideAllWords
+        : MemorizationMaskMode.off;
     emit(state.copyWith(
       memorizationMode: nextMode,
       revealedMemorizationKeys: const <String>{},
@@ -123,7 +120,7 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
   }
 
   void toggleRevealMemorizationWord(MushafWord word) {
-    if (!state.isMemorizationActive || word.isAyahEnd) return;
+    if (!state.isMemorizationActive) return;
     final key = state.memorizationKeyForWord(word);
     final updated = Set<String>.from(state.revealedMemorizationKeys);
     if (updated.contains(key)) {

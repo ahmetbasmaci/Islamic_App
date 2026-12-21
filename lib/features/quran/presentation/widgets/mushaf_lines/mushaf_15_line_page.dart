@@ -145,6 +145,102 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
         ? layout.diffWordsCount.arabicNumber
         : '${layout.diffWordsCount}';
 
+    if (qiraatState.isMemorizationActive) {
+      final hasRevealed = qiraatState.revealedMemorizationKeys.isNotEmpty;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Row(
+          children: [
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                context
+                    .read<MushafQiraatCubit>()
+                    .setMemorizationMode(MemorizationMaskMode.off);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: isDark ? 0.24 : 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: primary.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.close_rounded, size: 13, color: primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      s.quranHifzExitShort,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticFeedback.selectionClick();
+                final cubit = context.read<MushafQiraatCubit>();
+                if (hasRevealed) {
+                  cubit.hideAllMemorization();
+                } else {
+                  cubit.revealAllOnPage(widget.page);
+                }
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : Colors.black.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      hasRevealed
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                      size: 13,
+                      color: mutedText,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      hasRevealed ? s.quranHifzHideAll : s.quranHifzRevealPage,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: mutedText,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                s.quranSurahPrefix(layout.primarySurahNameAr),
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: mutedText),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Row(
@@ -490,7 +586,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required MushafQiraatState qiraatState,
     required bool isDiffHighlight,
   }) {
-    if (qiraatState.isMemorizationActive && !word.isAyahEnd) {
+    if (qiraatState.isMemorizationActive) {
       HapticFeedback.selectionClick();
       context.read<MushafQiraatCubit>().toggleRevealMemorizationWord(word);
       return;
@@ -555,14 +651,18 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
   Widget _buildBottomPageNumber(BuildContext context, MushafPageLayout layout) {
     final isDark = context.isDark;
     final mutedText = isDark ? const Color(0xFFB8B2A3) : const Color(0xFF5D5340);
-    return Padding(
-      padding: const EdgeInsets.only(top: 2),
-      child: Text(
-        layout.pageNumber.arabicNumber,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.bold,
-          color: mutedText,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => context.read<QuranCubit>().toggleTopFooterPart(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
+        child: Text(
+          layout.pageNumber.arabicNumber,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: mutedText,
+          ),
         ),
       ),
     );

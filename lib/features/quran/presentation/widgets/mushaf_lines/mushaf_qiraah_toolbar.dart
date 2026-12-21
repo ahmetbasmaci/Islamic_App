@@ -56,12 +56,9 @@ class MushafQiraahToolbar extends StatelessWidget {
                         : context.theme.dividerColor,
                   ),
                   label: Text(
-                    switch (state.memorizationMode) {
-                      MemorizationMaskMode.off => s.quranHifzModeOff,
-                      MemorizationMaskMode.hideAyahs => s.quranHifzModeHideAyahs,
-                      MemorizationMaskMode.hideAllWords => s.quranHifzModeHideAllWords,
-                      MemorizationMaskMode.hideAlternateWords => s.quranHifzModeHideAlternateWords,
-                    },
+                    state.isMemorizationActive
+                        ? s.quranHifzModeHideAllWords
+                        : s.quranHifzModeOff,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -73,6 +70,9 @@ class MushafQiraahToolbar extends StatelessWidget {
                   onSelected: (_) {
                     HapticFeedback.selectionClick();
                     cubit.cycleMemorizationMode();
+                    if (cubit.state.isMemorizationActive) {
+                      context.read<QuranCubit>().hideTopFooterPart();
+                    }
                   },
                 ),
                 if (state.isMemorizationActive) ...[

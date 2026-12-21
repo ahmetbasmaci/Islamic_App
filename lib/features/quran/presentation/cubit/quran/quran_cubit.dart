@@ -366,6 +366,10 @@ class QuranCubit extends Cubit<QuranState> {
     }
   }
 
+  void hideTopFooterPart() => _hideTopFooterPartsVisabilety();
+
+  void toggleTopFooterPart() => _triggerTopFooterPartsVisabilety();
+
   void _hideTopFooterPartsVisabilety() {
     if (!state.showTopFooterPart) return;
     emit(state.copyWith(showTopFooterPart: false));

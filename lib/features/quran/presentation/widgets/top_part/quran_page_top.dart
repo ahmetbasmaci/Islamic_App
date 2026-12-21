@@ -102,12 +102,9 @@ class _QuranTopHifzToggleButton extends StatelessWidget {
         final primary = context.themeColors.primary;
         final active = state.isMemorizationActive;
         return IconButton(
-          tooltip: switch (state.memorizationMode) {
-            MemorizationMaskMode.off => s.quranHifzTooltipEnableHideAyahs,
-            MemorizationMaskMode.hideAyahs => s.quranHifzTooltipSwitchHideAllWords,
-            MemorizationMaskMode.hideAllWords => s.quranHifzTooltipSwitchAlternateWords,
-            MemorizationMaskMode.hideAlternateWords => s.quranHifzTooltipDisable,
-          },
+          tooltip: active
+              ? s.quranHifzTooltipDisable
+              : s.quranHifzTooltipSwitchHideAllWords,
           icon: Container(
             padding: const EdgeInsets.all(6),
             decoration: active
@@ -127,13 +124,13 @@ class _QuranTopHifzToggleButton extends StatelessWidget {
             final cubit = context.read<MushafQiraatCubit>();
             cubit.cycleMemorizationMode();
             final next = cubit.state.memorizationMode;
+            if (next != MemorizationMaskMode.off) {
+              context.read<QuranCubit>().hideTopFooterPart();
+            }
             ToatsHelper.show(
-              switch (next) {
-                MemorizationMaskMode.hideAyahs => s.quranHifzToastHideAyahs,
-                MemorizationMaskMode.hideAllWords => s.quranHifzToastHideAllWords,
-                MemorizationMaskMode.hideAlternateWords => s.quranHifzToastHideAlternateWords,
-                MemorizationMaskMode.off => s.quranHifzToastOff,
-              },
+              next == MemorizationMaskMode.off
+                  ? s.quranHifzToastOff
+                  : s.quranHifzToastHideAllWords,
             );
           },
         );
