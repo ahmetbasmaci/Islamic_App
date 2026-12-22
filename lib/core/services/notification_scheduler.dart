@@ -15,6 +15,7 @@ import '../extentions/extentions.dart';
 import '../helpers/navigator_helper.dart';
 import '../helpers/printer_helper.dart';
 import 'hijri_calendar_service.dart';
+import 'native_adhan_engine.dart';
 import '../utils/app_router.dart';
 import '../utils/enums/enums.dart';
 import '../utils/resources/app_constants.dart';
@@ -152,19 +153,27 @@ abstract class INotificationScheduler {
 
 class LocalNotificationScheduler implements INotificationScheduler {
   static const String _adhanChannelDesc = 'إشعارات مواقيت الصلاة بصوت الأذان المختار';
-  static const String _reminderChannelId = 'zad_almumin_reminders_v3';
+  static const String _reminderChannelId = 'zad_almumin_reminders_v4';
   static const String _reminderChannelName = 'أذكار وتنبيهات زاد المؤمن';
   static const String _reminderChannelDesc = 'تنبيهات الأذكار والورد اليومي وسورة الكهف والصيام';
-  static const String _hadithChannelId = 'zad_almumin_hadith_v3';
+  static const String _hadithChannelId = 'zad_almumin_hadith_v4';
   static const String _hadithChannelName = 'أحاديث الرسول ﷺ';
   static const String _hadithChannelDesc = 'إشعارات الأحاديث النبوية الشريفة بصوت التنبيه الخاص';
-  static const String _azkarChannelId = 'zad_almumin_azkar_v3';
+  static const String _azkarChannelId = 'zad_almumin_azkar_v4';
   static const String _azkarChannelName = 'أذكار متنوعة';
   static const String _azkarChannelDesc = 'تنبيهات الأذكار المتنوعة والتسبيح';
   static const List<String> _legacyChannelIds = [
     'zad_almumin_adhan_channel',
     'zad_almumin_adhan_v2',
     'zad_almumin_reminders_v2',
+    'zad_almumin_reminders_v3',
+    'zad_almumin_hadith_v3',
+    'zad_almumin_azkar_v3',
+    'zad_almumin_adhan_v3_madina',
+    'zad_almumin_adhan_v3_makkah',
+    'zad_almumin_adhan_v3_alafasy',
+    'zad_almumin_adhan_v3_abdulbasit',
+    'zad_almumin_adhan_v3_qatami',
   ];
 
   static const List<String> _authenticHadiths = [
@@ -328,6 +337,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
         onDidReceiveNotificationResponse: (response) {
           if (response.actionId == 'stop_adhan' && response.id != null) {
             _plugin.cancel(response.id!);
+            NativeAdhanEngine.stopAdhan();
             return;
           }
           _handleNotificationPayload(response.payload);
@@ -344,21 +354,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
             await androidImpl?.deleteNotificationChannel(legacyId);
           } catch (_) {}
         }
-        for (final voice in AdhanVoice.values) {
-          final voiceTitle = voice.localizedTitle(s);
-          await androidImpl?.createNotificationChannel(
-            AndroidNotificationChannel(
-              voice.channelId,
-              s?.prayerChannelAdhanName(voiceTitle) ?? 'الأذان • ${voice.titleAr}',
-              description: s?.prayerChannelAdhanDesc ?? _adhanChannelDesc,
-              importance: Importance.max,
-              sound: RawResourceAndroidNotificationSound(voice.rawName),
-              playSound: true,
-              enableVibration: true,
-              audioAttributesUsage: AudioAttributesUsage.alarm,
-            ),
-          );
-        }
+        await NativeAdhanEngine.ensureAdhanChannel();
         await androidImpl?.createNotificationChannel(
           AndroidNotificationChannel(
             _hadithChannelId,
@@ -368,6 +364,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
             sound: const RawResourceAndroidNotificationSound('hadith_alarm'),
             playSound: true,
             enableVibration: true,
+            audioAttributesUsage: AudioAttributesUsage.notification,
           ),
         );
         await androidImpl?.createNotificationChannel(
@@ -379,6 +376,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
             sound: const RawResourceAndroidNotificationSound('subhan_allah'),
             playSound: true,
             enableVibration: true,
+            audioAttributesUsage: AudioAttributesUsage.notification,
           ),
         );
         await androidImpl?.createNotificationChannel(
@@ -390,6 +388,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
             sound: const RawResourceAndroidNotificationSound('notification'),
             playSound: true,
             enableVibration: true,
+            audioAttributesUsage: AudioAttributesUsage.notification,
           ),
         );
       }
@@ -502,10 +501,24 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final s = _tryStrings();
     final voice = getSelectedAdhanVoice();
     final voiceTitle = voice.localizedTitle(s);
+    final title = s?.prayerTestAdhanTitle(voiceTitle) ?? 'تجربة الأذان • ${voice.titleAr}';
     final body = s?.prayerTestAdhanBody ?? 'الإشعارات وصوت الأذان يعملان بنجاح على جهازك';
+    final stopLabel = s?.prayerStopAdhanAction ?? 'إيقاف الأذان';
+
+    if (NativeAdhanEngine.isSupported) {
+      final played = await NativeAdhanEngine.playAdhanNow(
+        id: 9999,
+        title: title,
+        body: body,
+        rawName: voice.rawName,
+        stopLabel: stopLabel,
+      );
+      if (played) return;
+    }
+
     await _plugin.show(
       9999,
-      s?.prayerTestAdhanTitle(voiceTitle) ?? 'تجربة الأذان • ${voice.titleAr}',
+      title,
       body,
       _adhanNotificationDetails(
         body: body,
@@ -521,13 +534,30 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final s = _tryStrings();
     final voice = getSelectedAdhanVoice();
     final voiceTitle = voice.localizedTitle(s);
+    final title =
+        s?.prayerScheduledTestAdhanTitle(voiceTitle) ?? 'اختبار الأذان المجدول • ${voice.titleAr}';
     final body =
         s?.prayerScheduledTestAdhanBody ?? 'نجحت جدولة الأذان في الخلفية بدقة على جهازك';
+    final stopLabel = s?.prayerStopAdhanAction ?? 'إيقاف الأذان';
+
+    if (NativeAdhanEngine.isSupported) {
+      await _plugin.cancel(9998);
+      final scheduledNative = await NativeAdhanEngine.scheduleTestAdhan(
+        id: 9998,
+        delaySeconds: seconds,
+        title: title,
+        body: body,
+        rawName: voice.rawName,
+        stopLabel: stopLabel,
+      );
+      if (scheduledNative) return;
+    }
+
     final scheduleMode = await _preferredScheduleMode(forAdhan: true);
     final when = tz.TZDateTime.now(tz.local).add(Duration(seconds: seconds));
     await _plugin.zonedSchedule(
       9998,
-      s?.prayerScheduledTestAdhanTitle(voiceTitle) ?? 'اختبار الأذان المجدول • ${voice.titleAr}',
+      title,
       body,
       when,
       _adhanNotificationDetails(
@@ -545,7 +575,11 @@ class LocalNotificationScheduler implements INotificationScheduler {
     await init();
     if (!_initialized) return;
     try {
-      await _plugin.cancel(_notificationId(alarmType));
+      final id = _notificationId(alarmType);
+      await _plugin.cancel(id);
+      if (_isAdhanType(alarmType)) {
+        await NativeAdhanEngine.cancelAdhan(id);
+      }
       if (alarmType == AlarmType.whiteDaysFasting) {
         for (int i = 0; i < 3; i++) {
           await _plugin.cancel(1900 + i);
@@ -646,14 +680,33 @@ class LocalNotificationScheduler implements INotificationScheduler {
       ),
     ];
 
+    final activeVoice = getSelectedAdhanVoice();
+    final stopLabel = _tryStrings()?.prayerStopAdhanAction ?? 'إيقاف الأذان';
+
     for (final (type, title, body, time) in prayers) {
       final isEnabled = enabledMap?[type] ?? true;
       final id = _notificationId(type);
       if (!isEnabled) {
         await _plugin.cancel(id);
+        await NativeAdhanEngine.cancelAdhan(id);
         continue;
       }
       if (time.hour == 0 && time.minute == 0) continue;
+
+      if (NativeAdhanEngine.isSupported) {
+        // Always clear any legacy plugin-scheduled Adhan so there is zero double audio.
+        await _plugin.cancel(id);
+        final scheduledNative = await NativeAdhanEngine.scheduleDailyAdhan(
+          id: id,
+          hour: time.hour,
+          minute: time.minute,
+          title: title,
+          body: body,
+          rawName: activeVoice.rawName,
+          stopLabel: stopLabel,
+        );
+        if (scheduledNative) continue;
+      }
 
       final scheduled = _nextInstanceOfTime(time.hour, time.minute);
       try {
@@ -730,6 +783,23 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final isAdhan = _isAdhanType(model.alarmType);
     final title = _defaultTitleFor(model.alarmType, fallback: model.title);
     final body = _defaultBodyFor(model.alarmType);
+
+    if (isAdhan && NativeAdhanEngine.isSupported) {
+      await _plugin.cancel(id);
+      final activeVoice = getSelectedAdhanVoice();
+      final stopLabel = _tryStrings()?.prayerStopAdhanAction ?? 'إيقاف الأذان';
+      final scheduledNative = await NativeAdhanEngine.scheduleDailyAdhan(
+        id: id,
+        hour: model.time.hour,
+        minute: model.time.minute,
+        title: title,
+        body: body,
+        rawName: activeVoice.rawName,
+        stopLabel: stopLabel,
+      );
+      if (scheduledNative) return;
+    }
+
     final details = isAdhan
         ? _adhanNotificationDetails(body: body)
         : _reminderNotificationDetails(body: body);
@@ -1058,6 +1128,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
         priority: Priority.high,
         sound: const RawResourceAndroidNotificationSound('hadith_alarm'),
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.notification,
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body),
       ),
@@ -1076,6 +1147,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
         priority: Priority.high,
         sound: const RawResourceAndroidNotificationSound('subhan_allah'),
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.notification,
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body),
       ),
@@ -1094,6 +1166,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
         priority: Priority.high,
         sound: const RawResourceAndroidNotificationSound('notification'),
         playSound: true,
+        audioAttributesUsage: AudioAttributesUsage.notification,
         visibility: NotificationVisibility.public,
         styleInformation: body != null ? BigTextStyleInformation(body) : null,
       ),
