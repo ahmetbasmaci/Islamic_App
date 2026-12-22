@@ -183,7 +183,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "appMoreTafseersTitle": MessageLookupByLibrary.simpleMessage("تفاسير القرآن"),
         "appMoreTasbihSubtitle": MessageLookupByLibrary.simpleMessage("عداد تسبيح تفاعلي بالأذكار المأثورة والاهتزاز الهادئ"),
         "appMoreTasbihTitle": MessageLookupByLibrary.simpleMessage("المسبحة الذكية"),
-        "appName": MessageLookupByLibrary.simpleMessage("زاد المؤمن"),
+        "appName": MessageLookupByLibrary.simpleMessage("زاد المؤمن جامع القراءات"),
         "appRetry": MessageLookupByLibrary.simpleMessage("إعادة المحاولة"),
         "appSahihBukhari": MessageLookupByLibrary.simpleMessage("صحيح البخاري"),
         "appSearch": MessageLookupByLibrary.simpleMessage("بحث"),
