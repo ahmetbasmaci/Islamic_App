@@ -22,7 +22,7 @@
    </queries>
 
    <application
-        android:label="زاد المؤمن"
+        android:label="زاد المؤمن جامع القراءات"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         

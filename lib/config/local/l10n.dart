@@ -756,10 +756,10 @@ class AppStrings {
     );
   }
 
-  /// `Zad-Almumin`
+  /// `Zad Al-Mumin: Jami Al-Qiraat`
   String get appName {
     return Intl.message(
-      "Zad-Almumin",
+      "Zad Al-Mumin: Jami Al-Qiraat",
       name: 'appName',
       desc: '',
       args: [],

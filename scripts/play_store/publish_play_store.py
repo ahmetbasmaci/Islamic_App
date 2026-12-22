@@ -72,7 +72,13 @@ def verify_access(service, package_name: str) -> None:
         service.edits().delete(packageName=package_name, editId=edit_id).execute()
 
 
-def upload_listings(service, package_name: str, edit_id: str, metadata_dir: str) -> None:
+def upload_listings(
+    service,
+    package_name: str,
+    edit_id: str,
+    metadata_dir: str,
+    text_only: bool = False,
+) -> None:
     listings_json = os.path.join(metadata_dir, 'listings.json')
     if os.path.exists(listings_json):
         with open(listings_json, 'r', encoding='utf-8') as fh:
@@ -93,6 +99,8 @@ def upload_listings(service, package_name: str, edit_id: str, metadata_dir: str)
                 body=body,
             ).execute()
             print(f'Updated listing text for {lang}')
+            if text_only:
+                continue
 
             # Optional per-locale icon, featureGraphic, phoneScreenshots
             lang_dir = os.path.join(metadata_dir, lang)
@@ -216,6 +224,7 @@ def main() -> None:
     parser.add_argument('--service-account', default=os.environ.get('PLAY_SERVICE_ACCOUNT_JSON', ''))
     parser.add_argument('--verify', action='store_true')
     parser.add_argument('--upload-listings', default='')
+    parser.add_argument('--text-only', action='store_true', help='Update listing text only without re-uploading icons/screenshots')
     parser.add_argument('--upload-aab', default='')
     parser.add_argument('--promote-version-code', type=int, default=0)
     parser.add_argument('--track', default='internal', choices=['internal', 'alpha', 'beta', 'production'])
@@ -241,7 +250,7 @@ def main() -> None:
     edit_id = edit['id']
     try:
         if args.upload_listings:
-            upload_listings(service, args.package, edit_id, args.upload_listings)
+            upload_listings(service, args.package, edit_id, args.upload_listings, text_only=args.text_only)
         if args.upload_aab:
             upload_aab(
                 service,

@@ -183,7 +183,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "appMoreTafseersTitle": MessageLookupByLibrary.simpleMessage("Quran tafsirs"),
         "appMoreTasbihSubtitle": MessageLookupByLibrary.simpleMessage("Interactive tasbih counter with authentic azkar & gentle haptics"),
         "appMoreTasbihTitle": MessageLookupByLibrary.simpleMessage("Smart tasbih"),
-        "appName": MessageLookupByLibrary.simpleMessage("Zad-Almumin"),
+        "appName": MessageLookupByLibrary.simpleMessage("Zad Al-Mumin: Jami Al-Qiraat"),
         "appRetry": MessageLookupByLibrary.simpleMessage("Try again"),
         "appSahihBukhari": MessageLookupByLibrary.simpleMessage("Sahih al-Bukhari"),
         "appSearch": MessageLookupByLibrary.simpleMessage("Search"),

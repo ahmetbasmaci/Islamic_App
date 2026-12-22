@@ -183,7 +183,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "appMoreTafseersTitle": MessageLookupByLibrary.simpleMessage("Kur'an tefsirleri"),
         "appMoreTasbihSubtitle": MessageLookupByLibrary.simpleMessage("Me'sur zikirler ve hafif titreşimli etkileşimli tesbih sayacı"),
         "appMoreTasbihTitle": MessageLookupByLibrary.simpleMessage("Akıllı tesbih"),
-        "appName": MessageLookupByLibrary.simpleMessage("Zad el-Mümin"),
+        "appName": MessageLookupByLibrary.simpleMessage("Zad el-Mümin: Kıraat Rehberi"),
         "appRetry": MessageLookupByLibrary.simpleMessage("Tekrar dene"),
         "appSahihBukhari": MessageLookupByLibrary.simpleMessage("Sahîh-i Buhârî"),
         "appSearch": MessageLookupByLibrary.simpleMessage("Ara"),
