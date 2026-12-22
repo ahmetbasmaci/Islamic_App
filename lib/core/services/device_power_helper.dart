@@ -5,6 +5,35 @@ import 'package:flutter/services.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 
+class NotificationSoundHealth {
+  final bool notificationsEnabled;
+  final bool channelsMuted;
+  final String? mutedChannelId;
+  final bool alarmVolumeZero;
+  final bool notificationVolumeZero;
+  final bool allVolumesZero;
+
+  const NotificationSoundHealth({
+    required this.notificationsEnabled,
+    required this.channelsMuted,
+    required this.mutedChannelId,
+    required this.alarmVolumeZero,
+    required this.notificationVolumeZero,
+    required this.allVolumesZero,
+  });
+
+  static const healthy = NotificationSoundHealth(
+    notificationsEnabled: true,
+    channelsMuted: false,
+    mutedChannelId: null,
+    alarmVolumeZero: false,
+    notificationVolumeZero: false,
+    allVolumesZero: false,
+  );
+
+  bool get needsUserAttention => channelsMuted || allVolumesZero;
+}
+
 class AdhanReadinessStatus {
   final bool notificationsReady;
   final bool batteryExempt;
@@ -111,6 +140,37 @@ class DevicePowerHelper {
     try {
       await _channel.invokeMethod('openNotificationSettings');
     } catch (_) {}
+  }
+
+  static Future<void> openChannelSettings(String? channelId) async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await _channel.invokeMethod('openChannelSettings', {
+        'channelId': channelId ?? '',
+      });
+    } catch (_) {
+      await openNotificationSettings();
+    }
+  }
+
+  static Future<NotificationSoundHealth> checkNotificationSoundHealth() async {
+    if (kIsWeb || !Platform.isAndroid) return NotificationSoundHealth.healthy;
+    try {
+      final raw = await _channel.invokeMethod<Map<dynamic, dynamic>>(
+        'checkNotificationSoundHealth',
+      );
+      if (raw == null) return NotificationSoundHealth.healthy;
+      return NotificationSoundHealth(
+        notificationsEnabled: raw['notificationsEnabled'] as bool? ?? true,
+        channelsMuted: raw['channelsMuted'] as bool? ?? false,
+        mutedChannelId: raw['mutedChannelId'] as String?,
+        alarmVolumeZero: raw['alarmVolumeZero'] as bool? ?? false,
+        notificationVolumeZero: raw['notificationVolumeZero'] as bool? ?? false,
+        allVolumesZero: raw['allVolumesZero'] as bool? ?? false,
+      );
+    } catch (_) {
+      return NotificationSoundHealth.healthy;
+    }
   }
 
   static Future<void> openExactAlarmSettings() async {

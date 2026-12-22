@@ -1,14 +1,17 @@
 package com.ahmet.zad_almumin
 
 import android.app.AppOpsManager
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -17,6 +20,7 @@ class MainActivity : AudioServiceActivity() {
     companion object {
         private const val POWER_CHANNEL = "com.ahmet.zad_almumin/device_power"
         private const val PRAYER_BAR_CHANNEL = "com.ahmet.zad_almumin/prayer_bar"
+        private const val ADHAN_ENGINE_CHANNEL = "com.ahmet.zad_almumin/adhan_engine"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -75,6 +79,14 @@ class MainActivity : AudioServiceActivity() {
                         openNotificationSettings()
                         result.success(true)
                     }
+                    "openChannelSettings" -> {
+                        val channelId = call.argument<String>("channelId") ?: ""
+                        openChannelSettings(channelId)
+                        result.success(true)
+                    }
+                    "checkNotificationSoundHealth" -> {
+                        result.success(checkNotificationSoundHealth())
+                    }
                     "openExactAlarmSettings" -> {
                         openExactAlarmSettings()
                         result.success(true)
@@ -125,6 +137,80 @@ class MainActivity : AudioServiceActivity() {
                     }
                     "isEnabled" -> {
                         result.success(PrayerBarService.isEnabled(this))
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ADHAN_ENGINE_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "ensureAdhanChannel" -> {
+                        AdhanPlaybackService.ensureChannel(this)
+                        result.success(true)
+                    }
+                    "scheduleDailyAdhan" -> {
+                        val id = call.argument<Int>("id") ?: 1000
+                        val hour = call.argument<Int>("hour") ?: 0
+                        val minute = call.argument<Int>("minute") ?: 0
+                        val title = call.argument<String>("title") ?: "الأذان"
+                        val body = call.argument<String>("body") ?: ""
+                        val rawName = call.argument<String>("rawName") ?: "adhan_makkah"
+                        val stopLabel = call.argument<String>("stopLabel") ?: "إيقاف الأذان"
+                        AdhanAlarmScheduler.scheduleDailyAdhan(
+                            context = this,
+                            id = id,
+                            hour = hour,
+                            minute = minute,
+                            title = title,
+                            body = body,
+                            rawName = rawName,
+                            stopLabel = stopLabel,
+                        )
+                        result.success(true)
+                    }
+                    "scheduleTestAdhan" -> {
+                        val id = call.argument<Int>("id") ?: 9998
+                        val delaySeconds = call.argument<Int>("delaySeconds") ?: 5
+                        val title = call.argument<String>("title") ?: "تجربة الأذان"
+                        val body = call.argument<String>("body") ?: ""
+                        val rawName = call.argument<String>("rawName") ?: "adhan_makkah"
+                        val stopLabel = call.argument<String>("stopLabel") ?: "إيقاف الأذان"
+                        AdhanAlarmScheduler.scheduleOneShotTestAdhan(
+                            context = this,
+                            id = id,
+                            delaySeconds = delaySeconds,
+                            title = title,
+                            body = body,
+                            rawName = rawName,
+                            stopLabel = stopLabel,
+                        )
+                        result.success(true)
+                    }
+                    "playAdhanNow" -> {
+                        val id = call.argument<Int>("id") ?: 9999
+                        val title = call.argument<String>("title") ?: "تجربة الأذان"
+                        val body = call.argument<String>("body") ?: ""
+                        val rawName = call.argument<String>("rawName") ?: "adhan_makkah"
+                        val stopLabel = call.argument<String>("stopLabel") ?: "إيقاف الأذان"
+                        AdhanPlaybackService.startPlayback(
+                            context = this,
+                            notificationId = id,
+                            title = title,
+                            body = body,
+                            rawName = rawName,
+                            stopLabel = stopLabel,
+                        )
+                        result.success(true)
+                    }
+                    "stopAdhan" -> {
+                        AdhanPlaybackService.stopPlayback(this)
+                        result.success(true)
+                    }
+                    "cancelAdhan" -> {
+                        val id = call.argument<Int>("id") ?: 1000
+                        AdhanAlarmScheduler.cancelAdhan(this, id)
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }
@@ -191,6 +277,66 @@ class MainActivity : AudioServiceActivity() {
         } catch (_: Exception) {
             openAppDetailsSettings()
         }
+    }
+
+    private fun openChannelSettings(channelId: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && channelId.isNotBlank()) {
+            try {
+                val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+                return
+            } catch (_: Exception) {
+                // Fall back to app notification settings
+            }
+        }
+        openNotificationSettings()
+    }
+
+    private fun checkNotificationSoundHealth(): Map<String, Any?> {
+        val notificationsEnabled = NotificationManagerCompat.from(this).areNotificationsEnabled()
+        var mutedChannelId: String? = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val soundChannels = listOf(
+                "zad_almumin_hadith_v4",
+                "zad_almumin_azkar_v4",
+                "zad_almumin_reminders_v4",
+            )
+            for (chId in soundChannels) {
+                val ch = nm.getNotificationChannel(chId) ?: continue
+                if (ch.importance == NotificationManager.IMPORTANCE_NONE ||
+                    ch.importance == NotificationManager.IMPORTANCE_MIN ||
+                    ch.sound == null
+                ) {
+                    mutedChannelId = chId
+                    break
+                }
+            }
+            if (mutedChannelId == null) {
+                val adhanLive = nm.getNotificationChannel(AdhanPlaybackService.CHANNEL_ID)
+                if (adhanLive != null && adhanLive.importance == NotificationManager.IMPORTANCE_NONE) {
+                    mutedChannelId = AdhanPlaybackService.CHANNEL_ID
+                }
+            }
+        }
+
+        val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val alarmVol = am.getStreamVolume(AudioManager.STREAM_ALARM)
+        val notifVol = am.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+        val mediaVol = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+
+        return mapOf(
+            "notificationsEnabled" to notificationsEnabled,
+            "channelsMuted" to (mutedChannelId != null),
+            "mutedChannelId" to mutedChannelId,
+            "alarmVolumeZero" to (alarmVol == 0),
+            "notificationVolumeZero" to (notifVol == 0),
+            "allVolumesZero" to (alarmVol == 0 && notifVol == 0 && mediaVol == 0),
+        )
     }
 
     private fun openExactAlarmSettings() {

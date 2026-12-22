@@ -4196,6 +4196,56 @@ class AppStrings {
     );
   }
 
+  /// `Your phone muted one of the app's notification channels. Tap below to enable "Allow sound" so Azkar and Hadith alerts play audibly.`
+  String get prayerSoundMutedChannelBody {
+    return Intl.message(
+      "Your phone muted one of the app's notification channels. Tap below to enable \"Allow sound\" so Azkar and Hadith alerts play audibly.",
+      name: 'prayerSoundMutedChannelBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Notification sound is muted in device settings`
+  String get prayerSoundMutedTitle {
+    return Intl.message(
+      "Notification sound is muted in device settings",
+      name: 'prayerSoundMutedTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable Channel Sound`
+  String get prayerSoundOpenChannelBtn {
+    return Intl.message(
+      "Enable Channel Sound",
+      name: 'prayerSoundOpenChannelBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your device volume (Alarm, Notification, and Media) is currently set to zero. Turn up the volume to hear Adhan and reminders.`
+  String get prayerSoundVolumeZeroBody {
+    return Intl.message(
+      "Your device volume (Alarm, Notification, and Media) is currently set to zero. Turn up the volume to hear Adhan and reminders.",
+      name: 'prayerSoundVolumeZeroBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Note: Your phone volume is muted at 0. Turn up the volume to hear the Adhan.`
+  String get prayerSoundVolumeZeroToast {
+    return Intl.message(
+      "Note: Your phone volume is muted at 0. Turn up the volume to hear the Adhan.",
+      name: 'prayerSoundVolumeZeroToast',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Autostart permission (Xiaomi)`
   String get prayerStepAutostart {
     return Intl.message(

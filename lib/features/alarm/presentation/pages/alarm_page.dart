@@ -37,6 +37,7 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     autostartReady: true,
     isXiaomi: false,
   );
+  NotificationSoundHealth _soundHealth = NotificationSoundHealth.healthy;
   AdhanVoice _selectedVoice = AdhanVoice.makkah;
   bool _prayerBarEnabled = true;
   bool _promptedOnOpen = false;
@@ -119,12 +120,14 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     final readiness = await DevicePowerHelper.evaluateAdhanReadiness(
       notificationsReady: status.allGranted,
     );
+    final soundHealth = await DevicePowerHelper.checkNotificationSoundHealth();
     final prayerBarEnabled = await PrayerBarHelper.isEnabled();
     if (!mounted) return;
 
     setState(() {
       _permissionStatus = status;
       _readiness = readiness;
+      _soundHealth = soundHealth;
       _selectedVoice = alarmCubit.selectedAdhanVoice;
       _prayerBarEnabled = prayerBarEnabled;
     });
@@ -226,8 +229,15 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
             }
             await alarmCubit.showTestAdhanNotification();
             await alarmCubit.scheduleTestAdhanInSeconds(5);
+            final health = await DevicePowerHelper.checkNotificationSoundHealth();
             if (!context.mounted) return;
-            ToatsHelper.show(AppStrings.of(context).prayerTestAdhanSentToast);
+            setState(() => _soundHealth = health);
+            final strings = AppStrings.of(context);
+            ToatsHelper.show(
+              health.allVolumesZero
+                  ? strings.prayerSoundVolumeZeroToast
+                  : strings.prayerTestAdhanSentToast,
+            );
           },
         ),
       ],
@@ -238,6 +248,18 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             children: [
+              if (_soundHealth.needsUserAttention) ...[
+                AppFadeSlideIn(
+                  index: 0,
+                  child: _SoundHealthWarningCard(
+                    health: _soundHealth,
+                    onFixChannel: () => DevicePowerHelper.openChannelSettings(
+                      _soundHealth.mutedChannelId,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               if (!_readiness.allCompleted) ...[
                 AppFadeSlideIn(
                   index: 0,
@@ -283,6 +305,12 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                       return;
                     }
                     await cubit.showTestAdhanNotification();
+                    final health = await DevicePowerHelper.checkNotificationSoundHealth();
+                    if (!context.mounted) return;
+                    setState(() => _soundHealth = health);
+                    if (health.allVolumesZero) {
+                      ToatsHelper.show(AppStrings.of(context).prayerSoundVolumeZeroToast);
+                    }
                   },
                 ),
               ),
@@ -797,6 +825,84 @@ class _AdhanReadinessCard extends StatelessWidget {
                 color: doneColor,
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SoundHealthWarningCard extends StatelessWidget {
+  const _SoundHealthWarningCard({
+    required this.health,
+    required this.onFixChannel,
+  });
+
+  final NotificationSoundHealth health;
+  final VoidCallback onFixChannel;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final isDark = context.isDark;
+    const warnColor = Color(0xFFD97706);
+    final onBg = context.themeColors.onBackground;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: warnColor.withValues(alpha: isDark ? 0.14 : 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: warnColor.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.volume_off_rounded, color: warnColor, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  s.prayerSoundMutedTitle,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: onBg,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            health.channelsMuted
+                ? s.prayerSoundMutedChannelBody
+                : s.prayerSoundVolumeZeroBody,
+            style: TextStyle(
+              fontSize: 12.5,
+              height: 1.45,
+              color: onBg.withValues(alpha: 0.78),
+            ),
+          ),
+          if (health.channelsMuted) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: warnColor,
+                  foregroundColor: Colors.white,
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: onFixChannel,
+                icon: const Icon(Icons.tune_rounded, size: 16),
+                label: Text(
+                  s.prayerSoundOpenChannelBtn,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
