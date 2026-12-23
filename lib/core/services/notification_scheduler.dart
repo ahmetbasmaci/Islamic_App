@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -16,6 +17,7 @@ import '../helpers/navigator_helper.dart';
 import '../helpers/printer_helper.dart';
 import 'hijri_calendar_service.dart';
 import 'native_adhan_engine.dart';
+import 'prayer_auto_mute_config.dart';
 import '../utils/app_router.dart';
 import '../utils/enums/enums.dart';
 import '../utils/resources/app_constants.dart';
@@ -149,6 +151,9 @@ abstract class INotificationScheduler {
   Future<void> scheduleTestAdhanInSeconds(int seconds);
   AdhanVoice getSelectedAdhanVoice();
   Future<void> setSelectedAdhanVoice(AdhanVoice voice);
+  Future<void> syncAutoMuteForDay(CurrentDayPrayDetailesModel dayModel);
+  Future<void> setShakeToSilenceEnabled(bool enabled);
+  Future<bool> isShakeToSilenceEnabled();
 }
 
 class LocalNotificationScheduler implements INotificationScheduler {
@@ -355,6 +360,10 @@ class LocalNotificationScheduler implements INotificationScheduler {
           } catch (_) {}
         }
         await NativeAdhanEngine.ensureAdhanChannel();
+        final savedShake = GetItManager.instance.localStorage
+                .read<bool>(AppStorageKeys.shakeToSilenceEnabled) ??
+            true;
+        await NativeAdhanEngine.setShakeToSilenceEnabled(savedShake);
         await androidImpl?.createNotificationChannel(
           AndroidNotificationChannel(
             _hadithChannelId,
@@ -495,6 +504,66 @@ class LocalNotificationScheduler implements INotificationScheduler {
   }
 
   @override
+  Future<void> setShakeToSilenceEnabled(bool enabled) async {
+    try {
+      await GetItManager.instance.localStorage.write(
+        AppStorageKeys.shakeToSilenceEnabled,
+        enabled,
+      );
+    } catch (_) {}
+    await NativeAdhanEngine.setShakeToSilenceEnabled(enabled);
+  }
+
+  @override
+  Future<bool> isShakeToSilenceEnabled() async {
+    try {
+      final stored = GetItManager.instance.localStorage
+          .read<bool>(AppStorageKeys.shakeToSilenceEnabled);
+      if (stored != null) return stored;
+    } catch (_) {}
+    return NativeAdhanEngine.isShakeToSilenceEnabled();
+  }
+
+  @override
+  Future<void> syncAutoMuteForDay(CurrentDayPrayDetailesModel dayModel) async {
+    if (!NativeAdhanEngine.isSupported) return;
+    final settings = PrayerAutoMuteSettings.readFrom(GetItManager.instance.localStorage);
+    final s = _tryStrings();
+
+    final prayerEntries = [
+      (PrayTimeType.fajr, s?.fajr ?? 'الفجر', dayModel.fajrTimeModel.time),
+      (PrayTimeType.duhr, s?.duhr ?? 'الظهر', dayModel.duhrTimeModel.time),
+      (PrayTimeType.asr, s?.asr ?? 'العصر', dayModel.asrTimeModel.time),
+      (PrayTimeType.maghrib, s?.maghrib ?? 'المغرب', dayModel.maghripTimeModel.time),
+      (PrayTimeType.isha, s?.isha ?? 'العشاء', dayModel.ishaTimeModel.time),
+    ];
+
+    final windows = <Map<String, dynamic>>[];
+    for (final (type, label, time) in prayerEntries) {
+      final win = settings.effectiveWindowFor(type);
+      final validTime = !(time.hour == 0 && time.minute == 0);
+      windows.add({
+        'prayerKey': type.name,
+        'prayerLabel': label,
+        'adhanHour': time.hour,
+        'adhanMinute': time.minute,
+        'delayMinutes': win.delayAfterAdhanMinutes,
+        'durationMinutes': win.muteDurationMinutes,
+        'enabled': settings.enabled && win.enabled && validTime,
+      });
+    }
+
+    await NativeAdhanEngine.syncAutoMuteSchedule(
+      enabled: settings.enabled,
+      windowsJson: jsonEncode(windows),
+      notifTitlePrefix: s?.prayerAutoMuteNotifTitle ?? 'الهاتف مكتوم وقت الصلاة',
+      notifBodyTemplate:
+          s?.prayerAutoMuteNotifBody('{time}') ?? 'سيُعاد الصوت تلقائياً الساعة {time}',
+      notifUnmuteAction: s?.prayerAutoMuteUnmuteNow ?? 'فك الكتم الآن',
+    );
+  }
+
+  @override
   Future<void> showTestAdhanNotification() async {
     await init();
     if (!_initialized) return;
@@ -579,29 +648,36 @@ class LocalNotificationScheduler implements INotificationScheduler {
       await _plugin.cancel(id);
       if (_isAdhanType(alarmType)) {
         await NativeAdhanEngine.cancelAdhan(id);
+      } else {
+        await NativeAdhanEngine.cancelReminder(id);
       }
       if (alarmType == AlarmType.whiteDaysFasting) {
         for (int i = 0; i < 3; i++) {
           await _plugin.cancel(1900 + i);
+          await NativeAdhanEngine.cancelReminder(1900 + i);
         }
       }
       if (alarmType == AlarmType.quranPageEveryDay) {
         for (int i = 0; i < _dailyQuranDaysAhead; i++) {
           await _plugin.cancel(_dailyQuranSlotBaseId + i);
+          await NativeAdhanEngine.cancelReminder(_dailyQuranSlotBaseId + i);
         }
       }
       if (alarmType == AlarmType.mondayFasting) {
         for (int i = 0; i < _fastingWeeksAhead; i++) {
           await _plugin.cancel(_mondayFastingSlotBaseId + i);
+          await NativeAdhanEngine.cancelReminder(_mondayFastingSlotBaseId + i);
         }
       }
       if (alarmType == AlarmType.thursdayFasting) {
         for (int i = 0; i < _fastingWeeksAhead; i++) {
           await _plugin.cancel(_thursdayFastingSlotBaseId + i);
+          await NativeAdhanEngine.cancelReminder(_thursdayFastingSlotBaseId + i);
         }
       }
       for (int slot = 0; slot < _maxSlotsPerRepeatedAlarm; slot++) {
         await _plugin.cancel(_repeatedSlotId(alarmType, slot));
+        await NativeAdhanEngine.cancelReminder(_repeatedSlotId(alarmType, slot));
       }
     } catch (e) {
       PrinterHelper.printError('Cancel alarm failed: $e');
@@ -738,6 +814,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
       final id = _notificationId(azkarType);
       if (!isEnabled) {
         await _plugin.cancel(id);
+        await NativeAdhanEngine.cancelReminder(id);
         continue;
       }
       if (prayTime.hour == 0 && prayTime.minute == 0) continue;
@@ -746,22 +823,76 @@ class LocalNotificationScheduler implements INotificationScheduler {
       final title = _defaultTitleFor(azkarType);
       final body = _defaultBodyFor(azkarType);
       try {
-        await _plugin.zonedSchedule(
-          id,
-          title,
-          body,
-          scheduled,
-          _azkarNotificationDetails(body),
-          androidScheduleMode: reminderMode,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          matchDateTimeComponents: DateTimeComponents.time,
+        await _scheduleSmartReminder(
+          id: id,
+          scheduled: scheduled,
+          repeatMode: 'daily',
+          hour: prayTime.hour,
+          minute: prayTime.minute,
+          channelId: _azkarChannelId,
+          title: title,
+          body: body,
+          details: _azkarNotificationDetails(body),
+          scheduleMode: reminderMode,
           payload: _payloadFor(azkarType),
+          matchComponents: DateTimeComponents.time,
         );
       } catch (e) {
         PrinterHelper.printError('Auto azkar schedule error ($azkarType): $e');
       }
     }
+
+    // Keep native Prayer Auto-Mute windows synced with today's prayer schedule
+    await syncAutoMuteForDay(dayModel);
+  }
+
+  /// Routes scheduled reminder notifications through [NativeAdhanEngine] on
+  /// Android so Shake-to-Silence works instantaneously even when the app is
+  /// closed, while falling back to `flutter_local_notifications` on iOS.
+  Future<void> _scheduleSmartReminder({
+    required int id,
+    required tz.TZDateTime scheduled,
+    required String repeatMode,
+    required int hour,
+    required int minute,
+    int weekday = 0,
+    required String channelId,
+    required String title,
+    required String body,
+    required NotificationDetails details,
+    required AndroidScheduleMode scheduleMode,
+    required String payload,
+    DateTimeComponents? matchComponents,
+  }) async {
+    if (NativeAdhanEngine.isSupported) {
+      await _plugin.cancel(id);
+      final ok = await NativeAdhanEngine.scheduleReminder(
+        id: id,
+        triggerAtMillis: scheduled.millisecondsSinceEpoch,
+        repeatMode: repeatMode,
+        hour: hour,
+        minute: minute,
+        weekday: weekday,
+        channelId: channelId,
+        title: title,
+        body: body,
+        payload: payload,
+      );
+      if (ok) return;
+    }
+
+    await _plugin.zonedSchedule(
+      id,
+      title,
+      body,
+      scheduled,
+      details,
+      androidScheduleMode: scheduleMode,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: matchComponents,
+      payload: payload,
+    );
   }
 
   Future<AndroidScheduleMode> _preferredScheduleMode({bool forAdhan = false}) async {
@@ -823,19 +954,22 @@ class LocalNotificationScheduler implements INotificationScheduler {
         ? _nextInstanceOfWeekdayTime(weekday, model.time.hour, model.time.minute)
         : _nextInstanceOfTime(model.time.hour, model.time.minute);
 
-    await _plugin.zonedSchedule(
-      id,
-      title,
-      body,
-      scheduled,
-      details,
-      androidScheduleMode: scheduleMode,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: weekday != null
+    await _scheduleSmartReminder(
+      id: id,
+      scheduled: scheduled,
+      repeatMode: weekday != null ? 'weekly' : 'daily',
+      hour: model.time.hour,
+      minute: model.time.minute,
+      weekday: weekday ?? 0,
+      channelId: _reminderChannelId,
+      title: title,
+      body: body,
+      details: details,
+      scheduleMode: scheduleMode,
+      payload: _payloadFor(model.alarmType),
+      matchComponents: weekday != null
           ? DateTimeComponents.dayOfWeekAndTime
           : DateTimeComponents.time,
-      payload: _payloadFor(model.alarmType),
     );
   }
 
@@ -845,6 +979,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
   ) async {
     for (int i = 0; i < 3; i++) {
       await _plugin.cancel(1900 + i);
+      await NativeAdhanEngine.cancelReminder(1900 + i);
     }
     final upcoming = HijriCalendarService.upcomingWhiteDaysReminders(
       DateTime.now(),
@@ -863,15 +998,17 @@ class LocalNotificationScheduler implements INotificationScheduler {
       final virtue = whitePool[i % whitePool.length];
       final body = s?.prayerWhiteDaysTomorrowPrefix(dayLabel, virtue) ??
           'غداً ($dayLabel) من الأيام البيض • $virtue';
-      await _plugin.zonedSchedule(
-        1900 + i,
-        _defaultTitleFor(AlarmType.whiteDaysFasting),
-        body,
-        tzTime,
-        _reminderNotificationDetails(body: body),
-        androidScheduleMode: scheduleMode,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _scheduleSmartReminder(
+        id: 1900 + i,
+        scheduled: tzTime,
+        repeatMode: 'once',
+        hour: model.time.hour,
+        minute: model.time.minute,
+        channelId: _reminderChannelId,
+        title: _defaultTitleFor(AlarmType.whiteDaysFasting),
+        body: body,
+        details: _reminderNotificationDetails(body: body),
+        scheduleMode: scheduleMode,
         payload: 'open_hijri_calendar',
       );
     }
@@ -887,8 +1024,10 @@ class LocalNotificationScheduler implements INotificationScheduler {
     final baseId = isMonday ? _mondayFastingSlotBaseId : _thursdayFastingSlotBaseId;
     final weekday = isMonday ? DateTime.sunday : DateTime.wednesday;
     await _plugin.cancel(_notificationId(model.alarmType));
+    await NativeAdhanEngine.cancelReminder(_notificationId(model.alarmType));
     for (int i = 0; i < _fastingWeeksAhead; i++) {
       await _plugin.cancel(baseId + i);
+      await NativeAdhanEngine.cancelReminder(baseId + i);
     }
 
     final pool = List<String>.from(mondayThursdayFastingHadiths)..shuffle(Random());
@@ -898,15 +1037,17 @@ class LocalNotificationScheduler implements INotificationScheduler {
     for (int w = 0; w < _fastingWeeksAhead; w++) {
       final fireAt = firstFire.add(Duration(days: w * 7));
       final body = pool[w % pool.length];
-      await _plugin.zonedSchedule(
-        baseId + w,
-        title,
-        body,
-        fireAt,
-        _reminderNotificationDetails(body: body),
-        androidScheduleMode: scheduleMode,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _scheduleSmartReminder(
+        id: baseId + w,
+        scheduled: fireAt,
+        repeatMode: 'once',
+        hour: model.time.hour,
+        minute: model.time.minute,
+        channelId: _reminderChannelId,
+        title: title,
+        body: body,
+        details: _reminderNotificationDetails(body: body),
+        scheduleMode: scheduleMode,
         payload: 'open_home',
       );
     }
@@ -919,8 +1060,10 @@ class LocalNotificationScheduler implements INotificationScheduler {
     AndroidScheduleMode scheduleMode,
   ) async {
     await _plugin.cancel(_notificationId(AlarmType.quranPageEveryDay));
+    await NativeAdhanEngine.cancelReminder(_notificationId(AlarmType.quranPageEveryDay));
     for (int i = 0; i < _dailyQuranDaysAhead; i++) {
       await _plugin.cancel(_dailyQuranSlotBaseId + i);
+      await NativeAdhanEngine.cancelReminder(_dailyQuranSlotBaseId + i);
     }
 
     final pool = List<String>.from(dailyQuranVirtueHadiths)..shuffle(Random());
@@ -930,15 +1073,17 @@ class LocalNotificationScheduler implements INotificationScheduler {
     for (int dayOffset = 0; dayOffset < _dailyQuranDaysAhead; dayOffset++) {
       final fireAt = firstFire.add(Duration(days: dayOffset));
       final body = pool[dayOffset % pool.length];
-      await _plugin.zonedSchedule(
-        _dailyQuranSlotBaseId + dayOffset,
-        title,
-        body,
-        fireAt,
-        _reminderNotificationDetails(body: body),
-        androidScheduleMode: scheduleMode,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      await _scheduleSmartReminder(
+        id: _dailyQuranSlotBaseId + dayOffset,
+        scheduled: fireAt,
+        repeatMode: 'once',
+        hour: model.time.hour,
+        minute: model.time.minute,
+        channelId: _reminderChannelId,
+        title: title,
+        body: body,
+        details: _reminderNotificationDetails(body: body),
+        scheduleMode: scheduleMode,
         payload: 'open_quran',
       );
     }
@@ -951,8 +1096,10 @@ class LocalNotificationScheduler implements INotificationScheduler {
   ) async {
     // Clear legacy single periodic notification + previous slots first
     await _plugin.cancel(id);
+    await NativeAdhanEngine.cancelReminder(id);
     for (int slot = 0; slot < _maxSlotsPerRepeatedAlarm; slot++) {
       await _plugin.cancel(_repeatedSlotId(model.alarmType, slot));
+      await NativeAdhanEngine.cancelReminder(_repeatedSlotId(model.alarmType, slot));
     }
 
     if (model.repeatAlarmType == RepeatAlarmType.none) return;
@@ -967,6 +1114,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
       final String title;
       final String body;
+      final String channelId;
       final NotificationDetails details;
       final String payload;
 
@@ -974,40 +1122,46 @@ class LocalNotificationScheduler implements INotificationScheduler {
         case AlarmType.hadith:
           title = _defaultTitleFor(AlarmType.hadith);
           body = _authenticHadiths[(rng.nextInt(_authenticHadiths.length) + i) % _authenticHadiths.length];
+          channelId = _hadithChannelId;
           details = _hadithNotificationDetails(body);
           payload = 'open_hadith';
           break;
         case AlarmType.diferentAzkar:
           title = _defaultTitleFor(AlarmType.diferentAzkar);
           body = _rotatingAzkar[(rng.nextInt(_rotatingAzkar.length) + i) % _rotatingAzkar.length];
+          channelId = _azkarChannelId;
           details = _azkarNotificationDetails(body);
           payload = 'open_azkar';
           break;
         case AlarmType.duaPhalastine:
           title = _defaultTitleFor(AlarmType.duaPhalastine);
           body = palestineDuas[(rng.nextInt(palestineDuas.length) + i) % palestineDuas.length];
+          channelId = _reminderChannelId;
           details = _reminderNotificationDetails(body: body);
           payload = 'open_home';
           break;
         default:
           title = _defaultTitleFor(model.alarmType, fallback: model.title);
           body = _defaultBodyFor(model.alarmType);
+          channelId = _reminderChannelId;
           details = _reminderNotificationDetails(body: body);
           payload = 'open_home';
           break;
       }
 
-      await _plugin.zonedSchedule(
-        slotId,
-        title,
-        body,
-        scheduled,
-        details,
-        androidScheduleMode: scheduleMode,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time,
+      await _scheduleSmartReminder(
+        id: slotId,
+        scheduled: scheduled,
+        repeatMode: 'daily',
+        hour: hour,
+        minute: minute,
+        channelId: channelId,
+        title: title,
+        body: body,
+        details: details,
+        scheduleMode: scheduleMode,
         payload: payload,
+        matchComponents: DateTimeComponents.time,
       );
     }
   }

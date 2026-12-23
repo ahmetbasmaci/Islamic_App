@@ -9,7 +9,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/error/failure/failure.dart';
+import 'package:zad_almumin/core/services/prayer_auto_mute_config.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/features/alarm/presentation/widgets/prayer_auto_mute_card.dart';
+import 'package:zad_almumin/features/alarm/presentation/widgets/prayer_auto_mute_sheet.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import 'package:zad_almumin/features/app_developer/presentation/pages/app_developer_page.dart';
@@ -348,6 +351,51 @@ void main() {
       _expectNoErrorWidgets(tester);
 
       expect(find.text('المراجع والمصادر'), findsOneWidget);
+    });
+
+    testWidgets('PrayerAutoMuteCard, ShakeToSilenceCard & PrayerAutoMuteSheet render cleanly',
+        (tester) async {
+      _usePhoneViewport(tester);
+      final settings = PrayerAutoMuteSettings.defaults().copyWith(enabled: true);
+      await tester.pumpWidget(
+        _wrapForWidgetTest(
+          Scaffold(
+            body: SingleChildScrollView(
+              child: Column(
+                children: [
+                  PrayerAutoMuteCard(
+                    settings: settings,
+                    dndGranted: false,
+                    isCurrentlyMuted: true,
+                    onToggleEnabled: (_) {},
+                    onOpenCustomizer: () {},
+                    onRequestDndAccess: () {},
+                    onUnmuteNow: () {},
+                  ),
+                  ShakeToSilenceCard(
+                    enabled: true,
+                    onChanged: (_) {},
+                  ),
+                  PrayerAutoMuteSheet(
+                    initialSettings: settings,
+                    todayPrayers: null,
+                    dndGranted: true,
+                    onRequestDndAccess: () {},
+                    onSave: (_) {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectNoErrorWidgets(tester);
+
+      expect(find.text('كتم الهاتف تلقائياً وقت الصلاة'), findsOneWidget);
+      expect(find.text('فك الكتم الآن'), findsOneWidget);
+      expect(find.text('هزّ الهاتف لإيقاف الأذان والإشعارات'), findsOneWidget);
+      expect(find.text('إعدادات كتم الهاتف وقت الصلاة'), findsOneWidget);
     });
 
     testWidgets('AppModernDropdown opens menu and selects option cleanly', (tester) async {

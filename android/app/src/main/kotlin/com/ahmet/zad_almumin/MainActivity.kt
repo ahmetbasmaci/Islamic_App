@@ -212,6 +212,75 @@ class MainActivity : AudioServiceActivity() {
                         AdhanAlarmScheduler.cancelAdhan(this, id)
                         result.success(true)
                     }
+                    "isDndAccessGranted" -> {
+                        result.success(PrayerAutoMuteScheduler.isNotificationPolicyAccessGranted(this))
+                    }
+                    "openDndAccessSettings" -> {
+                        openDndAccessSettings()
+                        result.success(true)
+                    }
+                    "syncAutoMuteSchedule" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val windowsJson = call.argument<String>("windowsJson") ?: "[]"
+                        val notifTitlePrefix = call.argument<String>("notifTitlePrefix") ?: ""
+                        val notifBodyTemplate = call.argument<String>("notifBodyTemplate") ?: ""
+                        val notifUnmuteAction = call.argument<String>("notifUnmuteAction") ?: ""
+                        PrayerAutoMuteScheduler.syncSchedule(
+                            context = this,
+                            enabled = enabled,
+                            windowsJson = windowsJson,
+                            notifTitlePrefix = notifTitlePrefix,
+                            notifBodyTemplate = notifBodyTemplate,
+                            notifUnmuteAction = notifUnmuteAction,
+                        )
+                        result.success(true)
+                    }
+                    "isCurrentlyMuted" -> {
+                        result.success(PrayerAutoMuteScheduler.isCurrentlyMuted(this))
+                    }
+                    "unmuteNow" -> {
+                        PrayerAutoMuteScheduler.unmuteNow(this)
+                        result.success(true)
+                    }
+                    "isShakeToSilenceEnabled" -> {
+                        result.success(ShakeDetector.isEnabled(this))
+                    }
+                    "setShakeToSilenceEnabled" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: true
+                        ShakeDetector.setEnabled(this, enabled)
+                        result.success(true)
+                    }
+                    "scheduleReminder" -> {
+                        val id = call.argument<Int>("id") ?: 2000
+                        val triggerAtMillis = (call.argument<Number>("triggerAtMillis") ?: 0L).toLong()
+                        val repeatMode = call.argument<String>("repeatMode") ?: SmartReminderScheduler.REPEAT_ONCE
+                        val hour = call.argument<Int>("hour") ?: 9
+                        val minute = call.argument<Int>("minute") ?: 0
+                        val weekday = call.argument<Int>("weekday") ?: 0
+                        val channelId = call.argument<String>("channelId") ?: "zad_almumin_reminders_v4"
+                        val title = call.argument<String>("title") ?: "زاد المؤمن"
+                        val body = call.argument<String>("body") ?: ""
+                        val payload = call.argument<String>("payload") ?: "open_home"
+                        SmartReminderScheduler.scheduleReminder(
+                            context = this,
+                            id = id,
+                            triggerAtMillis = triggerAtMillis,
+                            repeatMode = repeatMode,
+                            hour = hour,
+                            minute = minute,
+                            weekday = weekday,
+                            channelId = channelId,
+                            title = title,
+                            body = body,
+                            payload = payload,
+                        )
+                        result.success(true)
+                    }
+                    "cancelReminder" -> {
+                        val id = call.argument<Int>("id") ?: 2000
+                        SmartReminderScheduler.cancelReminder(this, id)
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -372,6 +441,21 @@ class MainActivity : AudioServiceActivity() {
         } catch (_: Exception) {
             false
         }
+    }
+
+    private fun openDndAccessSettings() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                val intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(intent)
+                return
+            }
+        } catch (_: Exception) {
+            // Fall through to app settings
+        }
+        openAppDetailsSettings()
     }
 
     private fun openAppDetailsSettings() {

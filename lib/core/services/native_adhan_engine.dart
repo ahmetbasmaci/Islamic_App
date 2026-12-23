@@ -109,4 +109,113 @@ class NativeAdhanEngine {
       await _channel.invokeMethod('cancelAdhan', {'id': id});
     } catch (_) {}
   }
+
+  static Future<bool> isDndAccessGranted() async {
+    if (!isSupported) return true;
+    try {
+      return await _channel.invokeMethod<bool>('isDndAccessGranted') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> openDndAccessSettings() async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod('openDndAccessSettings');
+    } catch (_) {}
+  }
+
+  static Future<bool> syncAutoMuteSchedule({
+    required bool enabled,
+    required String windowsJson,
+    required String notifTitlePrefix,
+    required String notifBodyTemplate,
+    required String notifUnmuteAction,
+  }) async {
+    if (!isSupported) return false;
+    try {
+      return await _channel.invokeMethod<bool>('syncAutoMuteSchedule', {
+            'enabled': enabled,
+            'windowsJson': windowsJson,
+            'notifTitlePrefix': notifTitlePrefix,
+            'notifBodyTemplate': notifBodyTemplate,
+            'notifUnmuteAction': notifUnmuteAction,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<bool> isCurrentlyMuted() async {
+    if (!isSupported) return false;
+    try {
+      return await _channel.invokeMethod<bool>('isCurrentlyMuted') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> unmuteNow() async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod('unmuteNow');
+    } catch (_) {}
+  }
+
+  static Future<bool> isShakeToSilenceEnabled() async {
+    if (!isSupported) return true;
+    try {
+      return await _channel.invokeMethod<bool>('isShakeToSilenceEnabled') ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  static Future<void> setShakeToSilenceEnabled(bool enabled) async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod('setShakeToSilenceEnabled', {'enabled': enabled});
+    } catch (_) {}
+  }
+
+  static Future<bool> scheduleReminder({
+    required int id,
+    required int triggerAtMillis,
+    required String repeatMode,
+    required int hour,
+    required int minute,
+    int weekday = 0,
+    required String channelId,
+    required String title,
+    required String body,
+    required String payload,
+  }) async {
+    if (!isSupported) return false;
+    try {
+      return await _channel.invokeMethod<bool>('scheduleReminder', {
+            'id': id,
+            'triggerAtMillis': triggerAtMillis,
+            'repeatMode': repeatMode,
+            'hour': hour,
+            'minute': minute,
+            'weekday': weekday,
+            'channelId': channelId,
+            'title': title,
+            'body': body,
+            'payload': payload,
+          }) ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<void> cancelReminder(int id) async {
+    if (!isSupported) return;
+    try {
+      await _channel.invokeMethod('cancelReminder', {'id': id});
+    } catch (_) {}
+  }
 }

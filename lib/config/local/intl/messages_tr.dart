@@ -36,79 +36,83 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m16(voice) => "${voice} seçildi ve ezan programı güncellendi";
   static String m17(repeat) => "Tekrar: ${repeat}";
   static String m18(time) => "Saat: ${time}";
-  static String m19(time) => "İkindi ezanıyla otomatik (${time})";
-  static String m20(time) => "Sabah ezanıyla otomatik (${time})";
-  static String m21(voice) => "Ezan • ${voice}";
-  static String m22(day, month, year) => "Miladi ${day} ${month} ${year}";
-  static String m23(day, month) => "${day} ${month}";
-  static String m24(day, month, year) => "${day} ${month} ${year} H";
-  static String m25(month, year) => "${month} ${year} H";
-  static String m26(minutes) => "-${minutes} dk";
-  static String m27(minutes) => "+${minutes} dk";
-  static String m28(prayer) => "Sıradaki namaz • ${prayer}";
-  static String m29(angle) => "Kuzeyden kıble açısı: ${angle}°";
-  static String m30(lat, lng) => "Koordinatlar: ${lat}, ${lng}";
-  static String m31(degrees) => "Telefonu ${degrees}° sola çevirin";
-  static String m32(degrees) => "Telefonu ${degrees}° sağa çevirin";
-  static String m33(done, total) => "${total} adımdan ${done} tamamlandı";
-  static String m34(done, total) => "${total} adımdan ${done} yapıldı";
-  static String m35(voice) => "Planlı ezan testi • ${voice}";
-  static String m36(voice) => "Ezan testi • ${voice}";
-  static String m37(month) => "${month} ayı Eyyam-ı Biyd günleri";
-  static String m38(start, end) => "Hicri 13–15 (${start} – ${end})";
-  static String m39(day, virtue) => "Yarın (${day}) Eyyam-ı Biyd günlerinden • ${virtue}";
-  static String m40(count) => "${count} farklı kelime";
-  static String m41(surah, ayah) => "${surah} ${ayah}";
-  static String m42(page) => "s. ${page}";
-  static String m43(surah, ayah) => "${surah} Suresi • Ayet ${ayah}";
-  static String m44(percent) => "%${percent}";
-  static String m45(juz, page) => "Doğru cevap: ${juz}. cüz • ${page}. sayfa";
-  static String m46(juz) => "Doğru cevap: ${juz}. cüz";
-  static String m47(juz) => "${juz}. cüzde";
-  static String m48(juz) => "${juz}. cüz";
-  static String m49(page) => "Sayfa ${page}";
-  static String m50(juz) => "${juz}. cüzde sayfa numarasını seçin";
-  static String m51(juz) => "Adım 2/2 • ${juz}. cüz doğru! Sayfayı seçin";
-  static String m52(title) => "${title} içindeki tüm sureler bu kari için zaten indirilmiş";
-  static String m53(count) => "${count} ayet";
-  static String m54(number) => "Ayet ${number}";
-  static String m55(count, title) => "${title} bölümünden ${count} sure indirildi";
-  static String m56(title, done, total) => "${title} indiriliyor (${done} / ${total})";
-  static String m57(reader, size) => "\"${reader}\" için indirilen tüm sureler (${size}) silinecektir. İstediğiniz zaman yeniden indirebilirsiniz.";
-  static String m58(count) => "${count} fark";
-  static String m59(other, current) => "${other} ile ${current} farkları";
-  static String m60(count) => "${count} / 114 sure";
-  static String m61(count) => "Ayet zamanlamalı indirildi • ${count} ayet";
-  static String m62(count, reader) => "\"${reader}\" için kalan ${count} sure, hassas ayet zamanlama dosyalarıyla birlikte indirilecektir. Wi-Fi önerilir; istediğiniz zaman durdurup devam edebilirsiniz.";
-  static String m63(surah, reader) => "${reader} sesiyle ${surah} indiriliyor";
-  static String m64(code) => "Sunucudan dosya indirilirken hata oluştu (durum kodu: ${code})";
-  static String m65(error) => "Sure indirilemedi: ${error}";
-  static String m66(riwayah, counterpartWord, activeWord) => "${riwayah} rivayetinde: \"${activeWord}\" yerine \"${counterpartWord}\"";
-  static String m67(juz) => "Cüz ${juz}";
-  static String m68(imam) => "${imam} imamının diğer ravisi";
-  static String m69(count) => "Sayfada ${count} fark";
-  static String m70(page, count) => "s. ${page} • ${count} fark";
-  static String m71(page) => "Sayfa ${page}";
-  static String m72(page) => "s. ${page}";
-  static String m73(riwayah) => "${riwayah} karileri";
-  static String m74(riwayah) => "${riwayah} rivayeti";
-  static String m75(riwayah) => "${riwayah} farkları";
-  static String m76(count) => "Kur'an-ı Kerim (anlık arama • ${count} sonuç)";
-  static String m77(count) => "Sayfalar (${count} sonuç)";
-  static String m78(count) => "Sureler (${count} sonuç)";
-  static String m79(count) => "Celaleyn Tefsiri (anlık arama • ${count} sonuç)";
-  static String m80(size) => "${size} KB";
-  static String m81(size) => "${size} MB";
-  static String m82(surah, ayah, juz) => "${surah} • Ayet ${ayah} • Cüz ${juz}";
-  static String m83(surah, ayah) => "${surah} • Ayet ${ayah}";
-  static String m84(surah) => "${surah} ses dosyaları silindi";
-  static String m85(number) => "Sure ${number}";
-  static String m86(surah, page) => "${surah} • s. ${page}";
-  static String m87(name) => "${name} Suresi";
-  static String m88(surah, count) => "${surah} • ${count} ayet";
-  static String m89(code) => "Tefsir indirilemedi (durum kodu: ${code})";
-  static String m90(author) => "${author} • Varsayılan (dahili çevrimdışı)";
-  static String m91(page) => "Bu sayfa (${page})";
+  static String m19(count) => "${count} dk";
+  static String m20(time) => "Ses saat ${time} itibarıyla otomatik açılacak";
+  static String m21(delay, duration) => "Ezandan ${delay} dk sonra • ${duration} dk";
+  static String m22(duration) => "Ezandan hemen sonra • ${duration} dk";
+  static String m23(time) => "İkindi ezanıyla otomatik (${time})";
+  static String m24(time) => "Sabah ezanıyla otomatik (${time})";
+  static String m25(voice) => "Ezan • ${voice}";
+  static String m26(day, month, year) => "Miladi ${day} ${month} ${year}";
+  static String m27(day, month) => "${day} ${month}";
+  static String m28(day, month, year) => "${day} ${month} ${year} H";
+  static String m29(month, year) => "${month} ${year} H";
+  static String m30(minutes) => "-${minutes} dk";
+  static String m31(minutes) => "+${minutes} dk";
+  static String m32(prayer) => "Sıradaki namaz • ${prayer}";
+  static String m33(angle) => "Kuzeyden kıble açısı: ${angle}°";
+  static String m34(lat, lng) => "Koordinatlar: ${lat}, ${lng}";
+  static String m35(degrees) => "Telefonu ${degrees}° sola çevirin";
+  static String m36(degrees) => "Telefonu ${degrees}° sağa çevirin";
+  static String m37(done, total) => "${total} adımdan ${done} tamamlandı";
+  static String m38(done, total) => "${total} adımdan ${done} yapıldı";
+  static String m39(voice) => "Planlı ezan testi • ${voice}";
+  static String m40(voice) => "Ezan testi • ${voice}";
+  static String m41(month) => "${month} ayı Eyyam-ı Biyd günleri";
+  static String m42(start, end) => "Hicri 13–15 (${start} – ${end})";
+  static String m43(day, virtue) => "Yarın (${day}) Eyyam-ı Biyd günlerinden • ${virtue}";
+  static String m44(count) => "${count} farklı kelime";
+  static String m45(surah, ayah) => "${surah} ${ayah}";
+  static String m46(page) => "s. ${page}";
+  static String m47(surah, ayah) => "${surah} Suresi • Ayet ${ayah}";
+  static String m48(percent) => "%${percent}";
+  static String m49(juz, page) => "Doğru cevap: ${juz}. cüz • ${page}. sayfa";
+  static String m50(juz) => "Doğru cevap: ${juz}. cüz";
+  static String m51(juz) => "${juz}. cüzde";
+  static String m52(juz) => "${juz}. cüz";
+  static String m53(page) => "Sayfa ${page}";
+  static String m54(juz) => "${juz}. cüzde sayfa numarasını seçin";
+  static String m55(juz) => "Adım 2/2 • ${juz}. cüz doğru! Sayfayı seçin";
+  static String m56(title) => "${title} içindeki tüm sureler bu kari için zaten indirilmiş";
+  static String m57(count) => "${count} ayet";
+  static String m58(number) => "Ayet ${number}";
+  static String m59(count, title) => "${title} bölümünden ${count} sure indirildi";
+  static String m60(title, done, total) => "${title} indiriliyor (${done} / ${total})";
+  static String m61(reader, size) => "\"${reader}\" için indirilen tüm sureler (${size}) silinecektir. İstediğiniz zaman yeniden indirebilirsiniz.";
+  static String m62(count) => "${count} fark";
+  static String m63(other, current) => "${other} ile ${current} farkları";
+  static String m64(count) => "${count} / 114 sure";
+  static String m65(count) => "Ayet zamanlamalı indirildi • ${count} ayet";
+  static String m66(count, reader) => "\"${reader}\" için kalan ${count} sure, hassas ayet zamanlama dosyalarıyla birlikte indirilecektir. Wi-Fi önerilir; istediğiniz zaman durdurup devam edebilirsiniz.";
+  static String m67(surah, reader) => "${reader} sesiyle ${surah} indiriliyor";
+  static String m68(code) => "Sunucudan dosya indirilirken hata oluştu (durum kodu: ${code})";
+  static String m69(error) => "Sure indirilemedi: ${error}";
+  static String m70(riwayah, counterpartWord, activeWord) => "${riwayah} rivayetinde: \"${activeWord}\" yerine \"${counterpartWord}\"";
+  static String m71(juz) => "Cüz ${juz}";
+  static String m72(imam) => "${imam} imamının diğer ravisi";
+  static String m73(count) => "Sayfada ${count} fark";
+  static String m74(page, count) => "s. ${page} • ${count} fark";
+  static String m75(page) => "Sayfa ${page}";
+  static String m76(page) => "s. ${page}";
+  static String m77(riwayah) => "${riwayah} karileri";
+  static String m78(riwayah) => "${riwayah} rivayeti";
+  static String m79(riwayah) => "${riwayah} farkları";
+  static String m80(count) => "Kur'an-ı Kerim (anlık arama • ${count} sonuç)";
+  static String m81(count) => "Sayfalar (${count} sonuç)";
+  static String m82(count) => "Sureler (${count} sonuç)";
+  static String m83(count) => "Celaleyn Tefsiri (anlık arama • ${count} sonuç)";
+  static String m84(size) => "${size} KB";
+  static String m85(size) => "${size} MB";
+  static String m86(surah, ayah, juz) => "${surah} • Ayet ${ayah} • Cüz ${juz}";
+  static String m87(surah, ayah) => "${surah} • Ayet ${ayah}";
+  static String m88(surah) => "${surah} ses dosyaları silindi";
+  static String m89(number) => "Sure ${number}";
+  static String m90(surah, page) => "${surah} • s. ${page}";
+  static String m91(name) => "${name} Suresi";
+  static String m92(surah, count) => "${surah} • ${count} ayet";
+  static String m93(code) => "Tefsir indirilemedi (durum kodu: ${code})";
+  static String m94(author) => "${author} • Varsayılan (dahili çevrimdışı)";
+  static String m95(page) => "Bu sayfa (${page})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -380,13 +384,40 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerAdjustMinutesTitle": MessageLookupByLibrary.simpleMessage("Ezan vaktini ayarla (±5 dk)"),
         "prayerAlarmRepeatLabel": m17,
         "prayerAlarmTimeLabel": m18,
+        "prayerAutoMuteActiveNowBanner": MessageLookupByLibrary.simpleMessage("Telefon şu an namaz için sessizde"),
+        "prayerAutoMuteCustomizeBtn": MessageLookupByLibrary.simpleMessage("Süreleri Ayarla"),
+        "prayerAutoMuteDelayLabel": MessageLookupByLibrary.simpleMessage("Ezandan sonra sessize alma gecikmesi (Kamet)"),
+        "prayerAutoMuteDelayShort": MessageLookupByLibrary.simpleMessage("Ezandan sonra"),
+        "prayerAutoMuteDisabledToast": MessageLookupByLibrary.simpleMessage("Namazda otomatik sessize alma kapatıldı"),
+        "prayerAutoMuteDndNeeded": MessageLookupByLibrary.simpleMessage("Otomatik sessize alma için «Rahatsız Etme» izni gerekiyor"),
+        "prayerAutoMuteDurationLabel": MessageLookupByLibrary.simpleMessage("Otomatik açılmadan önce sessiz süresi"),
+        "prayerAutoMuteDurationShort": MessageLookupByLibrary.simpleMessage("Süre"),
+        "prayerAutoMuteGrantDndBtn": MessageLookupByLibrary.simpleMessage("İzin Ver"),
+        "prayerAutoMuteImmediateChip": MessageLookupByLibrary.simpleMessage("Hemen (0 dk)"),
+        "prayerAutoMuteMinutesShort": m19,
+        "prayerAutoMuteNotifBody": m20,
+        "prayerAutoMuteNotifTitle": MessageLookupByLibrary.simpleMessage("Namaz İçin Sessize Alındı"),
+        "prayerAutoMutePerPrayerSub": MessageLookupByLibrary.simpleMessage("Sabah, Akşam ve diğer vakitlerin kamet süreleri farklıysa idealdir"),
+        "prayerAutoMutePerPrayerToggle": MessageLookupByLibrary.simpleMessage("Her vakit için ayrı süre ayarla"),
+        "prayerAutoMutePreviewTitle": MessageLookupByLibrary.simpleMessage("Bugünün Sessiz Saatleri Önizlemesi"),
+        "prayerAutoMuteSaveBtn": MessageLookupByLibrary.simpleMessage("Sessiz Ayarlarını Kaydet"),
+        "prayerAutoMuteSavedToast": MessageLookupByLibrary.simpleMessage("Otomatik sessize alma ayarları kaydedildi"),
+        "prayerAutoMuteSheetDesc": MessageLookupByLibrary.simpleMessage("Ezandan kaç dakika sonra sessize alınacağını (kamet süresi) ve sesin ne kadar sonra otomatik açılacağını seçin."),
+        "prayerAutoMuteSheetTitle": MessageLookupByLibrary.simpleMessage("Namazda Otomatik Sessiz Ayarları"),
+        "prayerAutoMuteSubtitleOff": MessageLookupByLibrary.simpleMessage("Ezandan sonra telefonu otomatik sessize al ve namazdan sonra aç"),
+        "prayerAutoMuteSummaryCustom": MessageLookupByLibrary.simpleMessage("Her vakit için özel kamet ve sessiz süresi"),
+        "prayerAutoMuteSummaryDelayed": m21,
+        "prayerAutoMuteSummaryImmediate": m22,
+        "prayerAutoMuteTitle": MessageLookupByLibrary.simpleMessage("Namazda Otomatik Sessize Al"),
+        "prayerAutoMuteUnmutedToast": MessageLookupByLibrary.simpleMessage("Telefonun sesi geri açıldı"),
+        "prayerAutoMuteUnmuteNow": MessageLookupByLibrary.simpleMessage("Sesi Şimdi Aç"),
         "prayerAutostartConfirmedToast": MessageLookupByLibrary.simpleMessage("Harika! Otomatik başlatma onaylandı"),
         "prayerAutostartDialogBody": MessageLookupByLibrary.simpleMessage("Xiaomi ayarlarından Zad el-Mümin için \"Otomatik Başlatma\" seçeneğini etkinleştirdiniz mi?"),
         "prayerAutostartDialogTitle": MessageLookupByLibrary.simpleMessage("Otomatik başlatmayı onayla"),
         "prayerAutoWithAsr": MessageLookupByLibrary.simpleMessage("İkindi ezanıyla otomatik"),
-        "prayerAutoWithAsrTime": m19,
+        "prayerAutoWithAsrTime": m23,
         "prayerAutoWithFajr": MessageLookupByLibrary.simpleMessage("Sabah ezanıyla otomatik"),
-        "prayerAutoWithFajrTime": m20,
+        "prayerAutoWithFajrTime": m24,
         "prayerBannerBothMissing": MessageLookupByLibrary.simpleMessage("Şehrinizin namaz vakitlerini hesaplamak ve ezanın vaktinde okunması için konum ve bildirimleri etkinleştirin."),
         "prayerBannerLocationMissing": MessageLookupByLibrary.simpleMessage("Bölgeniz için doğru namaz vakitleri adına konum iznini etkinleştirin."),
         "prayerBannerNotifMissing": MessageLookupByLibrary.simpleMessage("Ezanın okunması için bildirim ve tam zamanlı alarm izinlerini etkinleştirin."),
@@ -404,16 +435,16 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerCardinalWest": MessageLookupByLibrary.simpleMessage("B"),
         "prayerChangeTimeTooltip": MessageLookupByLibrary.simpleMessage("Saati değiştir"),
         "prayerChannelAdhanDesc": MessageLookupByLibrary.simpleMessage("Seçilen ezan sesiyle namaz vakti bildirimleri"),
-        "prayerChannelAdhanName": m21,
+        "prayerChannelAdhanName": m25,
         "prayerChannelAzkarDesc": MessageLookupByLibrary.simpleMessage("Çeşitli zikir ve tesbih bildirimleri"),
         "prayerChannelHadithDesc": MessageLookupByLibrary.simpleMessage("Özel bildirim sesiyle Hadis-i Şerif bildirimleri"),
         "prayerChannelHadithName": MessageLookupByLibrary.simpleMessage("Hadis-i Şerifler"),
         "prayerChannelReminderDesc": MessageLookupByLibrary.simpleMessage("Zikirler, günlük Kur'an virdi, Kehf suresi ve oruç hatırlatıcıları"),
         "prayerChannelReminderName": MessageLookupByLibrary.simpleMessage("Zad el-Mümin zikir ve hatırlatıcıları"),
         "prayerChooseAdhanVoice": MessageLookupByLibrary.simpleMessage("Ezan sesini seçin"),
-        "prayerCorrespondingGregorian": m22,
+        "prayerCorrespondingGregorian": m26,
         "prayerDailyQuranWirdTitle": MessageLookupByLibrary.simpleMessage("Günlük Kur'an virdi"),
-        "prayerDayMonthShort": m23,
+        "prayerDayMonthShort": m27,
         "prayerEnableAction": MessageLookupByLibrary.simpleMessage("Etkinleştir"),
         "prayerEnabledStatus": MessageLookupByLibrary.simpleMessage("Etkin"),
         "prayerEnableNow": MessageLookupByLibrary.simpleMessage("Şimdi etkinleştir"),
@@ -434,7 +465,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerHijriCalendarTitle": MessageLookupByLibrary.simpleMessage("Hicri Takvim"),
         "prayerHijriCalendarTooltip": MessageLookupByLibrary.simpleMessage("Hicri Takvim ve Eyyam-ı Biyd"),
         "prayerHijriEra": MessageLookupByLibrary.simpleMessage("H"),
-        "prayerHijriFullDate": m24,
+        "prayerHijriFullDate": m28,
         "prayerHijriMonth1": MessageLookupByLibrary.simpleMessage("Muharrem"),
         "prayerHijriMonth10": MessageLookupByLibrary.simpleMessage("Şevval"),
         "prayerHijriMonth11": MessageLookupByLibrary.simpleMessage("Zilkade"),
@@ -447,7 +478,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerHijriMonth7": MessageLookupByLibrary.simpleMessage("Recep"),
         "prayerHijriMonth8": MessageLookupByLibrary.simpleMessage("Şaban"),
         "prayerHijriMonth9": MessageLookupByLibrary.simpleMessage("Ramazan"),
-        "prayerHijriMonthYear": m25,
+        "prayerHijriMonthYear": m29,
         "prayerKahfFridayTitle": MessageLookupByLibrary.simpleMessage("Kehf Suresi • Cuma"),
         "prayerLater": MessageLookupByLibrary.simpleMessage("Daha sonra"),
         "prayerListen": MessageLookupByLibrary.simpleMessage("Dinle"),
@@ -462,15 +493,15 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerMethodNorthAmerica": MessageLookupByLibrary.simpleMessage("Kuzey Amerika İslam Toplumu (ISNA)"),
         "prayerMethodTurkey": MessageLookupByLibrary.simpleMessage("Diyanet İşleri Başkanlığı (Türkiye)"),
         "prayerMethodUmmAlQura": MessageLookupByLibrary.simpleMessage("Ümmü'l-Kura (Mekke)"),
-        "prayerMinutesMinus": m26,
-        "prayerMinutesPlus": m27,
+        "prayerMinutesMinus": m30,
+        "prayerMinutesPlus": m31,
         "prayerMinutesZero": MessageLookupByLibrary.simpleMessage("0 dk"),
         "prayerMondayFastingReminderTitle": MessageLookupByLibrary.simpleMessage("Pazartesi orucu hatırlatması"),
         "prayerMuezzinVoiceSubtitle": MessageLookupByLibrary.simpleMessage("5 farklı ezan sesinden birini seçin"),
         "prayerMuezzinVoiceTitle": MessageLookupByLibrary.simpleMessage("Müezzin sesi"),
         "prayerNextDayTooltip": MessageLookupByLibrary.simpleMessage("Sonraki gün"),
         "prayerNextMonthTooltip": MessageLookupByLibrary.simpleMessage("Sonraki ay"),
-        "prayerNextPrayerBadge": m28,
+        "prayerNextPrayerBadge": m32,
         "prayerNextTag": MessageLookupByLibrary.simpleMessage("Sıradaki"),
         "prayerNotificationsDeniedDesc": MessageLookupByLibrary.simpleMessage("Bildirim izni şu anda reddedildi; bu izin olmadan ezan sesi ve hatırlatıcılar çalışmaz."),
         "prayerNotificationSettingsBtn": MessageLookupByLibrary.simpleMessage("Uygulama bildirim ve ses ayarları"),
@@ -501,20 +532,20 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerPrevDayTooltip": MessageLookupByLibrary.simpleMessage("Önceki gün"),
         "prayerPrevMonthTooltip": MessageLookupByLibrary.simpleMessage("Önceki ay"),
         "prayerQiblaAligned": MessageLookupByLibrary.simpleMessage("Tam olarak kıble yönündesiniz ✓"),
-        "prayerQiblaAngleFromNorth": m29,
+        "prayerQiblaAngleFromNorth": m33,
         "prayerQiblaCalibrationTip": MessageLookupByLibrary.simpleMessage("En yüksek doğruluk için: telefonu metalden uzak ve düz tutun veya pusulayı kalibre etmek için 8 çizecek şekilde hareket ettirin."),
         "prayerQiblaCompass": MessageLookupByLibrary.simpleMessage("Kıble Pusulası"),
-        "prayerQiblaCoordinates": m30,
+        "prayerQiblaCoordinates": m34,
         "prayerQiblaLocationWarning": MessageLookupByLibrary.simpleMessage("Şehriniz için kıble yönünü doğru hesaplamak üzere konum iznini etkinleştirin."),
         "prayerQiblaNoSensor": MessageLookupByLibrary.simpleMessage("Bu cihazda pusula sensörü bulunmuyor"),
-        "prayerQiblaTurnLeft": m31,
-        "prayerQiblaTurnRight": m32,
+        "prayerQiblaTurnLeft": m35,
+        "prayerQiblaTurnRight": m36,
         "prayerReadinessCompleteSubtitle": MessageLookupByLibrary.simpleMessage("Gerekli tüm izinler başarıyla etkinleştirildi"),
         "prayerReadinessCompleteTitle": MessageLookupByLibrary.simpleMessage("Ezan hazırlığı tamamlandı"),
-        "prayerReadinessDoneCount": m33,
+        "prayerReadinessDoneCount": m37,
         "prayerReadinessIncompleteSubtitle": MessageLookupByLibrary.simpleMessage("Ezanın tam vaktinde okunması için aşağıdaki adımları tamamlayın"),
         "prayerReadinessIncompleteTitle": MessageLookupByLibrary.simpleMessage("Ezan güvenilirlik ayarları"),
-        "prayerReadinessProgressCount": m34,
+        "prayerReadinessProgressCount": m38,
         "prayerReasonExactAlarmDenied": MessageLookupByLibrary.simpleMessage("• Ezanın tam vaktinde okunması için tam zamanlı alarm izni gereklidir."),
         "prayerReasonGpsOff": MessageLookupByLibrary.simpleMessage("• Şehrinizin namaz vakitlerini doğru hesaplamak için konum servisi (GPS) kapalı."),
         "prayerReasonLocationDenied": MessageLookupByLibrary.simpleMessage("• Bölgeniz için namaz vakitlerini hesaplamak üzere konum izni reddedildi."),
@@ -526,7 +557,11 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerSaveAdjustments": MessageLookupByLibrary.simpleMessage("Değişiklikleri kaydet"),
         "prayerSaveAndUpdateTimes": MessageLookupByLibrary.simpleMessage("Kaydet ve vakitleri güncelle"),
         "prayerScheduledTestAdhanBody": MessageLookupByLibrary.simpleMessage("Arka planda ezan planlaması cihazınızda başarıyla çalıştı"),
-        "prayerScheduledTestAdhanTitle": m35,
+        "prayerScheduledTestAdhanTitle": m39,
+        "prayerShakeSilenceOffToast": MessageLookupByLibrary.simpleMessage("Sallayarak susturma kapatıldı"),
+        "prayerShakeSilenceOnToast": MessageLookupByLibrary.simpleMessage("Sallayarak susturma etkinleştirildi"),
+        "prayerShakeSilenceSubtitle": MessageLookupByLibrary.simpleMessage("Ezan veya herhangi bir bildirim çalarken telefonu salladığınızda anında susar"),
+        "prayerShakeSilenceTitle": MessageLookupByLibrary.simpleMessage("Sallayarak Ezan ve Bildirimi Sustur"),
         "prayerSoundMutedChannelBody": MessageLookupByLibrary.simpleMessage("Telefonunuz uygulamanın bildirim kanallarından birinin sesini kapatmış. Zikir ve hadis bildirimlerinin sesli gelmesi için aşağıdan «Sese izin ver» seçeneğini açın."),
         "prayerSoundMutedTitle": MessageLookupByLibrary.simpleMessage("Bildirim sesi cihaz ayarlarında kapalı"),
         "prayerSoundOpenChannelBtn": MessageLookupByLibrary.simpleMessage("Kanal Sesini Aç"),
@@ -538,7 +573,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerStopAdhanAction": MessageLookupByLibrary.simpleMessage("Ezanı durdur"),
         "prayerTestAdhanBody": MessageLookupByLibrary.simpleMessage("Bildirimler ve ezan sesi cihazınızda sorunsuz çalışıyor"),
         "prayerTestAdhanSentToast": MessageLookupByLibrary.simpleMessage("Anlık ezan testi gönderildi; planlı test 5 saniye içinde ulaşacak"),
-        "prayerTestAdhanTitle": m36,
+        "prayerTestAdhanTitle": m40,
         "prayerTestAdhanTooltip": MessageLookupByLibrary.simpleMessage("Ezan bildirimini test et"),
         "prayerThursdayFastingReminderTitle": MessageLookupByLibrary.simpleMessage("Perşembe orucu hatırlatması"),
         "prayerTimeRemainingLabel": MessageLookupByLibrary.simpleMessage("Ezana kalan süre"),
@@ -564,10 +599,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerWeekdayShortWed": MessageLookupByLibrary.simpleMessage("Çar"),
         "prayerWhiteDaysFastingTitle": MessageLookupByLibrary.simpleMessage("Eyyam-ı Biyd orucu (Hicri 13-14-15)"),
         "prayerWhiteDaysLegend": MessageLookupByLibrary.simpleMessage("Eyyam-ı Biyd (13-14-15)"),
-        "prayerWhiteDaysOfMonth": m37,
-        "prayerWhiteDaysRange": m38,
+        "prayerWhiteDaysOfMonth": m41,
+        "prayerWhiteDaysRange": m42,
         "prayerWhiteDaysReminderTitle": MessageLookupByLibrary.simpleMessage("Eyyam-ı Biyd orucu hatırlatması"),
-        "prayerWhiteDaysTomorrowPrefix": m39,
+        "prayerWhiteDaysTomorrowPrefix": m43,
         "prayerYesEnabled": MessageLookupByLibrary.simpleMessage("Evet, etkinleştirildi"),
         "prayTimes": MessageLookupByLibrary.simpleMessage("Namaz vakitleri"),
         "prayTimesDesc": MessageLookupByLibrary.simpleMessage("Konumunuzu paylaşarak namaz ve ezan vakitlerini öğrenebilirsiniz"),
@@ -588,15 +623,15 @@ class MessageLookup extends MessageLookupByLibrary {
         "qiraatCityMadinah": MessageLookupByLibrary.simpleMessage("Medine-i Münevvere"),
         "qiraatCityMakkah": MessageLookupByLibrary.simpleMessage("Mekke-i Mükerreme"),
         "qiraatComingSoon": MessageLookupByLibrary.simpleMessage("Yakında"),
-        "qiraatDiffWordsCount": m40,
-        "qiraatExampleRef": m41,
+        "qiraatDiffWordsCount": m44,
+        "qiraatExampleRef": m45,
         "qiraatGuideTitle": MessageLookupByLibrary.simpleMessage("Kıraat usulü ve farkları"),
         "qiraatImamAbuAmr": MessageLookupByLibrary.simpleMessage("İmam Ebû Amr el-Basrî"),
         "qiraatImamAsim": MessageLookupByLibrary.simpleMessage("İmam Âsım el-Kûfî"),
         "qiraatImamIbnKathir": MessageLookupByLibrary.simpleMessage("İmam İbn Kesîr el-Mekkî"),
         "qiraatImamNafi": MessageLookupByLibrary.simpleMessage("İmam Nâfi' el-Medenî"),
         "qiraatNoMatchingWords": MessageLookupByLibrary.simpleMessage("Aramanızla eşleşen kelime bulunamadı."),
-        "qiraatPageShort": m42,
+        "qiraatPageShort": m46,
         "qiraatRawiBazzi": MessageLookupByLibrary.simpleMessage("İbn Kesîr'den Bezzî"),
         "qiraatRawiDuriAbuAmr": MessageLookupByLibrary.simpleMessage("Ebû Amr'dan Dûrî"),
         "qiraatRawiHafs": MessageLookupByLibrary.simpleMessage("Âsım'dan Hafs"),
@@ -632,29 +667,29 @@ class MessageLookup extends MessageLookupByLibrary {
         "qiraatSurahAlKahf": MessageLookupByLibrary.simpleMessage("Kehf"),
         "qiraatSurahAlMutaffifin": MessageLookupByLibrary.simpleMessage("Mutaffifin"),
         "qiraatSurahAtTawbah": MessageLookupByLibrary.simpleMessage("Tevbe"),
-        "qiraatSurahAyahHeader": m43,
+        "qiraatSurahAyahHeader": m47,
         "qiraatTabPrinciplesBook": MessageLookupByLibrary.simpleMessage("Rivayet usulü kitabı"),
         "qiraatTabWordDiffs": MessageLookupByLibrary.simpleMessage("Surelere göre fark kelimeleri"),
         "questinosAboutQuranDesc": MessageLookupByLibrary.simpleMessage("Kur'an ile ilgili soruları cevaplayarak hafızanızı test edin"),
         "questinosAboutQuranTitle": MessageLookupByLibrary.simpleMessage("Kur'an soruları"),
-        "quizAccuracyPercent": m44,
+        "quizAccuracyPercent": m48,
         "quizAnswerCompletedCorrect": MessageLookupByLibrary.simpleMessage("Eksiksiz ve doğru cevap"),
         "quizAnswerMethod": MessageLookupByLibrary.simpleMessage("Cevaplama yöntemi"),
         "quizApplyAndRefresh": MessageLookupByLibrary.simpleMessage("Uygula ve soruyu yenile"),
         "quizChangeQuestion": MessageLookupByLibrary.simpleMessage("Soruyu değiştir"),
         "quizChooseAnswerMethod": MessageLookupByLibrary.simpleMessage("Cevaplama yöntemini seçin:"),
-        "quizCorrectAnswerJuzAndPage": m45,
-        "quizCorrectAnswerJuzOnly": m46,
+        "quizCorrectAnswerJuzAndPage": m49,
+        "quizCorrectAnswerJuzOnly": m50,
         "quizCorrectAnswersLabel": MessageLookupByLibrary.simpleMessage("Doğru cevaplar:"),
         "quizCorrectLabel": MessageLookupByLibrary.simpleMessage("Doğru"),
         "quizFromJuz": MessageLookupByLibrary.simpleMessage("Başlangıç cüzü"),
         "quizFromPage": MessageLookupByLibrary.simpleMessage("Başlangıç sayfası"),
-        "quizInJuz": m47,
-        "quizJuzNumber": m48,
+        "quizInJuz": m51,
+        "quizJuzNumber": m52,
         "quizModeFourChoices": MessageLookupByLibrary.simpleMessage("4 hızlı seçenek"),
         "quizModeFree": MessageLookupByLibrary.simpleMessage("Serbest seçim (Cüz sonra sayfa)"),
         "quizNextQuestion": MessageLookupByLibrary.simpleMessage("Sonraki soru"),
-        "quizPageNumber": m49,
+        "quizPageNumber": m53,
         "quizPraise1": MessageLookupByLibrary.simpleMessage("Aferin! Doğru ve güzel bir cevap"),
         "quizPraise2": MessageLookupByLibrary.simpleMessage("Allah hıfzınızı mübarek kılsın! Doğru cevap"),
         "quizPraise3": MessageLookupByLibrary.simpleMessage("Maşallah! Tam isabet"),
@@ -663,10 +698,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "quizQuestionLabel": MessageLookupByLibrary.simpleMessage("Soru"),
         "quizQuestionResult": MessageLookupByLibrary.simpleMessage("Soru sonucu"),
         "quizSelectJuzNumber": MessageLookupByLibrary.simpleMessage("Cüz numarasını seçin"),
-        "quizSelectPageInJuz": m50,
+        "quizSelectPageInJuz": m54,
         "quizSettingsTitle": MessageLookupByLibrary.simpleMessage("Test ayarları"),
         "quizStep1SelectJuz": MessageLookupByLibrary.simpleMessage("Adım 1/2 • Cüzü seçin"),
-        "quizStep2SelectPage": m51,
+        "quizStep2SelectPage": m55,
         "quizTestType": MessageLookupByLibrary.simpleMessage("Test türü"),
         "quizTestTypeColon": MessageLookupByLibrary.simpleMessage("Test türü:"),
         "quizTitle": MessageLookupByLibrary.simpleMessage("Kur'an testi"),
@@ -678,19 +713,19 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranAddPageBookmarkConfirm": MessageLookupByLibrary.simpleMessage("Bu sayfaya yer imi eklemek istiyor musunuz?"),
         "quranAddPageBookmarkTitle": MessageLookupByLibrary.simpleMessage("Okuma yer imi ekle"),
         "quranAddPageBookmarkTooltip": MessageLookupByLibrary.simpleMessage("Sayfayı yer imlerine ekle"),
-        "quranAllBatchSurahsAlreadyDownloaded": m52,
+        "quranAllBatchSurahsAlreadyDownloaded": m56,
         "quranAllDifferentWordsInAyah": MessageLookupByLibrary.simpleMessage("Bu ayetteki tüm farklı kelimeler:"),
         "quranAllowLocationTitle": MessageLookupByLibrary.simpleMessage("Konum erişim izni"),
         "quranAnotherSurahDownloading": MessageLookupByLibrary.simpleMessage("Başka bir sure indiriliyor"),
         "quranAudioDownloadsTitle": MessageLookupByLibrary.simpleMessage("Kariler ve tilavet indirmeleri"),
-        "quranAyahCountLabel": m53,
-        "quranAyahNumberShort": m54,
+        "quranAyahCountLabel": m57,
+        "quranAyahNumberShort": m58,
         "quranAyahRemovedFromBookmarks": MessageLookupByLibrary.simpleMessage("Ayet yer imlerinden kaldırıldı"),
         "quranAyahsCountTitle": MessageLookupByLibrary.simpleMessage("Ayet sayısı"),
         "quranBackToMushaf": MessageLookupByLibrary.simpleMessage("Mushaf'a dön"),
         "quranBackToMushafView": MessageLookupByLibrary.simpleMessage("Mushaf görünümüne dön"),
-        "quranBatchDownloadedResult": m55,
-        "quranBatchDownloadingProgress": m56,
+        "quranBatchDownloadedResult": m59,
+        "quranBatchDownloadingProgress": m60,
         "quranBigTitle": MessageLookupByLibrary.simpleMessage("Kur'an-ı Kerim"),
         "quranBookmarkAdded": MessageLookupByLibrary.simpleMessage("Yer imi eklendi"),
         "quranBookmarkRemoved": MessageLookupByLibrary.simpleMessage("Yer imi kaldırıldı"),
@@ -698,7 +733,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranBookmarksTitle": MessageLookupByLibrary.simpleMessage("Yer imleri"),
         "quranChangeTafseer": MessageLookupByLibrary.simpleMessage("Tefsiri değiştir"),
         "quranClearAction": MessageLookupByLibrary.simpleMessage("Temizle"),
-        "quranClearReaderCacheConfirm": m57,
+        "quranClearReaderCacheConfirm": m61,
         "quranClearReaderCacheTitle": MessageLookupByLibrary.simpleMessage("Kari önbelleğini temizle"),
         "quranClearSearch": MessageLookupByLibrary.simpleMessage("Aramayı temizle"),
         "quranClose": MessageLookupByLibrary.simpleMessage("Kapat"),
@@ -710,20 +745,20 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranDiffCategoryHarakat": MessageLookupByLibrary.simpleMessage("Hareke / idgam farkı"),
         "quranDiffCategoryImalah": MessageLookupByLibrary.simpleMessage("İmale / hemze / kıraat işareti"),
         "quranDiffCategoryLetters": MessageLookupByLibrary.simpleMessage("Harf / ferş farkı"),
-        "quranDiffCountShort": m58,
-        "quranDiffsBetweenRiwayahsTitle": m59,
+        "quranDiffCountShort": m62,
+        "quranDiffsBetweenRiwayahsTitle": m63,
         "quranDirectAyahJump": MessageLookupByLibrary.simpleMessage("Ayete doğrudan git"),
         "quranDownloadedFilter": MessageLookupByLibrary.simpleMessage("İndirilenler"),
-        "quranDownloadedSurahsCount": m60,
-        "quranDownloadedWithTimingsAyahCount": m61,
+        "quranDownloadedSurahsCount": m64,
+        "quranDownloadedWithTimingsAyahCount": m65,
         "quranDownloadFullJuz": MessageLookupByLibrary.simpleMessage("Cüzün tamamını indir"),
         "quranDownloadFullQuranButton": MessageLookupByLibrary.simpleMessage("Kur'an-ı Kerim'in tamamını indir (114 sure)"),
-        "quranDownloadFullQuranConfirm": m62,
+        "quranDownloadFullQuranConfirm": m66,
         "quranDownloadFullQuranTitle": MessageLookupByLibrary.simpleMessage("Kur'an-ı Kerim'in tamamını indir"),
-        "quranDownloadingSurahForReader": m63,
+        "quranDownloadingSurahForReader": m67,
         "quranDownloadInterrupted": MessageLookupByLibrary.simpleMessage("İndirme kesildi — internet bağlantınızı kontrol edin"),
-        "quranDownloadServerError": m64,
-        "quranDownloadSurahFailed": m65,
+        "quranDownloadServerError": m68,
+        "quranDownloadSurahFailed": m69,
         "quranDownloadSurahTooltip": MessageLookupByLibrary.simpleMessage("Sureyi indir"),
         "quranEnableLocationTitle": MessageLookupByLibrary.simpleMessage("Konum servislerini aç"),
         "quranFileNotFound": MessageLookupByLibrary.simpleMessage("Dosya bulunamadı"),
@@ -748,8 +783,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranHifzTooltipSwitchAlternateWords": MessageLookupByLibrary.simpleMessage("Dönüşümlü kelimeleri gizlemeye geç"),
         "quranHifzTooltipSwitchHideAllWords": MessageLookupByLibrary.simpleMessage("Tüm kelimeleri gizlemeye geç"),
         "quranImamAsim": MessageLookupByLibrary.simpleMessage("Asım el-Kufi"),
-        "quranInCounterpartInsteadOf": m66,
-        "quranJuzNumber": m67,
+        "quranInCounterpartInsteadOf": m70,
+        "quranJuzNumber": m71,
         "quranKufiCounting": MessageLookupByLibrary.simpleMessage("Kufi ayet sayısı (6.236 ayet)"),
         "quranLocationPermissionContent": MessageLookupByLibrary.simpleMessage("Zad el-Mümin, uygulama kapalı veya kullanımda değilken bile namaz vakitlerinizi belirlemek için konum verilerini kullanır."),
         "quranMemorizationRepeatTitle": MessageLookupByLibrary.simpleMessage("Ezber için tilavet tekrarı"),
@@ -771,13 +806,13 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranNoTafseerSearchResults": MessageLookupByLibrary.simpleMessage("Celaleyn Tefsirinde eşleşen sonuç bulunamadı"),
         "quranNoTafseersForLocale": MessageLookupByLibrary.simpleMessage("Seçili dil için henüz tefsir bulunmamaktadır, yakında daha fazlası eklenecektir inşaallah."),
         "quranOfflineJalalaynLabel": MessageLookupByLibrary.simpleMessage("Celaleyn Tefsiri (çevrimdışı)"),
-        "quranOtherNarratorFromImam": m68,
-        "quranPageDiffsCount": m69,
+        "quranOtherNarratorFromImam": m72,
+        "quranPageDiffsCount": m73,
         "quranPageDiffsLabel": MessageLookupByLibrary.simpleMessage("Sayfa farkları"),
-        "quranPageDiffSummary": m70,
-        "quranPageNumberLabel": m71,
+        "quranPageDiffSummary": m74,
+        "quranPageNumberLabel": m75,
         "quranPageRemovedFromBookmarks": MessageLookupByLibrary.simpleMessage("Sayfa yer imlerinden kaldırıldı"),
-        "quranPageShortBadge": m72,
+        "quranPageShortBadge": m76,
         "quranPageTafseerTooltip": MessageLookupByLibrary.simpleMessage("Sayfa tefsiri"),
         "quranPlaybackSpeedTitle": MessageLookupByLibrary.simpleMessage("Tilavet hızı"),
         "quranPlaybackSpeedTooltip": MessageLookupByLibrary.simpleMessage("Tilavet hızını değiştir (1x – 1.5x)"),
@@ -788,7 +823,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranRecitationSettingsShort": MessageLookupByLibrary.simpleMessage("Tilavet"),
         "quranRecitationSettingsTitle": MessageLookupByLibrary.simpleMessage("Okuma ve tilavet ayarları"),
         "quranReciterLabel": MessageLookupByLibrary.simpleMessage("Kari:"),
-        "quranRecitersOfRiwayah": m73,
+        "quranRecitersOfRiwayah": m77,
         "quranRemove": MessageLookupByLibrary.simpleMessage("Kaldır"),
         "quranRemovePageBookmarkConfirm": MessageLookupByLibrary.simpleMessage("Bu sayfadaki yer imini kaldırmak istiyor musunuz?"),
         "quranRemovePageBookmarkTitle": MessageLookupByLibrary.simpleMessage("Okuma yer imini kaldır"),
@@ -797,27 +832,27 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranRepeatRange": MessageLookupByLibrary.simpleMessage("Bölüm tekrarı"),
         "quranRevidion": MessageLookupByLibrary.simpleMessage("Kur'an tekrarı"),
         "quranRewind10s": MessageLookupByLibrary.simpleMessage("10 sn geri al"),
-        "quranRiwayahAlbumLabel": m74,
-        "quranRiwayahDiffsChip": m75,
+        "quranRiwayahAlbumLabel": m78,
+        "quranRiwayahDiffsChip": m79,
         "quranRiwayahHafs": MessageLookupByLibrary.simpleMessage("Asım'dan Hafs"),
         "quranRiwayahHafsShort": MessageLookupByLibrary.simpleMessage("Hafs"),
         "quranRiwayahShubah": MessageLookupByLibrary.simpleMessage("Asım'dan Şube"),
         "quranRiwayahShubahShort": MessageLookupByLibrary.simpleMessage("Şube"),
         "quranSearchAyahHint": MessageLookupByLibrary.simpleMessage("Ayet numarası veya metniyle ara..."),
-        "quranSearchAyahsHeader": m76,
+        "quranSearchAyahsHeader": m80,
         "quranSearchEmptyHintQuran": MessageLookupByLibrary.simpleMessage("Sonuçları anında görmek için bir ayet kelimesi, sure adı veya sayfa numarası yazın."),
         "quranSearchEmptyHintTafseer": MessageLookupByLibrary.simpleMessage("Celaleyn Tefsirinde çevrimdışı anlık arama için herhangi bir konu, anlam veya kelime yazın."),
         "quranSearchEmptyTitleQuran": MessageLookupByLibrary.simpleMessage("Kur'an-ı Kerim'de hızlı arama"),
         "quranSearchEmptyTitleTafseer": MessageLookupByLibrary.simpleMessage("Celaleyn Tefsirinde anlık arama"),
         "quranSearchFieldHint": MessageLookupByLibrary.simpleMessage("Kur'an, Celaleyn Tefsiri ve surelerde ara..."),
-        "quranSearchPagesHeader": m77,
+        "quranSearchPagesHeader": m81,
         "quranSearchPlaceholder": MessageLookupByLibrary.simpleMessage("Ara..."),
         "quranSearchSurahDownloadHint": MessageLookupByLibrary.simpleMessage("İndirmek için sure ara..."),
         "quranSearchSurahHint": MessageLookupByLibrary.simpleMessage("Sure ara..."),
-        "quranSearchSurahsHeader": m78,
+        "quranSearchSurahsHeader": m82,
         "quranSearchTabQuran": MessageLookupByLibrary.simpleMessage("Kur'an'da ara"),
         "quranSearchTabTafseer": MessageLookupByLibrary.simpleMessage("Tefsirde ara"),
-        "quranSearchTafseerHeader": m79,
+        "quranSearchTafseerHeader": m83,
         "quranSearchTafseerMinChars": MessageLookupByLibrary.simpleMessage("Celaleyn Tefsirinde aramak için en az 2 karakter yazın"),
         "quranSelectedTafseerTitle": MessageLookupByLibrary.simpleMessage("Seçili tefsir"),
         "quranSelectJuz": MessageLookupByLibrary.simpleMessage("Cüz seç"),
@@ -826,23 +861,23 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranStartDownload": MessageLookupByLibrary.simpleMessage("İndirmeyi başlat"),
         "quranStopAction": MessageLookupByLibrary.simpleMessage("Durdur"),
         "quranStopRecitation": MessageLookupByLibrary.simpleMessage("Tilaveti durdur"),
-        "quranStorageSizeKb": m80,
-        "quranStorageSizeMb": m81,
+        "quranStorageSizeKb": m84,
+        "quranStorageSizeMb": m85,
         "quranStorageSizeZeroMb": MessageLookupByLibrary.simpleMessage("0 MB"),
-        "quranSurahAyahJuzLabel": m82,
-        "quranSurahAyahLabel": m83,
-        "quranSurahFilesDeleted": m84,
-        "quranSurahNumberLabel": m85,
-        "quranSurahPageHeader": m86,
-        "quranSurahPrefix": m87,
-        "quranSurahWithAyahCount": m88,
-        "quranTafseerDownloadFailed": m89,
-        "quranTafseerEmbeddedDefault": m90,
+        "quranSurahAyahJuzLabel": m86,
+        "quranSurahAyahLabel": m87,
+        "quranSurahFilesDeleted": m88,
+        "quranSurahNumberLabel": m89,
+        "quranSurahPageHeader": m90,
+        "quranSurahPrefix": m91,
+        "quranSurahWithAyahCount": m92,
+        "quranTafseerDownloadFailed": m93,
+        "quranTafseerEmbeddedDefault": m94,
         "quranTafseerShort": MessageLookupByLibrary.simpleMessage("Tefsir"),
         "quranTafseersPageTitle": MessageLookupByLibrary.simpleMessage("Kur'an Tefsirleri"),
         "quranTefsirDesc": MessageLookupByLibrary.simpleMessage("Büyük alimlerin Kur'an tefsirlerini okuyabilirsiniz"),
         "quranTefsirTitle": MessageLookupByLibrary.simpleMessage("Kur'an tefsiri"),
-        "quranThisPageChip": m91,
+        "quranThisPageChip": m95,
         "quranTitle": MessageLookupByLibrary.simpleMessage("Bismillahirrahmanirrahim"),
         "quranTitleAlarm": MessageLookupByLibrary.simpleMessage("Kur'an-ı Kerim"),
         "quranToAyah": MessageLookupByLibrary.simpleMessage("Bitiş ayeti"),

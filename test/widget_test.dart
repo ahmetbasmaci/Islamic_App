@@ -9,11 +9,13 @@ import 'package:zad_almumin/core/packages/audio_manager/audio_player.dart';
 import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/services/prayer_auto_mute_config.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
 import 'package:zad_almumin/features/pray_times/data/models/praies_in_day_model.dart';
+import 'package:zad_almumin/features/pray_times/data/models/time.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran/data/datasources/mushaf_qiraat_data_source.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
@@ -498,6 +500,45 @@ void main() {
         IAudioPlayer.speedPresets.every((s) => s >= 1.0 && s <= 1.5),
         isTrue,
       );
+    });
+
+    test('PrayerAutoMuteSettings defaults, serialization & midnight wrap-around work accurately', () {
+      final defaults = PrayerAutoMuteSettings.defaults();
+      expect(defaults.enabled, isFalse);
+      expect(defaults.defaultDelayMinutes, 0);
+      expect(defaults.defaultDurationMinutes, 20);
+      expect(defaults.customizePerPrayer, isFalse);
+
+      // Right after Adhan (0m delay) for 20m duration
+      final (dStart, dEnd) =
+          defaults.computeMuteRange(Time(hour: 12, minute: 15), PrayTimeType.duhr);
+      expect((dStart.hour, dStart.minute), (12, 15));
+      expect((dEnd.hour, dEnd.minute), (12, 35));
+
+      // Midnight wrap-around: Isha 23:50 + 15m Iqamah delay => 00:05 .. 00:35 (30m mute)
+      final custom = defaults
+          .copyWith(
+            enabled: true,
+            defaultDelayMinutes: 15,
+            defaultDurationMinutes: 30,
+            customizePerPrayer: true,
+          )
+          .withPrayerOverride(
+            PrayTimeType.isha,
+            const PrayerMuteWindowConfig(
+              enabled: true,
+              delayAfterAdhanMinutes: 15,
+              muteDurationMinutes: 30,
+            ),
+          );
+      final (iStart, iEnd) =
+          custom.computeMuteRange(Time(hour: 23, minute: 50), PrayTimeType.isha);
+      expect((iStart.hour, iStart.minute), (0, 5));
+      expect((iEnd.hour, iEnd.minute), (0, 35));
+
+      // Round-trip persistence
+      final restored = PrayerAutoMuteSettings.fromMap(custom.toMap());
+      expect(restored, equals(custom));
     });
   });
 }

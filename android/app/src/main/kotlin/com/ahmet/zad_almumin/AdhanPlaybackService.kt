@@ -102,6 +102,7 @@ class AdhanPlaybackService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: AudioFocusRequest? = null
+    private var shakeDetector: ShakeDetector? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoStopRunnable = Runnable { stopPlaybackAndSelf() }
 
@@ -227,11 +228,28 @@ class AdhanPlaybackService : Service() {
                 start()
             }
             mediaPlayer = player
+            startShakeSilenceIfEnabled()
             mainHandler.removeCallbacks(autoStopRunnable)
             mainHandler.postDelayed(autoStopRunnable, MAX_PLAYBACK_MS)
         } catch (_: Exception) {
             stopPlaybackAndSelf()
         }
+    }
+
+    private fun startShakeSilenceIfEnabled() {
+        stopShakeDetector()
+        if (!ShakeDetector.isEnabled(this)) return
+        val detector = ShakeDetector(this) {
+            mainHandler.post { stopPlaybackAndSelf() }
+        }
+        if (detector.start()) {
+            shakeDetector = detector
+        }
+    }
+
+    private fun stopShakeDetector() {
+        shakeDetector?.stop()
+        shakeDetector = null
     }
 
     /**
@@ -331,6 +349,7 @@ class AdhanPlaybackService : Service() {
 
     private fun releasePlayer() {
         mainHandler.removeCallbacks(autoStopRunnable)
+        stopShakeDetector()
         try {
             mediaPlayer?.let {
                 if (it.isPlaying) it.stop()

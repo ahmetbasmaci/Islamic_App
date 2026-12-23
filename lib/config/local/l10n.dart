@@ -2726,6 +2726,276 @@ class AppStrings {
     );
   }
 
+  /// `Phone is currently muted for prayer`
+  String get prayerAutoMuteActiveNowBanner {
+    return Intl.message(
+      "Phone is currently muted for prayer",
+      name: 'prayerAutoMuteActiveNowBanner',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Customize Times`
+  String get prayerAutoMuteCustomizeBtn {
+    return Intl.message(
+      "Customize Times",
+      name: 'prayerAutoMuteCustomizeBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start mute after Adhan (Iqamah delay)`
+  String get prayerAutoMuteDelayLabel {
+    return Intl.message(
+      "Start mute after Adhan (Iqamah delay)",
+      name: 'prayerAutoMuteDelayLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `After Adhan`
+  String get prayerAutoMuteDelayShort {
+    return Intl.message(
+      "After Adhan",
+      name: 'prayerAutoMuteDelayShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prayer auto-mute disabled`
+  String get prayerAutoMuteDisabledToast {
+    return Intl.message(
+      "Prayer auto-mute disabled",
+      name: 'prayerAutoMuteDisabledToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Requires Do Not Disturb access to silence ringer automatically`
+  String get prayerAutoMuteDndNeeded {
+    return Intl.message(
+      "Requires Do Not Disturb access to silence ringer automatically",
+      name: 'prayerAutoMuteDndNeeded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mute duration before auto-unmute`
+  String get prayerAutoMuteDurationLabel {
+    return Intl.message(
+      "Mute duration before auto-unmute",
+      name: 'prayerAutoMuteDurationLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Duration`
+  String get prayerAutoMuteDurationShort {
+    return Intl.message(
+      "Duration",
+      name: 'prayerAutoMuteDurationShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Grant Access`
+  String get prayerAutoMuteGrantDndBtn {
+    return Intl.message(
+      "Grant Access",
+      name: 'prayerAutoMuteGrantDndBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Immediately (0m)`
+  String get prayerAutoMuteImmediateChip {
+    return Intl.message(
+      "Immediately (0m)",
+      name: 'prayerAutoMuteImmediateChip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count}m`
+  String prayerAutoMuteMinutesShort(Object count) {
+    return Intl.message(
+      "${count}m",
+      name: 'prayerAutoMuteMinutesShort',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Sound will restore automatically at {time}`
+  String prayerAutoMuteNotifBody(Object time) {
+    return Intl.message(
+      "Sound will restore automatically at ${time}",
+      name: 'prayerAutoMuteNotifBody',
+      desc: '',
+      args: [time],
+    );
+  }
+
+  /// `Phone Muted for Prayer`
+  String get prayerAutoMuteNotifTitle {
+    return Intl.message(
+      "Phone Muted for Prayer",
+      name: 'prayerAutoMuteNotifTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ideal when Iqamah waiting time differs between Fajr, Maghrib, and other prayers`
+  String get prayerAutoMutePerPrayerSub {
+    return Intl.message(
+      "Ideal when Iqamah waiting time differs between Fajr, Maghrib, and other prayers",
+      name: 'prayerAutoMutePerPrayerSub',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Customize delay & duration per prayer`
+  String get prayerAutoMutePerPrayerToggle {
+    return Intl.message(
+      "Customize delay & duration per prayer",
+      name: 'prayerAutoMutePerPrayerToggle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Today's Auto-Mute Preview`
+  String get prayerAutoMutePreviewTitle {
+    return Intl.message(
+      "Today's Auto-Mute Preview",
+      name: 'prayerAutoMutePreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save Auto-Mute Settings`
+  String get prayerAutoMuteSaveBtn {
+    return Intl.message(
+      "Save Auto-Mute Settings",
+      name: 'prayerAutoMuteSaveBtn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto-mute settings saved & schedule updated`
+  String get prayerAutoMuteSavedToast {
+    return Intl.message(
+      "Auto-mute settings saved & schedule updated",
+      name: 'prayerAutoMuteSavedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose when silence starts after Adhan (Iqamah wait) and how long the phone stays muted before unmuting automatically.`
+  String get prayerAutoMuteSheetDesc {
+    return Intl.message(
+      "Choose when silence starts after Adhan (Iqamah wait) and how long the phone stays muted before unmuting automatically.",
+      name: 'prayerAutoMuteSheetDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prayer Auto-Mute Settings`
+  String get prayerAutoMuteSheetTitle {
+    return Intl.message(
+      "Prayer Auto-Mute Settings",
+      name: 'prayerAutoMuteSheetTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Automatically silence your phone after Adhan and unmute afterward`
+  String get prayerAutoMuteSubtitleOff {
+    return Intl.message(
+      "Automatically silence your phone after Adhan and unmute afterward",
+      name: 'prayerAutoMuteSubtitleOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Custom Iqamah & mute duration per prayer`
+  String get prayerAutoMuteSummaryCustom {
+    return Intl.message(
+      "Custom Iqamah & mute duration per prayer",
+      name: 'prayerAutoMuteSummaryCustom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{delay} min after Adhan • for {duration} min`
+  String prayerAutoMuteSummaryDelayed(Object delay, Object duration) {
+    return Intl.message(
+      "${delay} min after Adhan • for ${duration} min",
+      name: 'prayerAutoMuteSummaryDelayed',
+      desc: '',
+      args: [delay, duration],
+    );
+  }
+
+  /// `Starts right after Adhan • for {duration} min`
+  String prayerAutoMuteSummaryImmediate(Object duration) {
+    return Intl.message(
+      "Starts right after Adhan • for ${duration} min",
+      name: 'prayerAutoMuteSummaryImmediate',
+      desc: '',
+      args: [duration],
+    );
+  }
+
+  /// `Auto-Mute During Prayer`
+  String get prayerAutoMuteTitle {
+    return Intl.message(
+      "Auto-Mute During Prayer",
+      name: 'prayerAutoMuteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Phone unmuted and sound restored`
+  String get prayerAutoMuteUnmutedToast {
+    return Intl.message(
+      "Phone unmuted and sound restored",
+      name: 'prayerAutoMuteUnmutedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Unmute Now`
+  String get prayerAutoMuteUnmuteNow {
+    return Intl.message(
+      "Unmute Now",
+      name: 'prayerAutoMuteUnmuteNow',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Great! Autostart activation confirmed`
   String get prayerAutostartConfirmedToast {
     return Intl.message(
@@ -4193,6 +4463,46 @@ class AppStrings {
       name: 'prayerScheduledTestAdhanTitle',
       desc: '',
       args: [voice],
+    );
+  }
+
+  /// `Shake-to-silence disabled`
+  String get prayerShakeSilenceOffToast {
+    return Intl.message(
+      "Shake-to-silence disabled",
+      name: 'prayerShakeSilenceOffToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shake-to-silence enabled`
+  String get prayerShakeSilenceOnToast {
+    return Intl.message(
+      "Shake-to-silence enabled",
+      name: 'prayerShakeSilenceOnToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shake your phone during Adhan or any notification to silence and dismiss it instantly`
+  String get prayerShakeSilenceSubtitle {
+    return Intl.message(
+      "Shake your phone during Adhan or any notification to silence and dismiss it instantly",
+      name: 'prayerShakeSilenceSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shake Phone to Silence Alerts`
+  String get prayerShakeSilenceTitle {
+    return Intl.message(
+      "Shake Phone to Silence Alerts",
+      name: 'prayerShakeSilenceTitle',
+      desc: '',
+      args: [],
     );
   }
 

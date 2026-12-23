@@ -34,6 +34,8 @@ class AppStorageKeys {
   static const String selectedAdhanVoice = 'selectedAdhanVoice';
   static const String tasbihState = 'tasbihState';
   static const String quranPlaybackSpeed = 'quranPlaybackSpeed';
+  static const String prayerAutoMuteSettings = 'prayerAutoMuteSettings';
+  static const String shakeToSilenceEnabled = 'shakeToSilenceEnabled';
   static String downloadedReaderSurah(int surahNumber, QuranReader reader) =>
       '${reader.translatedName}-${surahNumber.formated3}';
 }
