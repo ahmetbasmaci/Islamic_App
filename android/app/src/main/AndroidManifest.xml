@@ -13,6 +13,7 @@
    <uses-permission android:name="android.permission.VIBRATE" />
    <uses-permission android:name="android.permission.WAKE_LOCK" />
    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+   <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
    <queries>
        <intent>
@@ -93,6 +94,42 @@
             <intent-filter>
                 <action android:name="com.ahmet.zad_almumin.ACTION_FIRE_ADHAN" />
                 <action android:name="com.ahmet.zad_almumin.ACTION_STOP_ADHAN" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Auto-Mute during prayer (configurable Iqamah delay + mute duration) -->
+        <receiver
+            android:name=".PrayerAutoMuteReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ahmet.zad_almumin.ACTION_MUTE_PHONE" />
+                <action android:name="com.ahmet.zad_almumin.ACTION_UNMUTE_PHONE" />
+                <action android:name="com.ahmet.zad_almumin.ACTION_UNMUTE_NOW" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Smart Reminder notifications with instant Shake-to-Silence -->
+        <receiver
+            android:name=".SmartReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.ahmet.zad_almumin.ACTION_FIRE_REMINDER" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

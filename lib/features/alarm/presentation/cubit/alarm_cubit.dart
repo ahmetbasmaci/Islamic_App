@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/core/services/native_adhan_engine.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/services/prayer_auto_mute_config.dart';
 import 'package:zad_almumin/features/alarm/domain/usecases/update_alarm_model_use_case.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/utils/enums/enums.dart';
@@ -56,6 +59,29 @@ class AlarmCubit extends Cubit<AlarmState> {
 
   AdhanVoice get selectedAdhanVoice =>
       _notificationScheduler?.getSelectedAdhanVoice() ?? AdhanVoice.makkah;
+
+  PrayerAutoMuteSettings get autoMuteSettings =>
+      PrayerAutoMuteSettings.readFrom(GetItManager.instance.localStorage);
+
+  Future<void> saveAutoMuteSettings(
+    PrayerAutoMuteSettings settings, {
+    CurrentDayPrayDetailesModel? todayPrayers,
+  }) async {
+    await PrayerAutoMuteSettings.writeTo(GetItManager.instance.localStorage, settings);
+    if (todayPrayers != null) {
+      await _notificationScheduler?.syncAutoMuteForDay(todayPrayers);
+    } else if (!settings.enabled) {
+      await NativeAdhanEngine.unmuteNow();
+    }
+  }
+
+  Future<bool> isShakeToSilenceEnabled() async {
+    return await _notificationScheduler?.isShakeToSilenceEnabled() ?? true;
+  }
+
+  Future<void> setShakeToSilenceEnabled(bool enabled) async {
+    await _notificationScheduler?.setShakeToSilenceEnabled(enabled);
+  }
 
   Future<void> selectAdhanVoice(
     AdhanVoice voice, {

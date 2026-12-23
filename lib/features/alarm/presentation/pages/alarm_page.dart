@@ -8,7 +8,9 @@ import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/toats_helper.dart';
 import '../../../../core/services/device_power_helper.dart';
+import '../../../../core/services/native_adhan_engine.dart';
 import '../../../../core/services/notification_scheduler.dart';
+import '../../../../core/services/prayer_auto_mute_config.dart';
 import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/widget/animations/app_motion.dart';
@@ -18,6 +20,8 @@ import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../pray_times/presentation/widgets/prayer_minute_offsets_sheet.dart';
 import '../cubit/alarm_cubit.dart';
 import '../widgets/alarm_category_part.dart';
+import '../widgets/prayer_auto_mute_card.dart';
+import '../widgets/prayer_auto_mute_sheet.dart';
 
 class AlarmPage extends StatefulWidget {
   const AlarmPage({super.key});
@@ -40,6 +44,10 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
   NotificationSoundHealth _soundHealth = NotificationSoundHealth.healthy;
   AdhanVoice _selectedVoice = AdhanVoice.makkah;
   bool _prayerBarEnabled = true;
+  PrayerAutoMuteSettings _autoMuteSettings = PrayerAutoMuteSettings.defaults();
+  bool _dndGranted = true;
+  bool _isCurrentlyMuted = false;
+  bool _shakeToSilenceEnabled = true;
   bool _promptedOnOpen = false;
   bool _waitingForAutostartReturn = false;
 
@@ -48,7 +56,9 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _selectedVoice = context.read<AlarmCubit>().selectedAdhanVoice;
+      final cubit = context.read<AlarmCubit>();
+      _selectedVoice = cubit.selectedAdhanVoice;
+      _autoMuteSettings = cubit.autoMuteSettings;
       _checkAndPromptPermissions(autoPrompt: true);
     });
   }
@@ -122,6 +132,9 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
     );
     final soundHealth = await DevicePowerHelper.checkNotificationSoundHealth();
     final prayerBarEnabled = await PrayerBarHelper.isEnabled();
+    final dndGranted = await NativeAdhanEngine.isDndAccessGranted();
+    final isCurrentlyMuted = await NativeAdhanEngine.isCurrentlyMuted();
+    final shakeEnabled = await alarmCubit.isShakeToSilenceEnabled();
     if (!mounted) return;
 
     setState(() {
@@ -129,7 +142,11 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
       _readiness = readiness;
       _soundHealth = soundHealth;
       _selectedVoice = alarmCubit.selectedAdhanVoice;
+      _autoMuteSettings = alarmCubit.autoMuteSettings;
       _prayerBarEnabled = prayerBarEnabled;
+      _dndGranted = dndGranted;
+      _isCurrentlyMuted = isCurrentlyMuted;
+      _shakeToSilenceEnabled = shakeEnabled;
     });
 
     if (status.notificationsGranted) {
@@ -339,6 +356,85 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
               const SizedBox(height: 12),
               AppFadeSlideIn(
                 index: 3,
+                child: PrayerAutoMuteCard(
+                  settings: _autoMuteSettings,
+                  dndGranted: _dndGranted,
+                  isCurrentlyMuted: _isCurrentlyMuted,
+                  onToggleEnabled: (val) async {
+                    final prayCubit = context.read<PrayTimesCubit>();
+                    final updated = _autoMuteSettings.copyWith(enabled: val);
+                    setState(() => _autoMuteSettings = updated);
+                    await cubit.saveAutoMuteSettings(
+                      updated,
+                      todayPrayers: prayCubit.state.currentDayPrayDetailesModel,
+                    );
+                    if (val && !_dndGranted) {
+                      await NativeAdhanEngine.openDndAccessSettings();
+                    }
+                    final mutedNow = await NativeAdhanEngine.isCurrentlyMuted();
+                    if (!context.mounted) return;
+                    setState(() => _isCurrentlyMuted = mutedNow);
+                    final strings = AppStrings.of(context);
+                    ToatsHelper.show(
+                      val
+                          ? strings.prayerAutoMuteSavedToast
+                          : strings.prayerAutoMuteDisabledToast,
+                    );
+                  },
+                  onOpenCustomizer: () {
+                    final prayCubit = context.read<PrayTimesCubit>();
+                    PrayerAutoMuteSheet.show(
+                      context,
+                      initialSettings: _autoMuteSettings,
+                      todayPrayers: prayCubit.state.currentDayPrayDetailesModel,
+                      dndGranted: _dndGranted,
+                      onRequestDndAccess: () =>
+                          NativeAdhanEngine.openDndAccessSettings(),
+                      onSave: (saved) async {
+                        setState(() => _autoMuteSettings = saved);
+                        await cubit.saveAutoMuteSettings(
+                          saved,
+                          todayPrayers: prayCubit.state.currentDayPrayDetailesModel,
+                        );
+                        if (saved.enabled && !_dndGranted) {
+                          await NativeAdhanEngine.openDndAccessSettings();
+                        }
+                        if (!context.mounted) return;
+                        ToatsHelper.show(AppStrings.of(context).prayerAutoMuteSavedToast);
+                      },
+                    );
+                  },
+                  onRequestDndAccess: () =>
+                      NativeAdhanEngine.openDndAccessSettings(),
+                  onUnmuteNow: () async {
+                    await NativeAdhanEngine.unmuteNow();
+                    if (!context.mounted) return;
+                    setState(() => _isCurrentlyMuted = false);
+                    ToatsHelper.show(AppStrings.of(context).prayerAutoMuteUnmutedToast);
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppFadeSlideIn(
+                index: 4,
+                child: ShakeToSilenceCard(
+                  enabled: _shakeToSilenceEnabled,
+                  onChanged: (val) async {
+                    setState(() => _shakeToSilenceEnabled = val);
+                    await cubit.setShakeToSilenceEnabled(val);
+                    if (!context.mounted) return;
+                    final strings = AppStrings.of(context);
+                    ToatsHelper.show(
+                      val
+                          ? strings.prayerShakeSilenceOnToast
+                          : strings.prayerShakeSilenceOffToast,
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              AppFadeSlideIn(
+                index: 5,
                 child: _AdjustAdhanMinutesCard(
                   onTap: () => PrayerMinuteOffsetsEditor.showSheet(context),
                 ),
@@ -346,7 +442,7 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
               const SizedBox(height: 16),
               ...List.generate(parts.length, (index) {
                 return AppFadeSlideIn(
-                  index: index + 4,
+                  index: index + 6,
                   child: AlarmCategoryPart(
                     alarmPartModel: cubit.getAlarmPart(parts[index]),
                   ),
