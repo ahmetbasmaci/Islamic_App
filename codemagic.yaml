@@ -33,8 +33,8 @@ workflows:
       app_store_connect: codemagic_asc
     environment:
       ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.ahmet.zadalmumin
+        certificates:
+          - zad_almumin_dist
       vars:
         BUNDLE_ID: com.ahmet.zadalmumin
         XCODE_WORKSPACE: Runner.xcworkspace
@@ -50,6 +50,14 @@ workflows:
             echo "Injected ios/Runner/GoogleService-Info.plist"
           else
             echo "WARNING: GOOGLE_SERVICE_INFO_PLIST_B64 not set; Firebase on iOS will be skipped."
+          fi
+      - name: Ensure App Store provisioning profile for Bundle ID
+        script: |
+          if python3 -c "import jwt" 2>/dev/null; then
+            python3 scripts/ios_ensure_profile.py
+          else
+            ASC_PY="$(dirname "$(which app-store-connect)")/python3"
+            "$ASC_PY" scripts/ios_ensure_profile.py
           fi
       - name: Get Flutter packages
         script: |
