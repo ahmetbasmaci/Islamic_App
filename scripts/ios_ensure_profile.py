@@ -113,7 +113,11 @@ def main() -> int:
         print("ERROR: Missing required App Store Connect or BUNDLE_ID environment variables.", file=sys.stderr)
         return 1
 
-    if os.path.isfile(private_key):
+    if private_key.startswith("@file:"):
+        private_key = Path(private_key[len("@file:"):]).read_text(encoding="utf-8").strip()
+    elif private_key.startswith("@env:"):
+        private_key = os.environ.get(private_key[len("@env:"):], "").strip()
+    elif os.path.isfile(private_key):
         private_key = Path(private_key).read_text(encoding="utf-8").strip()
     elif "BEGIN PRIVATE KEY" not in private_key:
         try:
