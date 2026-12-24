@@ -113,6 +113,17 @@ def main() -> int:
         print("ERROR: Missing required App Store Connect or BUNDLE_ID environment variables.", file=sys.stderr)
         return 1
 
+    if os.path.isfile(private_key):
+        private_key = Path(private_key).read_text(encoding="utf-8").strip()
+    elif "BEGIN PRIVATE KEY" not in private_key:
+        try:
+            decoded = base64.b64decode(private_key).decode("utf-8").strip()
+            if "BEGIN PRIVATE KEY" in decoded:
+                private_key = decoded
+        except Exception:
+            pass
+    private_key = private_key.replace("\\n", "\n")
+
     local_serials = get_keychain_distribution_serials()
     print(f"Found {len(local_serials)} Distribution certificate(s) in local keychain: {sorted(local_serials)}")
 
