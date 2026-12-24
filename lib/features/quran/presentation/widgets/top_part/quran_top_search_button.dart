@@ -16,13 +16,17 @@ class QuranTopSearchButton extends StatelessWidget {
         child: BlocBuilder<QuranSearchCubit, QuranSearchState>(
           builder: (context, state) {
             return IconButton(
-              onPressed: () => showSearch(
-                context: context,
-                useRootNavigator: true,
-                delegate: QuranSearchDelegate(
-                  quranSearchCubit: context.read<QuranSearchCubit>(),
-                ),
-              ),
+              onPressed: () async {
+                final quranCubit = context.read<QuranCubit>();
+                await showSearch(
+                  context: context,
+                  useRootNavigator: true,
+                  delegate: QuranSearchDelegate(
+                    quranSearchCubit: context.read<QuranSearchCubit>(),
+                  ),
+                );
+                quranCubit.hideTopFooterPart();
+              },
               icon: AppIcons.search,
             );
           },

@@ -149,13 +149,17 @@ class MushafQiraahToolbar extends StatelessWidget {
                     s.quranQiraatGuideChip,
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
-                  onPressed: () => NavigatorHelper.pushNamed(
-                    AppRoutes.qiraatGuide,
-                    extra: {
-                      'surahNumber': currentSurahNumber > 0 ? currentSurahNumber : 2,
-                      'tabIndex': 0,
-                    },
-                  ),
+                  onPressed: () async {
+                    final quranCubit = context.read<QuranCubit>();
+                    await NavigatorHelper.pushNamed(
+                      AppRoutes.qiraatGuide,
+                      extra: {
+                        'surahNumber': currentSurahNumber > 0 ? currentSurahNumber : 2,
+                        'tabIndex': 0,
+                      },
+                    );
+                    quranCubit.hideTopFooterPart();
+                  },
                 ),
               ],
             ),

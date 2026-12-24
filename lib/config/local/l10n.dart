@@ -286,6 +286,16 @@ class AppStrings {
     );
   }
 
+  /// `Do Not Disturb (Auto-Mute for Prayer)`
+  String get appAdhanStepDndAutoMute {
+    return Intl.message(
+      "Do Not Disturb (Auto-Mute for Prayer)",
+      name: 'appAdhanStepDndAutoMute',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Notifications & exact alarms`
   String get appAdhanStepNotifications {
     return Intl.message(
@@ -4571,6 +4581,16 @@ class AppStrings {
     return Intl.message(
       "Disable battery restrictions",
       name: 'prayerStepBattery',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Do Not Disturb (Auto-Mute During Prayer)`
+  String get prayerStepDndAutoMute {
+    return Intl.message(
+      "Do Not Disturb (Auto-Mute During Prayer)",
+      name: 'prayerStepDndAutoMute',
       desc: '',
       args: [],
     );
