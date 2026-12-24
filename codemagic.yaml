@@ -28,7 +28,7 @@ workflows:
   ios-create-profile:
     name: One-Time Create App Store Provisioning Profile
     max_build_duration: 15
-    instance_type: linux_x2
+    instance_type: mac_mini_m2
     integrations:
       app_store_connect: codemagic_asc
     environment:
@@ -37,8 +37,12 @@ workflows:
     scripts:
       - name: Create App Store provisioning profile on Apple Developer Portal
         script: |
-          python3 -m pip install --quiet PyJWT cryptography
-          python3 scripts/ios_ensure_profile.py
+          if python3 -c "import jwt" 2>/dev/null; then
+            python3 scripts/ios_ensure_profile.py
+          else
+            ASC_PY="$(dirname "$(which app-store-connect)")/python3"
+            "$ASC_PY" scripts/ios_ensure_profile.py
+          fi
 
   ios-testflight:
     name: iOS Release & TestFlight Upload
