@@ -76,9 +76,16 @@ switch ($Action) {
         foreach ($step in $b.buildActions) {
             if ($step.status -eq "failed" -or $step.status -eq "warning") {
                 Write-Output "=== LOGS FOR [$($step.status)] $($step.name) ==="
-                if ($step.logUrl) {
-                    $logText = Invoke-RestMethod -Uri $step.logUrl -Method Get
-                    $lines = $logText -split "`n"
+                $urls = @()
+                if ($step.logUrl) { $urls += $step.logUrl }
+                if ($step.subactions) {
+                    foreach ($sub in $step.subactions) {
+                        if ($sub.logUrl) { $urls += $sub.logUrl }
+                    }
+                }
+                foreach ($u in $urls) {
+                    $logText = Invoke-RestMethod -Uri $u -Headers $Headers -Method Get
+                    $lines = ($logText | Out-String) -split "`n"
                     $tail = $lines | Select-Object -Last 120
                     $tail -join "`n"
                 }
