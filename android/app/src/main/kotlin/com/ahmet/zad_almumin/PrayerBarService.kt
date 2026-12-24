@@ -28,6 +28,7 @@ class PrayerBarService : Service() {
 
     data class PrayerSnapshot(
         val fajr: String,
+        val sunrise: String,
         val duhr: String,
         val asr: String,
         val maghrib: String,
@@ -43,6 +44,7 @@ class PrayerBarService : Service() {
         const val PREFS_NAME = "zad_prayer_bar_prefs"
         const val KEY_ENABLED = "enabled"
         const val KEY_FAJR = "fajr"
+        const val KEY_SUNRISE = "sunrise"
         const val KEY_DUHR = "duhr"
         const val KEY_ASR = "asr"
         const val KEY_MAGHRIB = "maghrib"
@@ -59,11 +61,13 @@ class PrayerBarService : Service() {
             val nameAr: String,
             val rawTime: String,
             val totalMinutes: Int,
+            val isAdhan: Boolean,
         )
 
         fun saveSchedule(
             context: Context,
             fajr: String,
+            sunrise: String,
             duhr: String,
             asr: String,
             maghrib: String,
@@ -77,6 +81,7 @@ class PrayerBarService : Service() {
             context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
                 .putBoolean(KEY_ENABLED, enabled)
                 .putString(KEY_FAJR, fajr)
+                .putString(KEY_SUNRISE, sunrise)
                 .putString(KEY_DUHR, duhr)
                 .putString(KEY_ASR, asr)
                 .putString(KEY_MAGHRIB, maghrib)
@@ -133,59 +138,71 @@ class PrayerBarService : Service() {
 
         fun computeSnapshot(context: Context): PrayerSnapshot {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            val fajrStr = prefs.getString(KEY_FAJR, "05:00") ?: "05:00"
-            val duhrStr = prefs.getString(KEY_DUHR, "12:15") ?: "12:15"
-            val asrStr = prefs.getString(KEY_ASR, "15:30") ?: "15:30"
-            val maghribStr = prefs.getString(KEY_MAGHRIB, "18:00") ?: "18:00"
-            val ishaStr = prefs.getString(KEY_ISHA, "19:30") ?: "19:30"
-
             val cal = Calendar.getInstance()
+            val cachedToday = PrayerScheduleCalendarStore.getDay(context, cal)
+
+            val fajrStr = cachedToday?.fajr ?: (prefs.getString(KEY_FAJR, "05:00") ?: "05:00")
+            val sunriseStr = cachedToday?.sunrise ?: (prefs.getString(KEY_SUNRISE, "06:30") ?: "06:30")
+            val duhrStr = cachedToday?.duhr ?: (prefs.getString(KEY_DUHR, "12:15") ?: "12:15")
+            val asrStr = cachedToday?.asr ?: (prefs.getString(KEY_ASR, "15:30") ?: "15:30")
+            val maghribStr = cachedToday?.maghrib ?: (prefs.getString(KEY_MAGHRIB, "18:00") ?: "18:00")
+            val ishaStr = cachedToday?.isha ?: (prefs.getString(KEY_ISHA, "19:30") ?: "19:30")
+
             val todayKey =
                 "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.MONTH) + 1}-${cal.get(Calendar.DAY_OF_MONTH)}"
             val savedDayKey = prefs.getString(KEY_SAVED_DAY, "")
             val savedHijri = prefs.getString(KEY_HIJRI, "") ?: ""
-            val hijriLabel = if (savedDayKey == todayKey && savedHijri.isNotEmpty()) {
-                savedHijri
-            } else {
-                computeArabicHijriDate(cal)
+            val hijriLabel = when {
+                cachedToday != null && cachedToday.hijri.isNotBlank() -> cachedToday.hijri
+                savedDayKey == todayKey && savedHijri.isNotEmpty() -> savedHijri
+                else -> computeArabicHijriDate(cal)
             }
 
-            val prayers = listOf(
-                PrayerSlot(0, "الفجر", fajrStr, parseMinutes(fajrStr)),
-                PrayerSlot(1, "الظهر", duhrStr, parseMinutes(duhrStr)),
-                PrayerSlot(2, "العصر", asrStr, parseMinutes(asrStr)),
-                PrayerSlot(3, "المغرب", maghribStr, parseMinutes(maghribStr)),
-                PrayerSlot(4, "العشاء", ishaStr, parseMinutes(ishaStr)),
+            val slots = listOf(
+                PrayerSlot(0, "الفجر", fajrStr, parseMinutes(fajrStr), isAdhan = true),
+                PrayerSlot(1, "الشروق", sunriseStr, parseMinutes(sunriseStr), isAdhan = false),
+                PrayerSlot(2, "الظهر", duhrStr, parseMinutes(duhrStr), isAdhan = true),
+                PrayerSlot(3, "العصر", asrStr, parseMinutes(asrStr), isAdhan = true),
+                PrayerSlot(4, "المغرب", maghribStr, parseMinutes(maghribStr), isAdhan = true),
+                PrayerSlot(5, "العشاء", ishaStr, parseMinutes(ishaStr), isAdhan = true),
             )
 
             val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
 
-            // Check if within 0..20 minutes after the most recent prayer Adhan
-            var recentPrayer: PrayerSlot? = null
+            // Check if within 0..20 minutes after the most recent prayer Adhan (excluding Sunrise)
+            var recentAdhan: PrayerSlot? = null
             var elapsedMin = -1
-            for (p in prayers) {
-                if (p.totalMinutes <= nowMin) {
+            for (p in slots) {
+                if (p.isAdhan && p.totalMinutes <= nowMin) {
                     val diff = nowMin - p.totalMinutes
                     if (elapsedMin == -1 || diff < elapsedMin) {
                         elapsedMin = diff
-                        recentPrayer = p
+                        recentAdhan = p
                     }
                 }
             }
-            if (recentPrayer == null) {
-                val isha = prayers.last()
+            if (recentAdhan == null) {
+                val isha = slots.last()
                 val wrappedDiff = (1440 - isha.totalMinutes) + nowMin
                 if (wrappedDiff in 0..POST_ADHAN_WINDOW_MINUTES) {
-                    recentPrayer = isha
+                    recentAdhan = isha
                     elapsedMin = wrappedDiff
                 }
             }
 
-            val nextPrayer = prayers.firstOrNull { it.totalMinutes > nowMin } ?: prayers.first()
-            val remainingToNext = if (nextPrayer.totalMinutes > nowMin) {
-                nextPrayer.totalMinutes - nowMin
+            val nextInToday = slots.firstOrNull { it.totalMinutes > nowMin }
+            val nextSlot: PrayerSlot
+            val remainingToNext: Int
+            if (nextInToday != null) {
+                nextSlot = nextInToday
+                remainingToNext = nextInToday.totalMinutes - nowMin
             } else {
-                (1440 - nowMin) + nextPrayer.totalMinutes
+                // Past Isha: use tomorrow's exact Fajr time from the 30-day offline calendar when available
+                val tomorrowCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+                val tomorrowFajr = PrayerScheduleCalendarStore.getDay(context, tomorrowCal)?.fajr ?: fajrStr
+                val tomorrowFajrMin = parseMinutes(tomorrowFajr)
+                nextSlot = PrayerSlot(0, "الفجر", tomorrowFajr, tomorrowFajrMin, isAdhan = true)
+                remainingToNext = (1440 - nowMin) + tomorrowFajrMin
             }
 
             val headline: String
@@ -193,24 +210,29 @@ class PrayerBarService : Service() {
             val subtitle: String
             val highlightIndex: Int
 
-            if (recentPrayer != null && elapsedMin in 0..POST_ADHAN_WINDOW_MINUTES) {
-                headline = "أذان ${recentPrayer.nameAr} • ${toArabicDigits(recentPrayer.rawTime)}"
+            if (recentAdhan != null && elapsedMin in 0..POST_ADHAN_WINDOW_MINUTES) {
+                headline = "أذان ${recentAdhan.nameAr} • ${toArabicDigits(recentAdhan.rawTime)}"
                 badgeText = if (elapsedMin == 0) {
                     "الآن الأذان"
                 } else {
                     "مضى ${formatMinutesAr(elapsedMin)}"
                 }
-                subtitle = "القادم: ${nextPrayer.nameAr} (${toArabicDigits(nextPrayer.rawTime)})"
-                highlightIndex = recentPrayer.index
+                subtitle = "القادم: ${nextSlot.nameAr} (${toArabicDigits(nextSlot.rawTime)})"
+                highlightIndex = recentAdhan.index
             } else {
-                headline = "القادم: ${nextPrayer.nameAr} • ${toArabicDigits(nextPrayer.rawTime)}"
+                headline = "القادم: ${nextSlot.nameAr} • ${toArabicDigits(nextSlot.rawTime)}"
                 badgeText = "متبقي ${formatDurationAr(remainingToNext)}"
-                subtitle = "موعد أذان ${nextPrayer.nameAr} الساعة ${toArabicDigits(nextPrayer.rawTime)}"
-                highlightIndex = nextPrayer.index
+                subtitle = if (nextSlot.isAdhan) {
+                    "موعد أذان ${nextSlot.nameAr} الساعة ${toArabicDigits(nextSlot.rawTime)}"
+                } else {
+                    "موعد ${nextSlot.nameAr} الساعة ${toArabicDigits(nextSlot.rawTime)}"
+                }
+                highlightIndex = nextSlot.index
             }
 
             return PrayerSnapshot(
                 fajr = fajrStr,
+                sunrise = sunriseStr,
                 duhr = duhrStr,
                 asr = asrStr,
                 maghrib = maghribStr,
@@ -403,6 +425,7 @@ class PrayerBarService : Service() {
             setTextViewText(R.id.tv_exp_subtitle, snap.subtitle)
 
             setTextViewText(R.id.tv_time_fajr, toArabicDigits(snap.fajr))
+            setTextViewText(R.id.tv_time_sunrise, toArabicDigits(snap.sunrise))
             setTextViewText(R.id.tv_time_duhr, toArabicDigits(snap.duhr))
             setTextViewText(R.id.tv_time_asr, toArabicDigits(snap.asr))
             setTextViewText(R.id.tv_time_maghrib, toArabicDigits(snap.maghrib))
@@ -410,6 +433,7 @@ class PrayerBarService : Service() {
 
             val slotIds = intArrayOf(
                 R.id.slot_fajr,
+                R.id.slot_sunrise,
                 R.id.slot_duhr,
                 R.id.slot_asr,
                 R.id.slot_maghrib,

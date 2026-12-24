@@ -780,6 +780,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
           body: body,
           rawName: activeVoice.rawName,
           stopLabel: stopLabel,
+          prayerKey: type.name,
         );
         if (scheduledNative) continue;
       }
@@ -927,6 +928,7 @@ class LocalNotificationScheduler implements INotificationScheduler {
         body: body,
         rawName: activeVoice.rawName,
         stopLabel: stopLabel,
+        prayerKey: model.alarmType.name,
       );
       if (scheduledNative) return;
     }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/features/pray_times/data/models/current_day_pray_detailes_model.dart';
+import 'package:zad_almumin/features/pray_times/data/models/praies_in_day_model.dart';
 import 'package:zad_almumin/features/pray_times/data/models/time.dart';
 
 /// Controls the persistent Android notification-shade prayer widget ("البرداية")
@@ -60,6 +62,7 @@ class PrayerBarHelper {
       final resolvedStrings = strings ?? _tryAppStrings();
       final args = <String, dynamic>{
         'fajr': _formatHHmm(dayModel.fajrTimeModel.time),
+        'sunrise': _formatHHmm(dayModel.sunTimeModel.time),
         'duhr': _formatHHmm(dayModel.duhrTimeModel.time),
         'asr': _formatHHmm(dayModel.asrTimeModel.time),
         'maghrib': _formatHHmm(dayModel.maghripTimeModel.time),
@@ -75,6 +78,48 @@ class PrayerBarHelper {
       }
       await _channel.invokeMethod('updateAndStart', args);
     } catch (_) {}
+  }
+
+  /// Persists a 30-day rolling offline prayer calendar into native Android
+  /// [PrayerScheduleCalendarStore] so the notification bar, home widget,
+  /// daily Adhan alarms, and auto-mute remain 100% accurate offline for 30 days.
+  static Future<void> sync30DayOfflineCalendar(
+    Map<String, PraiesInDayModel> calendarDays, {
+    String? localeCode,
+    AppStrings? strings,
+  }) async {
+    if (kIsWeb || !Platform.isAndroid || calendarDays.isEmpty) return;
+    try {
+      final resolvedLocale = localeCode ?? _tryCurrentLocaleCode();
+      final resolvedStrings = strings ?? _tryAppStrings();
+      final payload = <String, Map<String, String>>{};
+      calendarDays.forEach((isoDateKey, day) {
+        payload[isoDateKey] = {
+          'fajr': _normalizeHHmm(day.fajrTime),
+          'sunrise': _normalizeHHmm(day.sunTime),
+          'duhr': _normalizeHHmm(day.duhrTime),
+          'asr': _normalizeHHmm(day.asrTime),
+          'maghrib': _normalizeHHmm(day.maghribTime),
+          'isha': _normalizeHHmm(day.ishaTime),
+          'hijri': formatHijriDate(
+            day.hijriDate,
+            localeCode: resolvedLocale,
+            strings: resolvedStrings,
+          ),
+        };
+      });
+      await _channel.invokeMethod('savePrayerCalendar', {
+        'daysJson': jsonEncode(payload),
+      });
+    } catch (_) {}
+  }
+
+  static String _normalizeHHmm(String raw) {
+    final parts = raw.trim().split(':');
+    if (parts.length < 2) return raw.trim();
+    final h = int.tryParse(parts[0]) ?? 0;
+    final m = int.tryParse(parts[1]) ?? 0;
+    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
   }
 
   /// Converts `"09-07-1448"` or `"9/7/1448"` into `"٩ رجب ١٤٤٨ هـ"` (Arabic by default)

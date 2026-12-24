@@ -32,6 +32,7 @@ class NativeAdhanEngine {
     required String body,
     required String rawName,
     required String stopLabel,
+    String prayerKey = '',
   }) async {
     if (!isSupported) return false;
     try {
@@ -43,6 +44,7 @@ class NativeAdhanEngine {
             'body': body,
             'rawName': rawName,
             'stopLabel': stopLabel,
+            'prayerKey': prayerKey,
           }) ??
           false;
     } catch (_) {

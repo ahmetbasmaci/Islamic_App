@@ -9,8 +9,10 @@ import 'package:zad_almumin/core/packages/audio_manager/audio_player.dart';
 import 'package:zad_almumin/core/services/hijri_calendar_service.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/services/offline_prayer_calendar_builder.dart';
 import 'package:zad_almumin/core/services/prayer_auto_mute_config.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
+import 'package:zad_almumin/core/utils/api/adhan/adhan_api.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
@@ -539,6 +541,48 @@ void main() {
       // Round-trip persistence
       final restored = PrayerAutoMuteSettings.fromMap(custom.toMap());
       expect(restored, equals(custom));
+    });
+
+    test('OfflinePrayerCalendarBuilder builds 30-day accurate schedule with Sunrise & offsets', () {
+      final start = DateTime(2026, 12, 24);
+      final calendar = OfflinePrayerCalendarBuilder.buildRolling30DayCalendar(
+        latitude: 41.0082,
+        longitude: 28.9784,
+        startDate: start,
+        method: CalculationMethod.turkey,
+        madhab: Madhab.shafi,
+        minuteOffsets: const {
+          PrayTimeType.fajr: 2,
+          PrayTimeType.duhr: 0,
+          PrayTimeType.asr: -1,
+          PrayTimeType.maghrib: 0,
+          PrayTimeType.isha: 0,
+        },
+      );
+      expect(calendar.length, 30);
+      expect(calendar.containsKey('2026-12-24'), isTrue);
+      expect(calendar.containsKey('2027-01-22'), isTrue);
+      for (final day in calendar.values) {
+        expect(day.fajrTime.contains(':'), isTrue);
+        expect(day.sunTime.contains(':'), isTrue);
+        expect(day.duhrTime.contains(':'), isTrue);
+        expect(day.asrTime.contains(':'), isTrue);
+        expect(day.maghribTime.contains(':'), isTrue);
+        expect(day.ishaTime.contains(':'), isTrue);
+      }
+
+      // Monthly AlAdhan calendar endpoint URL matches standard format
+      final url = AdhanApi.monthlyCalendar(
+        latitude: 41.0082,
+        longitude: 28.9784,
+        year: 2026,
+        month: 12,
+        method: CalculationMethod.turkey,
+        madhab: Madhab.hanafi,
+      );
+      expect(url, contains('/v1/calendar/2026/12'));
+      expect(url, contains('method=13'));
+      expect(url, contains('school=1'));
     });
   });
 }

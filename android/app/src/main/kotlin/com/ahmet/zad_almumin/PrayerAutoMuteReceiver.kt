@@ -22,6 +22,7 @@ class PrayerAutoMuteReceiver : BroadcastReceiver() {
         const val EXTRA_DELAY_MINUTES = "extra_delay_minutes"
         const val EXTRA_DURATION_MINUTES = "extra_duration_minutes"
         const val EXTRA_PRAYER_LABEL = "extra_prayer_label"
+        const val EXTRA_PRAYER_KEY = "extra_prayer_key"
     }
 
     override fun onReceive(context: Context, intent: Intent?) {
@@ -34,6 +35,7 @@ class PrayerAutoMuteReceiver : BroadcastReceiver() {
                 val delayMinutes = intent.getIntExtra(EXTRA_DELAY_MINUTES, 0)
                 val durationMinutes = intent.getIntExtra(EXTRA_DURATION_MINUTES, 20)
                 val prayerLabel = intent.getStringExtra(EXTRA_PRAYER_LABEL) ?: ""
+                val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY) ?: ""
 
                 PrayerAutoMuteScheduler.muteNow(
                     context = context,
@@ -51,6 +53,7 @@ class PrayerAutoMuteReceiver : BroadcastReceiver() {
                         delayMinutes = delayMinutes,
                         durationMinutes = durationMinutes,
                         prayerLabel = prayerLabel,
+                        prayerKey = prayerKey,
                         forceNextDay = true,
                     )
                 }

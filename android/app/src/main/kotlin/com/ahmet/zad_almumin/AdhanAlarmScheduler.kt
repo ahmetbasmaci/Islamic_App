@@ -26,30 +26,40 @@ object AdhanAlarmScheduler {
         body: String,
         rawName: String,
         stopLabel: String,
+        prayerKey: String = "",
         forceNextDay: Boolean = false,
     ) {
+        val (triggerAt, resolvedHour, resolvedMinute) = computeNextTrigger(
+            context = context,
+            fallbackHour = hour,
+            fallbackMinute = minute,
+            prayerKey = prayerKey,
+            forceNextDay = forceNextDay,
+        )
+
         saveRecord(
             context = context,
             id = id,
-            hour = hour,
-            minute = minute,
+            hour = resolvedHour,
+            minute = resolvedMinute,
             title = title,
             body = body,
             rawName = rawName,
             stopLabel = stopLabel,
+            prayerKey = prayerKey,
         )
 
-        val triggerAt = computeNextTriggerMillis(hour, minute, forceNextDay = forceNextDay)
         scheduleAlarmIntent(
             context = context,
             id = id,
             triggerAtMillis = triggerAt,
-            hour = hour,
-            minute = minute,
+            hour = resolvedHour,
+            minute = resolvedMinute,
             title = title,
             body = body,
             rawName = rawName,
             stopLabel = stopLabel,
+            prayerKey = prayerKey,
             repeating = true,
         )
     }
@@ -75,6 +85,7 @@ object AdhanAlarmScheduler {
             body = body,
             rawName = rawName,
             stopLabel = stopLabel,
+            prayerKey = "",
             repeating = false,
         )
     }
@@ -112,18 +123,26 @@ object AdhanAlarmScheduler {
                 val body = json.optString("body", "حيّ على الصلاة، حيّ على الفلاح")
                 val rawName = json.optString("rawName", "adhan_makkah")
                 val stopLabel = json.optString("stopLabel", "إيقاف الأذان")
+                val prayerKey = json.optString("prayerKey", "")
 
-                val triggerAt = computeNextTriggerMillis(hour, minute, forceNextDay = false)
+                val (triggerAt, resolvedHour, resolvedMinute) = computeNextTrigger(
+                    context = context,
+                    fallbackHour = hour,
+                    fallbackMinute = minute,
+                    prayerKey = prayerKey,
+                    forceNextDay = false,
+                )
                 scheduleAlarmIntent(
                     context = context,
                     id = id,
                     triggerAtMillis = triggerAt,
-                    hour = hour,
-                    minute = minute,
+                    hour = resolvedHour,
+                    minute = resolvedMinute,
                     title = title,
                     body = body,
                     rawName = rawName,
                     stopLabel = stopLabel,
+                    prayerKey = prayerKey,
                     repeating = true,
                 )
             } catch (_: Exception) {
@@ -142,6 +161,7 @@ object AdhanAlarmScheduler {
         body: String,
         rawName: String,
         stopLabel: String,
+        prayerKey: String,
         repeating: Boolean,
     ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -154,6 +174,7 @@ object AdhanAlarmScheduler {
             putExtra(AdhanPlaybackService.EXTRA_STOP_LABEL, stopLabel)
             putExtra(AdhanAlarmReceiver.EXTRA_HOUR, hour)
             putExtra(AdhanAlarmReceiver.EXTRA_MINUTE, minute)
+            putExtra(AdhanAlarmReceiver.EXTRA_PRAYER_KEY, prayerKey)
             putExtra(AdhanAlarmReceiver.EXTRA_REPEATING, repeating)
         }
         val operationPi = PendingIntent.getBroadcast(
@@ -208,6 +229,7 @@ object AdhanAlarmScheduler {
         body: String,
         rawName: String,
         stopLabel: String,
+        prayerKey: String,
     ) {
         val json = JSONObject().apply {
             put("id", id)
@@ -217,6 +239,7 @@ object AdhanAlarmScheduler {
             put("body", body)
             put("rawName", rawName)
             put("stopLabel", stopLabel)
+            put("prayerKey", prayerKey)
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -224,21 +247,47 @@ object AdhanAlarmScheduler {
             .apply()
     }
 
-    private fun computeNextTriggerMillis(
-        hour: Int,
-        minute: Int,
+    /**
+     * Resolves the next exact trigger timestamp for [prayerKey] using the
+     * 30-day offline calendar ([PrayerScheduleCalendarStore]) so tomorrow's
+     * Adhan uses tomorrow's exact minute (zero daily drift offline).
+     */
+    private fun computeNextTrigger(
+        context: Context,
+        fallbackHour: Int,
+        fallbackMinute: Int,
+        prayerKey: String,
         forceNextDay: Boolean,
-    ): Long {
+    ): Triple<Long, Int, Int> {
         val now = Calendar.getInstance()
-        val target = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, hour)
-            set(Calendar.MINUTE, minute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        if (forceNextDay || !target.after(now)) {
+        val target = Calendar.getInstance()
+        if (forceNextDay) {
             target.add(Calendar.DAY_OF_YEAR, 1)
         }
-        return target.timeInMillis
+
+        val initialHM = PrayerScheduleCalendarStore.getPrayerHourMinuteForDate(
+            context,
+            prayerKey,
+            target,
+        ) ?: (fallbackHour to fallbackMinute)
+
+        target.set(Calendar.HOUR_OF_DAY, initialHM.first)
+        target.set(Calendar.MINUTE, initialHM.second)
+        target.set(Calendar.SECOND, 0)
+        target.set(Calendar.MILLISECOND, 0)
+
+        if (!target.after(now)) {
+            target.add(Calendar.DAY_OF_YEAR, 1)
+            val nextDayHM = PrayerScheduleCalendarStore.getPrayerHourMinuteForDate(
+                context,
+                prayerKey,
+                target,
+            ) ?: initialHM
+            target.set(Calendar.HOUR_OF_DAY, nextDayHM.first)
+            target.set(Calendar.MINUTE, nextDayHM.second)
+            return Triple(target.timeInMillis, nextDayHM.first, nextDayHM.second)
+        }
+
+        return Triple(target.timeInMillis, initialHM.first, initialHM.second)
     }
 }

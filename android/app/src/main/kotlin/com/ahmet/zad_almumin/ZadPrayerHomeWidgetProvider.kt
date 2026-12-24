@@ -56,6 +56,7 @@ class ZadPrayerHomeWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.tv_widget_countdown, snap.badgeText)
 
             views.setTextViewText(R.id.w_time_fajr, PrayerBarService.toArabicDigits(snap.fajr))
+            views.setTextViewText(R.id.w_time_sunrise, PrayerBarService.toArabicDigits(snap.sunrise))
             views.setTextViewText(R.id.w_time_duhr, PrayerBarService.toArabicDigits(snap.duhr))
             views.setTextViewText(R.id.w_time_asr, PrayerBarService.toArabicDigits(snap.asr))
             views.setTextViewText(R.id.w_time_maghrib, PrayerBarService.toArabicDigits(snap.maghrib))
@@ -63,6 +64,7 @@ class ZadPrayerHomeWidgetProvider : AppWidgetProvider() {
 
             val slotIds = intArrayOf(
                 R.id.w_slot_fajr,
+                R.id.w_slot_sunrise,
                 R.id.w_slot_duhr,
                 R.id.w_slot_asr,
                 R.id.w_slot_maghrib,
