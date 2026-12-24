@@ -35,8 +35,6 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.ahmet.zadalmumin
-      groups:
-        - firebase_ios
       vars:
         BUNDLE_ID: com.ahmet.zadalmumin
         XCODE_WORKSPACE: Runner.xcworkspace
