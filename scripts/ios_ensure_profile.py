@@ -34,6 +34,8 @@ def normalize_serial(serial: str) -> str:
 
 def get_keychain_distribution_serials() -> set[str]:
     """Return normalized hex serial numbers of Apple/iPhone Distribution certs in keychain."""
+    if sys.platform != "darwin":
+        return set()
     proc = subprocess.run(
         ["security", "find-certificate", "-a", "-p"],
         capture_output=True,
@@ -137,13 +139,27 @@ def main() -> int:
     )
     certs = cert_resp.get("data", [])
     matched_cert = None
-    for c in certs:
-        c_serial = normalize_serial(c.get("attributes", {}).get("serialNumber", ""))
-        if c_serial in local_serials:
-            matched_cert = c
-            break
+    if local_serials:
+        for c in certs:
+            c_serial = normalize_serial(c.get("attributes", {}).get("serialNumber", ""))
+            if c_serial in local_serials:
+                matched_cert = c
+                break
+    elif certs:
+        # Pick the newest Distribution certificate (zad_almumin_dist created in Codemagic)
+        certs_sorted = sorted(
+            certs,
+            key=lambda c: c.get("attributes", {}).get("expirationDate", ""),
+            reverse=True,
+        )
+        matched_cert = certs_sorted[0]
+        print(
+            "Selected newest Apple Distribution certificate: "
+            f"name={matched_cert['attributes'].get('name')} "
+            f"expires={matched_cert['attributes'].get('expirationDate')}"
+        )
     if not matched_cert:
-        print("ERROR: None of the Apple Developer Distribution certificates match the local keychain cert.", file=sys.stderr)
+        print("ERROR: No matching Apple Developer Distribution certificate found.", file=sys.stderr)
         return 1
     cert_res_id = matched_cert["id"]
     cert_serial = matched_cert["attributes"].get("serialNumber", "")
