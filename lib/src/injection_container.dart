@@ -274,6 +274,7 @@ class GetItManager {
           locationDetector: _sl(),
           localStorage: _sl(),
           notificationScheduler: _sl(),
+          apiConsumer: _sl(),
         ));
   }
 

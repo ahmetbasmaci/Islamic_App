@@ -7,7 +7,9 @@ import 'package:geolocator/geolocator.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/services/offline_prayer_calendar_builder.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
+import 'package:zad_almumin/core/utils/api/consumer/api_consumer.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/params/params.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
@@ -28,6 +30,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
   final GetPrayTimeUseCase getPrayTimeseCase;
   final ILocalStorage? localStorage;
   final INotificationScheduler? notificationScheduler;
+  final ApiConsumer? apiConsumer;
 
   DateTime currentPageDate = DateTime.now();
   Timer? _countdownTimer;
@@ -37,6 +40,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     required this.getPrayTimeseCase,
     this.localStorage,
     this.notificationScheduler,
+    this.apiConsumer,
   }) : super(PrayTimesState.initial());
 
   CalculationMethod get selectedMethod {
@@ -188,7 +192,7 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     if (forceRefreshLocation) {
       locationDetector.clearCachedPosition();
     }
-    await _updatePrayerTimes(DateTime.now());
+    await _updatePrayerTimes(DateTime.now(), forceApiCalendarRefresh: forceRefreshLocation);
   }
 
   Future<void> resyncTodayPrayerAlarms() async {
@@ -225,7 +229,10 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     };
   }
 
-  Future<void> _updatePrayerTimes(DateTime date) async {
+  Future<void> _updatePrayerTimes(
+    DateTime date, {
+    bool forceApiCalendarRefresh = false,
+  }) async {
     emit(state.copyWith(isLoading: true, errorMessage: ''));
     currentPageDate = date;
 
@@ -240,30 +247,41 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       await _saveLastLocation(position.latitude, position.longitude);
     } else {
       final fallback = _loadSavedOrDefaultPosition();
-      final offlineDay = _applySavedOffsets(
-        PraiesInDayModel.fromOfflineCalculation(
-          latitude: fallback.$1,
-          longitude: fallback.$2,
-          date: date,
-          method: selectedMethod,
-          madhab: selectedMadhab,
-        ),
+      final metaKey = OfflinePrayerCalendarBuilder.buildMetaKey(
+        latitude: fallback.$1,
+        longitude: fallback.$2,
+        method: selectedMethod,
+        madhab: selectedMadhab,
       );
-      final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
+      final cachedOrOffline = OfflinePrayerCalendarBuilder.readCachedDay(
+            storage: localStorage,
+            metaKey: metaKey,
+            date: date,
+            minuteOffsets: prayerMinuteOffsets,
+          ) ??
+          _applySavedOffsets(
+            PraiesInDayModel.fromOfflineCalculation(
+              latitude: fallback.$1,
+              longitude: fallback.$2,
+              date: date,
+              method: selectedMethod,
+              madhab: selectedMadhab,
+            ),
+          );
+      final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(cachedOrOffline);
       _markNextPrayer(dayModel, DateTime.now());
       emit(state.copyWith(
         isLoading: false,
         currentDayPrayDetailesModel: dayModel,
-        errorMessage: fallback.$3
-            ? ''
-            : fallbackMakkahErrorKey,
+        errorMessage: fallback.$3 ? '' : fallbackMakkahErrorKey,
       ));
       if (_isSameCalendarDay(date, DateTime.now())) {
-        unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
-          dayModel,
-          enabledMap: _readAdhanEnabledMap(),
+        unawaited(_syncTodayAnd30DayOffline(
+          dayModel: dayModel,
+          latitude: fallback.$1,
+          longitude: fallback.$2,
+          forceApiCalendarRefresh: forceApiCalendarRefresh,
         ));
-        unawaited(PrayerBarHelper.syncPrayerBar(dayModel));
       }
       _startCountdownTimer();
       return;
@@ -280,15 +298,27 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
 
     result.fold(
       (failure) {
-        final offlineDay = _applySavedOffsets(
-          PraiesInDayModel.fromPositionOffline(
-            position: position!,
-            date: date,
-            method: selectedMethod,
-            madhab: selectedMadhab,
-          ),
+        final metaKey = OfflinePrayerCalendarBuilder.buildMetaKey(
+          latitude: position!.latitude,
+          longitude: position.longitude,
+          method: selectedMethod,
+          madhab: selectedMadhab,
         );
-        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(offlineDay);
+        final cachedOrOffline = OfflinePrayerCalendarBuilder.readCachedDay(
+              storage: localStorage,
+              metaKey: metaKey,
+              date: date,
+              minuteOffsets: prayerMinuteOffsets,
+            ) ??
+            _applySavedOffsets(
+              PraiesInDayModel.fromPositionOffline(
+                position: position,
+                date: date,
+                method: selectedMethod,
+                madhab: selectedMadhab,
+              ),
+            );
+        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(cachedOrOffline);
         _markNextPrayer(dayModel, DateTime.now());
         emit(state.copyWith(
           isLoading: false,
@@ -296,11 +326,12 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
           errorMessage: '',
         ));
         if (_isSameCalendarDay(date, DateTime.now())) {
-          unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
-            dayModel,
-            enabledMap: _readAdhanEnabledMap(),
+          unawaited(_syncTodayAnd30DayOffline(
+            dayModel: dayModel,
+            latitude: position.latitude,
+            longitude: position.longitude,
+            forceApiCalendarRefresh: forceApiCalendarRefresh,
           ));
-          unawaited(PrayerBarHelper.syncPrayerBar(dayModel));
         }
       },
       (praiesInDayModel) {
@@ -313,16 +344,94 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
           errorMessage: '',
         ));
         if (_isSameCalendarDay(date, DateTime.now())) {
-          unawaited(notificationScheduler?.scheduleDailyPrayerAlarms(
-            dayModel,
-            enabledMap: _readAdhanEnabledMap(),
+          unawaited(_syncTodayAnd30DayOffline(
+            dayModel: dayModel,
+            latitude: position!.latitude,
+            longitude: position.longitude,
+            forceApiCalendarRefresh: forceApiCalendarRefresh,
           ));
-          unawaited(PrayerBarHelper.syncPrayerBar(dayModel));
         }
       },
     );
 
     _startCountdownTimer();
+  }
+
+  /// Syncs today's prayer bar + a full 30-day rolling offline schedule into
+  /// native Android storage first, then schedules exact daily Adhan & Auto-Mute
+  /// alarms, and refreshes the 30-day API calendar in the background when online.
+  Future<void> _syncTodayAnd30DayOffline({
+    required CurrentDayPrayDetailesModel dayModel,
+    required double latitude,
+    required double longitude,
+    required bool forceApiCalendarRefresh,
+  }) async {
+    final today = DateTime.now();
+    final method = selectedMethod;
+    final madhab = selectedMadhab;
+    final offsets = prayerMinuteOffsets;
+    final metaKey = OfflinePrayerCalendarBuilder.buildMetaKey(
+      latitude: latitude,
+      longitude: longitude,
+      method: method,
+      madhab: madhab,
+    );
+
+    // 1. Immediately push a complete 30-day rolling calendar (cached API + offline math)
+    final cachedRaw = OfflinePrayerCalendarBuilder.readCachedRawDays(localStorage, metaKey);
+    final immediate30Days = OfflinePrayerCalendarBuilder.buildRolling30DayCalendar(
+      latitude: latitude,
+      longitude: longitude,
+      startDate: today,
+      method: method,
+      madhab: madhab,
+      minuteOffsets: offsets,
+      preferredRawDays: cachedRaw,
+    );
+    await PrayerBarHelper.sync30DayOfflineCalendar(immediate30Days);
+    await PrayerBarHelper.syncPrayerBar(dayModel);
+    await notificationScheduler?.scheduleDailyPrayerAlarms(
+      dayModel,
+      enabledMap: _readAdhanEnabledMap(),
+    );
+
+    // 2. When online and cache doesn't already have >=14 days coverage (or user tapped refresh),
+    // fetch the full monthly calendar in 1–2 lightweight HTTP calls and re-sync exact API days.
+    final consumer = apiConsumer;
+    if (consumer == null) return;
+    final alreadyFresh = !forceApiCalendarRefresh &&
+        OfflinePrayerCalendarBuilder.hasFreshApiCoverage(
+          storage: localStorage,
+          metaKey: metaKey,
+          startDate: today,
+        );
+    if (alreadyFresh) return;
+
+    final freshApiRaw = await OfflinePrayerCalendarBuilder.fetchAndCacheMonthlyApiDays(
+      apiConsumer: consumer,
+      storage: localStorage,
+      latitude: latitude,
+      longitude: longitude,
+      startDate: today,
+      method: method,
+      madhab: madhab,
+    );
+    if (freshApiRaw.isEmpty) return;
+
+    final updated30Days = OfflinePrayerCalendarBuilder.buildRolling30DayCalendar(
+      latitude: latitude,
+      longitude: longitude,
+      startDate: today,
+      method: method,
+      madhab: madhab,
+      minuteOffsets: offsets,
+      preferredRawDays: freshApiRaw,
+    );
+    await PrayerBarHelper.sync30DayOfflineCalendar(updated30Days);
+    await notificationScheduler?.scheduleDailyPrayerAlarms(
+      dayModel,
+      enabledMap: _readAdhanEnabledMap(),
+    );
   }
 
   void _startCountdownTimer() {

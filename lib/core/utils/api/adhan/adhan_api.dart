@@ -49,4 +49,21 @@ class AdhanApi {
         '?latitude=${position.latitude}&longitude=${position.longitude}'
         '&method=$methodId&school=$schoolId';
   }
+
+  /// Fetches an entire calendar month of prayer timings in a single HTTP request
+  /// for industry-standard 30-day offline reliability.
+  static String monthlyCalendar({
+    required double latitude,
+    required double longitude,
+    required int year,
+    required int month,
+    CalculationMethod method = CalculationMethod.muslim_world_league,
+    Madhab madhab = Madhab.shafi,
+  }) {
+    final methodId = apiMethodId(method);
+    final schoolId = apiSchoolId(madhab);
+    return '${_baseUrl}calendar/$year/$month'
+        '?latitude=$latitude&longitude=$longitude'
+        '&method=$methodId&school=$schoolId';
+  }
 }

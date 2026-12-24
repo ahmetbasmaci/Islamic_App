@@ -106,6 +106,7 @@ class MainActivity : AudioServiceActivity() {
                 when (call.method) {
                     "updateAndStart" -> {
                         val fajr = call.argument<String>("fajr") ?: "05:00"
+                        val sunrise = call.argument<String>("sunrise") ?: "06:30"
                         val duhr = call.argument<String>("duhr") ?: "12:15"
                         val asr = call.argument<String>("asr") ?: "15:30"
                         val maghrib = call.argument<String>("maghrib") ?: "18:00"
@@ -115,6 +116,7 @@ class MainActivity : AudioServiceActivity() {
                         PrayerBarService.saveSchedule(
                             context = this,
                             fajr = fajr,
+                            sunrise = sunrise,
                             duhr = duhr,
                             asr = asr,
                             maghrib = maghrib,
@@ -122,6 +124,12 @@ class MainActivity : AudioServiceActivity() {
                             hijri = hijri,
                             enabled = enabled,
                         )
+                        PrayerBarService.startOrUpdate(this)
+                        result.success(true)
+                    }
+                    "savePrayerCalendar" -> {
+                        val daysJson = call.argument<String>("daysJson") ?: "{}"
+                        PrayerScheduleCalendarStore.saveCalendar(this, daysJson)
                         PrayerBarService.startOrUpdate(this)
                         result.success(true)
                     }
@@ -157,6 +165,7 @@ class MainActivity : AudioServiceActivity() {
                         val body = call.argument<String>("body") ?: ""
                         val rawName = call.argument<String>("rawName") ?: "adhan_makkah"
                         val stopLabel = call.argument<String>("stopLabel") ?: "إيقاف الأذان"
+                        val prayerKey = call.argument<String>("prayerKey") ?: ""
                         AdhanAlarmScheduler.scheduleDailyAdhan(
                             context = this,
                             id = id,
@@ -166,6 +175,7 @@ class MainActivity : AudioServiceActivity() {
                             body = body,
                             rawName = rawName,
                             stopLabel = stopLabel,
+                            prayerKey = prayerKey,
                         )
                         result.success(true)
                     }

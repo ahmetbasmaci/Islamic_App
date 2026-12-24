@@ -25,7 +25,11 @@ class PraiesInDayModel {
   });
 
   factory PraiesInDayModel.fromJson(Map<String, dynamic> json) {
-    final dayData = json['data'];
+    final dayData = Map<String, dynamic>.from(json['data'] as Map);
+    return PraiesInDayModel.fromAlAdhanDayMap(dayData);
+  }
+
+  factory PraiesInDayModel.fromAlAdhanDayMap(Map<String, dynamic> dayData) {
     final dayDataDate = dayData['date'];
     final dayDataTimings = dayData['timings'];
     return PraiesInDayModel(
@@ -39,6 +43,32 @@ class PraiesInDayModel {
       maghribTime: _stripTimezone(dayDataTimings['Maghrib']),
       ishaTime: _stripTimezone(dayDataTimings['Isha']),
       dayName: dayDataDate['gregorian']['weekday']['en'],
+    );
+  }
+
+  Map<String, dynamic> toCacheMap() => {
+        'gregorianDate': gregorianDate,
+        'hijriDate': hijriDate,
+        'fajrTime': fajrTime,
+        'sunTime': sunTime,
+        'duhrTime': duhrTime,
+        'asrTime': asrTime,
+        'maghribTime': maghribTime,
+        'ishaTime': ishaTime,
+        'dayName': dayName,
+      };
+
+  factory PraiesInDayModel.fromCacheMap(Map<dynamic, dynamic> map) {
+    return PraiesInDayModel(
+      gregorianDate: map['gregorianDate']?.toString() ?? '',
+      hijriDate: map['hijriDate']?.toString() ?? '',
+      fajrTime: map['fajrTime']?.toString() ?? '05:00',
+      sunTime: map['sunTime']?.toString() ?? '06:30',
+      duhrTime: map['duhrTime']?.toString() ?? '12:15',
+      asrTime: map['asrTime']?.toString() ?? '15:30',
+      maghribTime: map['maghribTime']?.toString() ?? '18:00',
+      ishaTime: map['ishaTime']?.toString() ?? '19:30',
+      dayName: map['dayName']?.toString() ?? '',
     );
   }
 

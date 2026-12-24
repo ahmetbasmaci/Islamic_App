@@ -16,6 +16,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
         const val ACTION_STOP_ADHAN = "com.ahmet.zad_almumin.ACTION_STOP_ADHAN"
         const val EXTRA_HOUR = "extra_hour"
         const val EXTRA_MINUTE = "extra_minute"
+        const val EXTRA_PRAYER_KEY = "extra_prayer_key"
         const val EXTRA_REPEATING = "extra_repeating"
     }
 
@@ -48,6 +49,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                 if (repeating) {
                     val hour = intent.getIntExtra(EXTRA_HOUR, -1)
                     val minute = intent.getIntExtra(EXTRA_MINUTE, -1)
+                    val prayerKey = intent.getStringExtra(EXTRA_PRAYER_KEY) ?: ""
                     if (hour in 0..23 && minute in 0..59) {
                         AdhanAlarmScheduler.scheduleDailyAdhan(
                             context = context,
@@ -58,6 +60,7 @@ class AdhanAlarmReceiver : BroadcastReceiver() {
                             body = body,
                             rawName = rawName,
                             stopLabel = stopLabel,
+                            prayerKey = prayerKey,
                             forceNextDay = true,
                         )
                     }

@@ -122,6 +122,7 @@ object PrayerAutoMuteScheduler {
                 val delayMinutes = obj.optInt("delayMinutes", 0).coerceIn(0, 60)
                 val durationMinutes = obj.optInt("durationMinutes", 20).coerceIn(1, 180)
                 val prayerLabel = obj.optString("prayerLabel", "")
+                val prayerKey = obj.optString("prayerKey", "")
 
                 scheduleSinglePrayerMute(
                     context = context,
@@ -131,6 +132,7 @@ object PrayerAutoMuteScheduler {
                     delayMinutes = delayMinutes,
                     durationMinutes = durationMinutes,
                     prayerLabel = prayerLabel,
+                    prayerKey = prayerKey,
                     forceNextDay = false,
                 )
             }
@@ -147,12 +149,15 @@ object PrayerAutoMuteScheduler {
         delayMinutes: Int,
         durationMinutes: Int,
         prayerLabel: String,
+        prayerKey: String = "",
         forceNextDay: Boolean,
     ) {
         val triggerAt = computeNextMuteTriggerMillis(
+            context = context,
             adhanHour = adhanHour,
             adhanMinute = adhanMinute,
             delayMinutes = delayMinutes,
+            prayerKey = prayerKey,
             forceNextDay = forceNextDay,
         )
 
@@ -164,6 +169,7 @@ object PrayerAutoMuteScheduler {
             putExtra(PrayerAutoMuteReceiver.EXTRA_DELAY_MINUTES, delayMinutes)
             putExtra(PrayerAutoMuteReceiver.EXTRA_DURATION_MINUTES, durationMinutes)
             putExtra(PrayerAutoMuteReceiver.EXTRA_PRAYER_LABEL, prayerLabel)
+            putExtra(PrayerAutoMuteReceiver.EXTRA_PRAYER_KEY, prayerKey)
         }
         scheduleExactBroadcast(
             context = context,
@@ -357,21 +363,43 @@ object PrayerAutoMuteScheduler {
     }
 
     private fun computeNextMuteTriggerMillis(
+        context: Context,
         adhanHour: Int,
         adhanMinute: Int,
         delayMinutes: Int,
+        prayerKey: String,
         forceNextDay: Boolean,
     ): Long {
         val now = Calendar.getInstance()
-        val target = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, adhanHour)
-            set(Calendar.MINUTE, adhanMinute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            add(Calendar.MINUTE, delayMinutes)
-        }
-        if (forceNextDay || !target.after(now)) {
+        val target = Calendar.getInstance()
+        if (forceNextDay) {
             target.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        val initialHM = PrayerScheduleCalendarStore.getPrayerHourMinuteForDate(
+            context,
+            prayerKey,
+            target,
+        ) ?: (adhanHour to adhanMinute)
+
+        target.set(Calendar.HOUR_OF_DAY, initialHM.first)
+        target.set(Calendar.MINUTE, initialHM.second)
+        target.set(Calendar.SECOND, 0)
+        target.set(Calendar.MILLISECOND, 0)
+        target.add(Calendar.MINUTE, delayMinutes)
+
+        if (!target.after(now)) {
+            val nextDay = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+            val nextHM = PrayerScheduleCalendarStore.getPrayerHourMinuteForDate(
+                context,
+                prayerKey,
+                nextDay,
+            ) ?: initialHM
+            nextDay.set(Calendar.HOUR_OF_DAY, nextHM.first)
+            nextDay.set(Calendar.MINUTE, nextHM.second)
+            nextDay.set(Calendar.SECOND, 0)
+            nextDay.set(Calendar.MILLISECOND, 0)
+            nextDay.add(Calendar.MINUTE, delayMinutes)
+            return nextDay.timeInMillis
         }
         return target.timeInMillis
     }
