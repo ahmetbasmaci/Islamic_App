@@ -25,6 +25,9 @@ class Mushaf15LinePage extends StatefulWidget {
 }
 
 class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
+  static final Map<String, double> _uniformFontSizeCache = <String, double>{};
+  static const int _maxFontCacheEntries = 96;
+
   @override
   void initState() {
     super.initState();
@@ -114,6 +117,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
                               markedKeys: markedKeys,
                               isOpeningPage: isOpeningPage,
                               lineMaxWidth: frameConstraints.maxWidth,
+                              frameMaxHeight: frameConstraints.maxHeight,
                             );
                           },
                         ),
@@ -289,6 +293,62 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     );
   }
 
+  double _computeUniformPageFontSize({
+    required MushafPageLayout layout,
+    required QiraahRiwayah activeRiwayah,
+    required String activeFont,
+    required double lineMaxWidth,
+    required double frameMaxHeight,
+    required bool isOpeningPage,
+  }) {
+    if (lineMaxWidth <= 0 || frameMaxHeight <= 0) return 19.0;
+
+    final cacheKey =
+        '${layout.pageNumber}_${activeRiwayah.name}_${lineMaxWidth.round()}_${frameMaxHeight.round()}';
+    final cached = _uniformFontSizeCache[cacheKey];
+    if (cached != null) return cached;
+
+    const double refSize = 24.0;
+    final refStyle = TextStyle(fontFamily: activeFont, fontSize: refSize);
+    final painter = TextPainter(
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    );
+
+    double maxNeededWidth = 0.0;
+    for (final line in layout.lines) {
+      if (line.lineType != MushafLineType.ayah || line.words.isEmpty) continue;
+      final joined = line.words.map((w) => w.textFor(activeRiwayah)).join(' ');
+      painter.text = TextSpan(text: joined, style: refStyle);
+      painter.layout();
+      final diffCount = line.words.where((w) => w.hasDiffBetweenHafsAndShubah).length;
+      // Reserve subtle inter-word gap + diff pill padding so lines sit cleanly without shrinking
+      final neededWidth = painter.width + (line.words.length * 1.6) + (diffCount * 5.0);
+      if (neededWidth > maxNeededWidth) {
+        maxNeededWidth = neededWidth;
+      }
+    }
+    painter.dispose();
+
+    final double widthFit =
+        maxNeededWidth > 0 ? refSize * (lineMaxWidth / maxNeededWidth) : 20.5;
+    final double uniformSize;
+    if (isOpeningPage) {
+      uniformSize = math.min(widthFit, 25.0).clamp(17.0, 25.0);
+    } else {
+      final lineSlots = math.max(layout.lines.length, 15);
+      final heightFit = (frameMaxHeight / lineSlots) * 0.66;
+      uniformSize = math.min(widthFit, heightFit).clamp(14.5, 22.0);
+    }
+
+    if (_uniformFontSizeCache.length >= _maxFontCacheEntries) {
+      _uniformFontSizeCache.remove(_uniformFontSizeCache.keys.first);
+    }
+    _uniformFontSizeCache[cacheKey] = uniformSize;
+    return uniformSize;
+  }
+
   Widget _buildLinesColumn({
     required BuildContext context,
     required MushafPageLayout layout,
@@ -297,14 +357,23 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required Set<String> markedKeys,
     required bool isOpeningPage,
     required double lineMaxWidth,
+    required double frameMaxHeight,
   }) {
     final isDark = context.isDark;
     final activeFont = qiraatState.activeProfile.fontFamily;
     final primary = context.themeColors.primary;
     final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final uniformFontSize = _computeUniformPageFontSize(
+      layout: layout,
+      activeRiwayah: qiraatState.activeRiwayah,
+      activeFont: activeFont,
+      lineMaxWidth: lineMaxWidth,
+      frameMaxHeight: frameMaxHeight,
+      isOpeningPage: isOpeningPage,
+    );
     final baseStyle = TextStyle(
       fontFamily: activeFont,
-      fontSize: 23,
+      fontSize: uniformFontSize,
       height: 1.25,
       color: isDark ? const Color(0xFFECE8DD) : const Color(0xFF1A1A1A),
     );
@@ -322,7 +391,11 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     return Column(
       mainAxisAlignment: isOpeningPage ? MainAxisAlignment.center : MainAxisAlignment.spaceEvenly,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: layout.lines.map((line) {
+      children: List.generate(layout.lines.length, (idx) {
+        final line = layout.lines[idx];
+        final isLastLineBeforeNextSurah = (idx + 1 < layout.lines.length &&
+                layout.lines[idx + 1].lineType == MushafLineType.surahHeader) ||
+            (widget.page == 604 && idx == layout.lines.length - 1);
         final lineWidget = _buildSingleLine(
           context: context,
           line: line,
@@ -339,6 +412,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           diffBg: diffBg,
           markedBg: markedBg,
           diffBorder: diffBorder,
+          isSurahClosingLine: isLastLineBeforeNextSurah,
         );
 
         return isOpeningPage
@@ -347,7 +421,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
                 child: lineWidget,
               )
             : Expanded(child: lineWidget);
-      }).toList(),
+      }),
     );
   }
 
@@ -367,6 +441,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required Color diffBg,
     required Color markedBg,
     required Border diffBorder,
+    required bool isSurahClosingLine,
   }) {
     if (line.lineType == MushafLineType.surahHeader) {
       return MushafSurahHeaderBanner(surahNameAr: line.surahNameAr);
@@ -378,7 +453,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final selectedAyah = quranState.selectedAyah;
     final hasSelectionOnPage = selectedAyah.page == widget.page;
     final hasMarked = markedKeys.isNotEmpty;
-    final isShortLine = line.isCentered || line.words.length <= 4;
+    final isShortLine = line.isCentered || (isSurahClosingLine && line.words.length <= 4);
 
     final wordWidgets = <Widget>[];
     final highlightRuns = <_WordHighlightSpec?>[];
@@ -403,6 +478,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       Widget wordWidget = Text(
         displayText,
         textDirection: TextDirection.rtl,
+        textScaler: TextScaler.noScaling,
         style: style,
       );
 

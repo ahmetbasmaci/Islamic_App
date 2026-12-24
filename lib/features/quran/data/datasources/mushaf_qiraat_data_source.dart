@@ -49,10 +49,11 @@ abstract class IMushafQiraatDataSource {
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v4.db';
+  static const String _dbFileName = 'mushaf_qiraat_v5.db';
   static const List<String> _legacyDbFileNames = [
     'mushaf_qiraat_v2.db',
     'mushaf_qiraat_v3.db',
+    'mushaf_qiraat_v4.db',
   ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(

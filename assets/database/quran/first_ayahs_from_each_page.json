@@ -1329,13 +1329,24 @@
       "surah": "سورة المَائدة",
       "surahName": "سورة المَائدة",
       "text": "وَحَسِبُوٓاْ أَلَّا تَكُونَ فِتۡنَةٞ فَعَمُواْ وَصَمُّواْ ثُمَّ تَابَ ٱللَّهُ عَلَيۡهِمۡ ثُمَّ عَمُواْ وَصَمُّواْ كَثِيرٞ مِّنۡهُمۡۚ وَٱللَّهُ بَصِيرُۢ بِمَا يَعۡمَلُونَ"
+    },
+    {
+      "juz": 6,
+      "page": 20,
+      "mushafPage": 121,
+      "surahNumber": 5,
+      "numberInSurah": 77,
+      "numberInQuran": 746,
+      "surah": "سورة المَائدة",
+      "surahName": "سورة المَائدة",
+      "text": "قُلۡ يَٰٓأَهۡلَ ٱلۡكِتَٰبِ لَا تَغۡلُواْ فِي دِينِكُمۡ غَيۡرَ ٱلۡحَقِّ وَلَا تَتَّبِعُوٓاْ أَهۡوَآءَ قَوۡمٖ قَدۡ ضَلُّواْ مِن قَبۡلُ وَأَضَلُّواْ كَثِيرٗا وَضَلُّواْ عَن سَوَآءِ ٱلسَّبِيلِ"
     }
   ],
   [
     {
       "juz": 7,
       "page": 1,
-      "mushafPage": 121,
+      "mushafPage": 122,
       "surahNumber": 5,
       "numberInSurah": 83,
       "numberInQuran": 752,
@@ -1346,7 +1357,7 @@
     {
       "juz": 7,
       "page": 2,
-      "mushafPage": 122,
+      "mushafPage": 123,
       "surahNumber": 5,
       "numberInSurah": 90,
       "numberInQuran": 759,
@@ -1357,17 +1368,6 @@
     {
       "juz": 7,
       "page": 3,
-      "mushafPage": 123,
-      "surahNumber": 5,
-      "numberInSurah": 91,
-      "numberInQuran": 760,
-      "surah": "سورة المَائدة",
-      "surahName": "سورة المَائدة",
-      "text": "إِنَّمَا يُرِيدُ ٱلشَّيۡطَٰنُ أَن يُوقِعَ بَيۡنَكُمُ ٱلۡعَدَٰوَةَ وَٱلۡبَغۡضَآءَ فِي ٱلۡخَمۡرِ وَٱلۡمَيۡسِرِ وَيَصُدَّكُمۡ عَن ذِكۡرِ ٱللَّهِ وَعَنِ ٱلصَّلَوٰةِۖ فَهَلۡ أَنتُم مُّنتَهُونَ"
-    },
-    {
-      "juz": 7,
-      "page": 4,
       "mushafPage": 124,
       "surahNumber": 5,
       "numberInSurah": 96,
@@ -1378,7 +1378,7 @@
     },
     {
       "juz": 7,
-      "page": 5,
+      "page": 4,
       "mushafPage": 125,
       "surahNumber": 5,
       "numberInSurah": 104,
@@ -1389,7 +1389,7 @@
     },
     {
       "juz": 7,
-      "page": 6,
+      "page": 5,
       "mushafPage": 126,
       "surahNumber": 5,
       "numberInSurah": 109,
@@ -1400,7 +1400,7 @@
     },
     {
       "juz": 7,
-      "page": 7,
+      "page": 6,
       "mushafPage": 127,
       "surahNumber": 5,
       "numberInSurah": 114,
@@ -1411,7 +1411,7 @@
     },
     {
       "juz": 7,
-      "page": 8,
+      "page": 7,
       "mushafPage": 128,
       "surahNumber": 6,
       "numberInSurah": 1,
@@ -1422,7 +1422,7 @@
     },
     {
       "juz": 7,
-      "page": 9,
+      "page": 8,
       "mushafPage": 129,
       "surahNumber": 6,
       "numberInSurah": 9,
@@ -1433,7 +1433,7 @@
     },
     {
       "juz": 7,
-      "page": 10,
+      "page": 9,
       "mushafPage": 130,
       "surahNumber": 6,
       "numberInSurah": 19,
@@ -1444,7 +1444,7 @@
     },
     {
       "juz": 7,
-      "page": 11,
+      "page": 10,
       "mushafPage": 131,
       "surahNumber": 6,
       "numberInSurah": 28,
@@ -1455,7 +1455,7 @@
     },
     {
       "juz": 7,
-      "page": 12,
+      "page": 11,
       "mushafPage": 132,
       "surahNumber": 6,
       "numberInSurah": 36,
@@ -1466,7 +1466,7 @@
     },
     {
       "juz": 7,
-      "page": 13,
+      "page": 12,
       "mushafPage": 133,
       "surahNumber": 6,
       "numberInSurah": 45,
@@ -1477,7 +1477,7 @@
     },
     {
       "juz": 7,
-      "page": 14,
+      "page": 13,
       "mushafPage": 134,
       "surahNumber": 6,
       "numberInSurah": 53,
@@ -1488,7 +1488,7 @@
     },
     {
       "juz": 7,
-      "page": 15,
+      "page": 14,
       "mushafPage": 135,
       "surahNumber": 6,
       "numberInSurah": 60,
@@ -1499,7 +1499,7 @@
     },
     {
       "juz": 7,
-      "page": 16,
+      "page": 15,
       "mushafPage": 136,
       "surahNumber": 6,
       "numberInSurah": 69,
@@ -1510,7 +1510,7 @@
     },
     {
       "juz": 7,
-      "page": 17,
+      "page": 16,
       "mushafPage": 137,
       "surahNumber": 6,
       "numberInSurah": 74,
@@ -1521,7 +1521,7 @@
     },
     {
       "juz": 7,
-      "page": 18,
+      "page": 17,
       "mushafPage": 138,
       "surahNumber": 6,
       "numberInSurah": 82,
@@ -1532,7 +1532,7 @@
     },
     {
       "juz": 7,
-      "page": 19,
+      "page": 18,
       "mushafPage": 139,
       "surahNumber": 6,
       "numberInSurah": 91,
@@ -1543,7 +1543,7 @@
     },
     {
       "juz": 7,
-      "page": 20,
+      "page": 19,
       "mushafPage": 140,
       "surahNumber": 6,
       "numberInSurah": 95,
@@ -1554,7 +1554,7 @@
     },
     {
       "juz": 7,
-      "page": 21,
+      "page": 20,
       "mushafPage": 141,
       "surahNumber": 6,
       "numberInSurah": 102,
@@ -5898,6 +5898,17 @@
       "page": 11,
       "mushafPage": 532,
       "surahNumber": 55,
+      "numberInSurah": 17,
+      "numberInQuran": 4918,
+      "surah": "سورة الرَّحمٰن",
+      "surahName": "سورة الرَّحمٰن",
+      "text": "رَبُّ ٱلۡمَشۡرِقَيۡنِ وَرَبُّ ٱلۡمَغۡرِبَيۡنِ"
+    },
+    {
+      "juz": 27,
+      "page": 12,
+      "mushafPage": 533,
+      "surahNumber": 55,
       "numberInSurah": 41,
       "numberInQuran": 4942,
       "surah": "سورة الرَّحمٰن",
@@ -5906,25 +5917,14 @@
     },
     {
       "juz": 27,
-      "page": 12,
-      "mushafPage": 533,
+      "page": 13,
+      "mushafPage": 534,
       "surahNumber": 55,
       "numberInSurah": 68,
       "numberInQuran": 4969,
       "surah": "سورة الرَّحمٰن",
       "surahName": "سورة الرَّحمٰن",
       "text": "فِيهِمَا فَٰكِهَةٞ وَنَخۡلٞ وَرُمَّانٞ"
-    },
-    {
-      "juz": 27,
-      "page": 13,
-      "mushafPage": 534,
-      "surahNumber": 55,
-      "numberInSurah": 70,
-      "numberInQuran": 4971,
-      "surah": "سورة الرَّحمٰن",
-      "surahName": "سورة الرَّحمٰن",
-      "text": "فِيهِنَّ خَيۡرَٰتٌ حِسَانٞ"
     },
     {
       "juz": 27,
@@ -6265,11 +6265,11 @@
       "page": 4,
       "mushafPage": 565,
       "surahNumber": 68,
-      "numberInSurah": 17,
-      "numberInQuran": 5288,
+      "numberInSurah": 16,
+      "numberInQuran": 5287,
       "surah": "سورة القَلَم",
       "surahName": "سورة القَلَم",
-      "text": "إِنَّا بَلَوۡنَٰهُمۡ كَمَا بَلَوۡنَآ أَصۡحَٰبَ ٱلۡجَنَّةِ إِذۡ أَقۡسَمُواْ لَيَصۡرِمُنَّهَا مُصۡبِحِينَ"
+      "text": "سَنَسِمُهُۥ عَلَى ٱلۡخُرۡطُومِ"
     },
     {
       "juz": 29,
@@ -6298,11 +6298,11 @@
       "page": 7,
       "mushafPage": 568,
       "surahNumber": 69,
-      "numberInSurah": 36,
-      "numberInQuran": 5359,
+      "numberInSurah": 35,
+      "numberInQuran": 5358,
       "surah": "سورة الحَاقة",
       "surahName": "سورة الحَاقة",
-      "text": "وَلَا طَعَامٌ إِلَّا مِنۡ غِسۡلِينٖ"
+      "text": "فَلَيۡسَ لَهُ ٱلۡيَوۡمَ هَٰهُنَا حَمِيمٞ"
     },
     {
       "juz": 29,
@@ -6320,11 +6320,11 @@
       "page": 9,
       "mushafPage": 570,
       "surahNumber": 70,
-      "numberInSurah": 41,
-      "numberInQuran": 5416,
+      "numberInSurah": 40,
+      "numberInQuran": 5415,
       "surah": "سورة المَعَارج",
       "surahName": "سورة المَعَارج",
-      "text": "عَلَىٰٓ أَن نُّبَدِّلَ خَيۡرٗا مِّنۡهُمۡ وَمَا نَحۡنُ بِمَسۡبُوقِينَ"
+      "text": "فَلَآ أُقۡسِمُ بِرَبِّ ٱلۡمَشَٰرِقِ وَٱلۡمَغَٰرِبِ إِنَّا لَقَٰدِرُونَ"
     },
     {
       "juz": 29,
@@ -6386,11 +6386,11 @@
       "page": 15,
       "mushafPage": 576,
       "surahNumber": 74,
-      "numberInSurah": 19,
-      "numberInQuran": 5514,
+      "numberInSurah": 18,
+      "numberInQuran": 5513,
       "surah": "سورة المُدثر",
       "surahName": "سورة المُدثر",
-      "text": "فَقُتِلَ كَيۡفَ قَدَّرَ"
+      "text": "إِنَّهُۥ فَكَّرَ وَقَدَّرَ"
     },
     {
       "juz": 29,
@@ -6476,11 +6476,11 @@
       "page": 3,
       "mushafPage": 584,
       "surahNumber": 79,
-      "numberInSurah": 17,
-      "numberInQuran": 5729,
+      "numberInSurah": 16,
+      "numberInQuran": 5728,
       "surah": "سورة النَّازعَات",
       "surahName": "سورة النَّازعَات",
-      "text": "ٱذۡهَبۡ إِلَىٰ فِرۡعَوۡنَ إِنَّهُۥ طَغَىٰ"
+      "text": "إِذۡ نَادَىٰهُ رَبُّهُۥ بِٱلۡوَادِ ٱلۡمُقَدَّسِ طُوًى"
     },
     {
       "juz": 30,
