@@ -37,7 +37,7 @@ Future<void> _initDeferredServices() async {
     }
     await FirebaseAppCheck.instance.activate(
       androidProvider: kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
-      appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttest,
+      appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttestWithDeviceCheckFallback,
     );
   } catch (e) {
     PrinterHelper.printError('Firebase init skipped/failed: $e');

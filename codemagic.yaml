@@ -1,0 +1,83 @@
+workflows:
+  ios-dry-run:
+    name: iOS Dry-Run Build (No Code Signing)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.38.6
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Generate iOS Flutter config
+        script: |
+          flutter build ios --config-only --release --no-codesign
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios && pod install --repo-update
+      - name: Build unsigned iOS release app
+        script: |
+          flutter build ios --release --no-codesign --obfuscate --split-debug-info=build/ios/outputs/symbols
+    artifacts:
+      - build/ios/iphoneos/*.app
+      - build/ios/outputs/symbols/**
+      - /tmp/xcodebuild_logs/*.log
+
+  ios-testflight:
+    name: iOS Release & TestFlight Upload
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic_asc
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.ahmet.zadalmumin
+      groups:
+        - firebase_ios
+      vars:
+        BUNDLE_ID: com.ahmet.zadalmumin
+        XCODE_WORKSPACE: Runner.xcworkspace
+        XCODE_SCHEME: Runner
+      flutter: 3.38.6
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Decode GoogleService-Info.plist (if provided)
+        script: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            echo "Injected ios/Runner/GoogleService-Info.plist"
+          else
+            echo "WARNING: GOOGLE_SERVICE_INFO_PLIST_B64 not set; Firebase on iOS will be skipped."
+          fi
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Generate iOS Flutter config
+        script: |
+          flutter build ios --config-only --release --no-codesign
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios && pod install --repo-update
+      - name: Set up code signing settings on Xcode project
+        script: |
+          xcode-project use-profiles
+      - name: Build signed IPA for App Store
+        script: |
+          flutter build ipa --release \
+            --obfuscate \
+            --split-debug-info=build/ios/outputs/symbols \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/ios/outputs/symbols/**
+      - /tmp/xcodebuild_logs/*.log
+      - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        submit_to_app_store: false
