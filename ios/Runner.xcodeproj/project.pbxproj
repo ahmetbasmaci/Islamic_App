@@ -14,6 +14,14 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D41CF9000F007C117E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C117F /* PrivacyInfo.xcprivacy */; };
+		A1B2C3D41CF9000F007C1181 /* adhan_abdulbasit.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1191 /* adhan_abdulbasit.caf */; };
+		A1B2C3D41CF9000F007C1182 /* adhan_alafasy.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1192 /* adhan_alafasy.caf */; };
+		A1B2C3D41CF9000F007C1183 /* adhan_madina.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1193 /* adhan_madina.caf */; };
+		A1B2C3D41CF9000F007C1184 /* adhan_makkah.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1194 /* adhan_makkah.caf */; };
+		A1B2C3D41CF9000F007C1185 /* adhan_qatami.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1195 /* adhan_qatami.caf */; };
+		A1B2C3D41CF9000F007C1186 /* hadith_alarm.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1196 /* hadith_alarm.caf */; };
+		A1B2C3D41CF9000F007C1187 /* subhan_allah.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1197 /* subhan_allah.caf */; };
+		A1B2C3D41CF9000F007C1188 /* notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1198 /* notification.caf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -45,6 +53,14 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1B2C3D41CF9000F007C117F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1B2C3D41CF9000F007C1180 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1191 /* adhan_abdulbasit.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_abdulbasit.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1192 /* adhan_alafasy.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_alafasy.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1193 /* adhan_madina.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_madina.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1194 /* adhan_makkah.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_makkah.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1195 /* adhan_qatami.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = adhan_qatami.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1196 /* hadith_alarm.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = hadith_alarm.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1197 /* subhan_allah.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = subhan_allah.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C1198 /* notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = notification.caf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -95,6 +111,14 @@
 				97C147021CF9000F007C117D /* Info.plist */,
 				A1B2C3D41CF9000F007C117F /* PrivacyInfo.xcprivacy */,
 				A1B2C3D41CF9000F007C1180 /* Runner.entitlements */,
+				A1B2C3D41CF9000F007C1191 /* adhan_abdulbasit.caf */,
+				A1B2C3D41CF9000F007C1192 /* adhan_alafasy.caf */,
+				A1B2C3D41CF9000F007C1193 /* adhan_madina.caf */,
+				A1B2C3D41CF9000F007C1194 /* adhan_makkah.caf */,
+				A1B2C3D41CF9000F007C1195 /* adhan_qatami.caf */,
+				A1B2C3D41CF9000F007C1196 /* hadith_alarm.caf */,
+				A1B2C3D41CF9000F007C1197 /* subhan_allah.caf */,
+				A1B2C3D41CF9000F007C1198 /* notification.caf */,
 				1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */,
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
@@ -169,6 +193,14 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				A1B2C3D41CF9000F007C117E /* PrivacyInfo.xcprivacy in Resources */,
+				A1B2C3D41CF9000F007C1181 /* adhan_abdulbasit.caf in Resources */,
+				A1B2C3D41CF9000F007C1182 /* adhan_alafasy.caf in Resources */,
+				A1B2C3D41CF9000F007C1183 /* adhan_madina.caf in Resources */,
+				A1B2C3D41CF9000F007C1184 /* adhan_makkah.caf in Resources */,
+				A1B2C3D41CF9000F007C1185 /* adhan_qatami.caf in Resources */,
+				A1B2C3D41CF9000F007C1186 /* hadith_alarm.caf in Resources */,
+				A1B2C3D41CF9000F007C1187 /* subhan_allah.caf in Resources */,
+				A1B2C3D41CF9000F007C1188 /* notification.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

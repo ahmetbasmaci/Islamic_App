@@ -1269,7 +1269,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
           ),
         ],
       ),
-      iOS: const DarwinNotificationDetails(presentSound: true),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        sound: '${activeVoice.rawName}.caf',
+      ),
     );
   }
 
@@ -1288,7 +1293,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body),
       ),
-      iOS: const DarwinNotificationDetails(presentSound: true),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        sound: 'hadith_alarm.caf',
+      ),
     );
   }
 
@@ -1307,7 +1317,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
         visibility: NotificationVisibility.public,
         styleInformation: BigTextStyleInformation(body),
       ),
-      iOS: const DarwinNotificationDetails(presentSound: true),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        sound: 'subhan_allah.caf',
+      ),
     );
   }
 
@@ -1326,7 +1341,12 @@ class LocalNotificationScheduler implements INotificationScheduler {
         visibility: NotificationVisibility.public,
         styleInformation: body != null ? BigTextStyleInformation(body) : null,
       ),
-      iOS: const DarwinNotificationDetails(presentSound: true),
+      iOS: const DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        sound: 'notification.caf',
+      ),
     );
   }
 
