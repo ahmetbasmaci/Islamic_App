@@ -50,5 +50,10 @@ app.*.map.json
 **/android/app/upload-keystore.jks
 *.jks
 *.keystore
+*.p8
+*.p12
+*.mobileprovision
+.secrets/
+ios/Runner/GoogleService-Info.plist
 .env
 *service-account*.json
