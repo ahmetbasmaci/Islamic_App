@@ -105,6 +105,7 @@ class QuranCubit extends Cubit<QuranState> {
     goToPage(surah.ayahs.first.page - 1);
 
     _updateSelectStartEndAyahs();
+    _hideTopFooterPartsVisabilety();
   }
 
   void updateSelectedAyah(Ayah ayah) {
@@ -166,6 +167,7 @@ class QuranCubit extends Cubit<QuranState> {
       (l) => emit(state.copyWith(message: l.message)),
       (r) => emit(state.copyWith(markedPages: markedList)),
     );
+    _hideTopFooterPartsVisabilety();
   }
 
   void addBookMarkToAyah(Ayah ayah) async {
@@ -184,6 +186,7 @@ class QuranCubit extends Cubit<QuranState> {
       (l) => emit(state.copyWith(message: l.message)),
       (r) => emit(state.copyWith(markedAyahs: markedList)),
     );
+    _hideTopFooterPartsVisabilety();
   }
 
   void updateResitationSettingsStartAyah(Ayah newStartAyah) {
@@ -255,6 +258,7 @@ class QuranCubit extends Cubit<QuranState> {
     if (pageNumber <= 0) return;
     goToPage(pageNumber - 1);
     hideSelectedAyah();
+    _hideTopFooterPartsVisabilety();
     AppConstants.scaffoldKey.currentState?.closeDrawer();
   }
 
@@ -262,6 +266,7 @@ class QuranCubit extends Cubit<QuranState> {
     if (ayah.page <= 0) return;
     goToPage(ayah.page - 1);
     updateSelectedAyah(ayah);
+    _hideTopFooterPartsVisabilety();
     AppConstants.scaffoldKey.currentState?.closeDrawer();
   }
 

@@ -292,6 +292,7 @@ class _AlarmPageState extends State<AlarmPage> with WidgetsBindingObserver {
                       _waitingForAutostartReturn = true;
                       await DevicePowerHelper.openXiaomiAutostartSettings();
                     },
+                    onFixDnd: () => NativeAdhanEngine.openDndAccessSettings(),
                     onOpenNotificationSettings: () =>
                         DevicePowerHelper.openNotificationSettings(),
                   ),
@@ -708,6 +709,7 @@ class _AdhanReadinessCard extends StatelessWidget {
     required this.onFixNotifications,
     required this.onFixBattery,
     required this.onFixAutostart,
+    required this.onFixDnd,
     required this.onOpenNotificationSettings,
   });
 
@@ -716,6 +718,7 @@ class _AdhanReadinessCard extends StatelessWidget {
   final VoidCallback onFixNotifications;
   final VoidCallback onFixBattery;
   final VoidCallback onFixAutostart;
+  final VoidCallback onFixDnd;
   final VoidCallback onOpenNotificationSettings;
 
   @override
@@ -843,6 +846,16 @@ class _AdhanReadinessCard extends StatelessWidget {
             title: s.prayerStepAutostart,
             actionLabel: s.prayerEnableNow,
             onTap: onFixAutostart,
+            doneColor: success,
+            pendingColor: warning,
+          ),
+          const SizedBox(height: 6),
+          _stepTile(
+            context: context,
+            done: readiness.dndAccessReady,
+            title: s.prayerStepDndAutoMute,
+            actionLabel: s.prayerEnableAction,
+            onTap: onFixDnd,
             doneColor: success,
             pendingColor: warning,
           ),

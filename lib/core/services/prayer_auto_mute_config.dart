@@ -77,7 +77,7 @@ class PrayerAutoMuteSettings extends Equatable {
   final Map<PrayTimeType, PrayerMuteWindowConfig> perPrayerOverrides;
 
   const PrayerAutoMuteSettings({
-    this.enabled = false,
+    this.enabled = true,
     this.defaultDelayMinutes = PrayerMuteWindowConfig.defaultDelayMinutes,
     this.defaultDurationMinutes = PrayerMuteWindowConfig.defaultDurationMinutes,
     this.customizePerPrayer = false,
@@ -85,7 +85,7 @@ class PrayerAutoMuteSettings extends Equatable {
   });
 
   factory PrayerAutoMuteSettings.defaults() => PrayerAutoMuteSettings(
-        enabled: false,
+        enabled: true,
         defaultDelayMinutes: PrayerMuteWindowConfig.defaultDelayMinutes,
         defaultDurationMinutes: PrayerMuteWindowConfig.defaultDurationMinutes,
         customizePerPrayer: false,
@@ -204,7 +204,7 @@ class PrayerAutoMuteSettings extends Equatable {
     }
 
     return PrayerAutoMuteSettings(
-      enabled: map['enabled'] as bool? ?? false,
+      enabled: map['enabled'] as bool? ?? true,
       defaultDelayMinutes: delay,
       defaultDurationMinutes: duration,
       customizePerPrayer: map['customizePerPrayer'] as bool? ?? false,

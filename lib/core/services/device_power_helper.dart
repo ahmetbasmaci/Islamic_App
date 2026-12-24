@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:zad_almumin/core/services/native_adhan_engine.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 
@@ -38,21 +39,24 @@ class AdhanReadinessStatus {
   final bool notificationsReady;
   final bool batteryExempt;
   final bool autostartReady;
+  final bool dndAccessReady;
   final bool isXiaomi;
 
   const AdhanReadinessStatus({
     required this.notificationsReady,
     required this.batteryExempt,
     required this.autostartReady,
+    this.dndAccessReady = true,
     required this.isXiaomi,
   });
 
   int get completedCount =>
       (notificationsReady ? 1 : 0) +
       (batteryExempt ? 1 : 0) +
-      (autostartReady ? 1 : 0);
+      (autostartReady ? 1 : 0) +
+      (dndAccessReady ? 1 : 0);
 
-  int get totalCount => 3;
+  int get totalCount => 4;
 
   bool get allCompleted => completedCount == totalCount;
 }
@@ -113,10 +117,12 @@ class DevicePowerHelper {
     final battery = await isIgnoringBatteryOptimizations();
     final xiaomi = await isXiaomiDevice();
     final autostart = await isAutostartEnabled();
+    final dnd = await NativeAdhanEngine.isDndAccessGranted();
     return AdhanReadinessStatus(
       notificationsReady: notificationsReady,
       batteryExempt: battery,
       autostartReady: autostart,
+      dndAccessReady: dnd,
       isXiaomi: xiaomi,
     );
   }

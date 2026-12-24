@@ -506,7 +506,7 @@ void main() {
 
     test('PrayerAutoMuteSettings defaults, serialization & midnight wrap-around work accurately', () {
       final defaults = PrayerAutoMuteSettings.defaults();
-      expect(defaults.enabled, isFalse);
+      expect(defaults.enabled, isTrue);
       expect(defaults.defaultDelayMinutes, 0);
       expect(defaults.defaultDurationMinutes, 20);
       expect(defaults.customizePerPrayer, isFalse);

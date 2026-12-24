@@ -10,6 +10,7 @@ import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/navigator_helper.dart';
 import '../../../../core/services/device_power_helper.dart';
+import '../../../../core/services/native_adhan_engine.dart';
 import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/app_router.dart';
 import '../../../../src/injection_container.dart';
@@ -34,14 +35,31 @@ class MainShellPage extends StatefulWidget {
 
 class _MainShellPageState extends State<MainShellPage> {
   static bool _batteryDialogShownThisSession = false;
+  int _lastBranchIndex = MainShellPage.quranTabIndex;
 
   @override
   void initState() {
     super.initState();
+    _lastBranchIndex = widget.navigationShell.currentIndex;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (widget.navigationShell.currentIndex == MainShellPage.quranTabIndex) {
+        context.read<QuranCubit>().hideTopFooterPart();
+      }
       unawaited(_bootstrapPrayerBarOnStartup());
       unawaited(_checkBatteryOptimizationOnStartup());
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant MainShellPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final newIndex = widget.navigationShell.currentIndex;
+    if (newIndex != _lastBranchIndex) {
+      _lastBranchIndex = newIndex;
+      if (newIndex == MainShellPage.quranTabIndex) {
+        context.read<QuranCubit>().hideTopFooterPart();
+      }
+    }
   }
 
   Future<void> _bootstrapPrayerBarOnStartup() async {
@@ -161,6 +179,15 @@ class _MainShellPageState extends State<MainShellPage> {
                 doneColor: success,
                 pendingColor: warning,
               ),
+              const SizedBox(height: 6),
+              _dialogStepRow(
+                done: readiness.dndAccessReady,
+                label: strings.appAdhanStepDndAutoMute,
+                doneLabel: strings.done,
+                pendingLabel: strings.appStatusMissing,
+                doneColor: success,
+                pendingColor: warning,
+              ),
             ],
           ),
           actionsAlignment: MainAxisAlignment.center,
@@ -174,6 +201,10 @@ class _MainShellPageState extends State<MainShellPage> {
                 Navigator.of(dialogContext).pop();
                 if (!readiness.batteryExempt) {
                   await DevicePowerHelper.requestIgnoreBatteryOptimizations();
+                } else if (!readiness.dndAccessReady &&
+                    readiness.notificationsReady &&
+                    readiness.autostartReady) {
+                  await NativeAdhanEngine.openDndAccessSettings();
                 } else {
                   await NavigatorHelper.pushNamed(AppRoutes.alarm);
                 }
@@ -230,6 +261,10 @@ class _MainShellPageState extends State<MainShellPage> {
 
   void _onSelectTab(BuildContext context, int index) {
     HapticFeedback.selectionClick();
+    if (index == MainShellPage.quranTabIndex) {
+      context.read<QuranCubit>().hideTopFooterPart();
+    }
+    _lastBranchIndex = index;
     widget.navigationShell.goBranch(
       index,
       initialLocation: index == widget.navigationShell.currentIndex,
