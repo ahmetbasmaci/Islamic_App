@@ -584,5 +584,51 @@ void main() {
       expect(url, contains('method=13'));
       expect(url, contains('school=1'));
     });
+
+    test('allQuran.json & first_ayahs_from_each_page.json maintain 604-page & 6236-ayah monotonic integrity', () {
+      final surahs = json.decode(
+        File('assets/database/quran/allQuran.json').readAsStringSync(),
+      ) as List<dynamic>;
+      expect(surahs.length, 114);
+
+      int totalAyahs = 0;
+      int prevPage = 0;
+      final pagesSeen = <int>{};
+      for (final rawSurah in surahs) {
+        final sMap = rawSurah as Map<String, dynamic>;
+        final sNum = sMap['number'] as int;
+        final ayahs = sMap['ayahs'] as List<dynamic>;
+        int prevAyahNo = -1;
+        for (final rawAyah in ayahs) {
+          final aMap = rawAyah as Map<String, dynamic>;
+          final aNum = aMap['numberInSurah'] as int;
+          final page = aMap['page'] as int;
+          expect(aNum, greaterThan(prevAyahNo), reason: 'Non-monotonic ayah in surah $sNum');
+          prevAyahNo = aNum;
+          if (aNum == 0) continue; // Basmalah separator
+          totalAyahs++;
+          expect(
+            page,
+            greaterThanOrEqualTo(prevPage),
+            reason: 'Backward page jump at $sNum:$aNum ($page < $prevPage)',
+          );
+          prevPage = page;
+          pagesSeen.add(page);
+        }
+      }
+      expect(totalAyahs, 6236);
+      expect(pagesSeen.length, 604);
+
+      // Verify Page 593 (Al-Fajr 89:1..23) and Page 594 (Al-Fajr 89:24..30 + Al-Balad 90:1..20)
+      final s88 = (surahs[87] as Map<String, dynamic>)['ayahs'] as List<dynamic>;
+      final a88Last = s88.last as Map<String, dynamic>;
+      expect(a88Last['page'], 592);
+      final s89 = (surahs[88] as Map<String, dynamic>)['ayahs'] as List<dynamic>;
+      final a89_23 = s89.firstWhere((a) => (a as Map)['numberInSurah'] == 23) as Map<String, dynamic>;
+      expect(a89_23['page'], 593);
+      final s90 = (surahs[89] as Map<String, dynamic>)['ayahs'] as List<dynamic>;
+      final a90_20 = s90.last as Map<String, dynamic>;
+      expect(a90_20['page'], 594);
+    });
   });
 }

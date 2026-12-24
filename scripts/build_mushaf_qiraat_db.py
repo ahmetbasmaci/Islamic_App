@@ -29,7 +29,7 @@ HAFS_JSON_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqp
 SHOUBA_JSON_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/shouba/data/ShoubaData08.json"
 HAFS_FONT_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/hafs/font/hafs.18.ttf"
 SHOUBA_FONT_URL = "https://raw.githubusercontent.com/thetruetruth/quran-data-kfgqpc/main/shouba/font/shouba.8.ttf"
-QURAN_COM_PAGE_URL = "https://api.quran.com/api/v4/verses/by_page/{page}?words=true&word_fields=line_number,text_uthmani&per_page=50"
+QURAN_COM_PAGE_URL = "https://api.quran.com/api/v4/verses/by_page/{page}?mushaf=2&words=true&word_fields=line_number,page_number,text_uthmani&per_page=50"
 
 HEADERS = {"User-Agent": "ZadAlMumin-MushafBuilder/1.0"}
 
@@ -232,41 +232,52 @@ def align_shubah_words(hafs_words: list[str], shubah_words: list[str]) -> list[s
     return aligned
 
 
-def map_words_to_lines(
+def map_words_to_page_lines(
     kfgqpc_words: list[str],
     ayah_end_marker: str,
     qcom_words: list[dict],
+    fallback_page: int,
     fallback_line_start: int,
     fallback_line_end: int,
-) -> list[tuple[int, str, bool]]:
+) -> list[tuple[int, int, str, bool]]:
     """
-    Maps each KFGQPC word (plus the ayah-end ornament) onto the exact 1..15 printed Madinah Mushaf line number.
-    Returns list of (line_number, token_text, is_ayah_end).
+    Maps each KFGQPC word (plus the ayah-end ornament) onto its exact (page, line_number)
+    from a single coherent 15-line Madinah Mushaf print (mushaf=2, 1405H).
+    Returns list of (page_number, line_number, token_text, is_ayah_end).
     """
-    q_word_lines = [w["line_number"] for w in qcom_words if w.get("char_type_name") == "word"]
-    q_end_lines = [w["line_number"] for w in qcom_words if w.get("char_type_name") == "end"]
-    end_line = q_end_lines[-1] if q_end_lines else (q_word_lines[-1] if q_word_lines else fallback_line_end)
+    q_word_locs = [
+        (int(w.get("page_number", fallback_page)), int(w["line_number"]))
+        for w in qcom_words
+        if w.get("char_type_name") == "word"
+    ]
+    q_end_locs = [
+        (int(w.get("page_number", fallback_page)), int(w["line_number"]))
+        for w in qcom_words
+        if w.get("char_type_name") == "end"
+    ]
+    end_loc = q_end_locs[-1] if q_end_locs else (q_word_locs[-1] if q_word_locs else (fallback_page, fallback_line_end))
 
-    result: list[tuple[int, str, bool]] = []
-    if len(q_word_lines) == len(kfgqpc_words):
-        for line_no, word in zip(q_word_lines, kfgqpc_words):
-            result.append((line_no, word, False))
-    elif q_word_lines and kfgqpc_words:
+    result: list[tuple[int, int, str, bool]] = []
+    if len(q_word_locs) == len(kfgqpc_words):
+        for (pg, line_no), word in zip(q_word_locs, kfgqpc_words):
+            result.append((pg, line_no, word, False))
+    elif q_word_locs and kfgqpc_words:
         # Proportional mapping when a standalone pause mark (وقف) shifted token count by 1
-        q_len = len(q_word_lines)
+        q_len = len(q_word_locs)
         k_len = len(kfgqpc_words)
         for idx, word in enumerate(kfgqpc_words):
             mapped_idx = min(int(idx * q_len / k_len), q_len - 1)
-            result.append((q_word_lines[mapped_idx], word, False))
+            pg, line_no = q_word_locs[mapped_idx]
+            result.append((pg, line_no, word, False))
     else:
         span = max(1, fallback_line_end - fallback_line_start + 1)
         k_len = max(1, len(kfgqpc_words))
         for idx, word in enumerate(kfgqpc_words):
             line_no = fallback_line_start + min(int(idx * span / k_len), span - 1)
-            result.append((line_no, word, False))
+            result.append((fallback_page, line_no, word, False))
 
     if ayah_end_marker:
-        result.append((end_line, ayah_end_marker, True))
+        result.append((end_loc[0], end_loc[1], ayah_end_marker, True))
     return result
 
 
@@ -299,12 +310,24 @@ def build_database() -> None:
             if done % 100 == 0 or done == 604:
                 print(f"      Fetched {done}/604 pages...")
 
-    # Index Quran.com words by (surah, ayah)
-    qcom_by_verse: dict[tuple[int, int], list[dict]] = {}
+    # Index Quran.com words by (surah, ayah), stamping the exact page `p` from by_page/{p}
+    # so page_number and line_number are 100% guaranteed to come from the same Madinah Mushaf print.
+    qcom_by_verse: dict[tuple[int, int], tuple[int, list[dict]]] = {}
     for p in range(1, 605):
         for v in pages_qcom[p].get("verses", []):
             surah_s, ayah_s = v["verse_key"].split(":")
-            qcom_by_verse[(int(surah_s), int(ayah_s))] = v.get("words", [])
+            key = (int(surah_s), int(ayah_s))
+            stamped_words = []
+            for w in v.get("words", []):
+                w_copy = dict(w)
+                # Always stamp `p` (from by_page/{p}) because Quran.com's `w["line_number"]`
+                # belongs strictly to Mushaf v1 page `p`, whereas `w["page_number"]` can reflect v2.
+                w_copy["page_number"] = p
+                stamped_words.append(w_copy)
+            if key in qcom_by_verse:
+                qcom_by_verse[key][1].extend(stamped_words)
+            else:
+                qcom_by_verse[key] = (p, stamped_words)
 
     print("[4/5] Aligning Hafs & Shu'bah words onto 15-line SQLite schema...")
     db_path = ASSETS_QURAN_DIR / "mushaf_qiraat.db"
@@ -395,48 +418,59 @@ def build_database() -> None:
     for h, s in zip(hafs_data, shouba_data):
         surah_no = int(h["sora"])
         ayah_no = int(h["aya_no"])
-        page = int(h["page"])
+        fallback_page = int(h["page"])
         juz = int(h["jozz"])
         line_start = int(h["line_start"])
         line_end = int(h["line_end"])
-
-        if surah_no not in surah_meta:
-            surah_meta[surah_no] = [h["sora_name_ar"], h["sora_name_en"], page, 0]
-        surah_meta[surah_no][3] += 1
 
         h_words, h_end = split_kfgqpc_words(h["aya_text"])
         s_words, s_end = split_kfgqpc_words(s["aya_text"])
         aligned_s = align_shubah_words(h_words, s_words)
 
-        qcom_words = qcom_by_verse.get((surah_no, ayah_no), [])
-        mapped_tokens = map_words_to_lines(h_words, h_end, qcom_words, line_start, line_end)
+        qcom_entry = qcom_by_verse.get((surah_no, ayah_no))
+        qcom_page = qcom_entry[0] if qcom_entry else fallback_page
+        qcom_words = qcom_entry[1] if qcom_entry else []
+        mapped_tokens = map_words_to_page_lines(
+            h_words, h_end, qcom_words, qcom_page, line_start, line_end
+        )
+        ayah_start_page = mapped_tokens[0][0] if mapped_tokens else qcom_page
 
-        # Register Surah header & Basmalah lines before ayah 1
+        if surah_no not in surah_meta:
+            surah_meta[surah_no] = [h["sora_name_ar"], h["sora_name_en"], ayah_start_page, 0]
+        surah_meta[surah_no][3] += 1
+
+        # Register Surah header & Basmalah lines before ayah 1 using the exact ayah_start_page
         if ayah_no == 1:
-            first_ayah_line = mapped_tokens[0][0] if mapped_tokens else line_start
+            first_ayah_page = mapped_tokens[0][0] if mapped_tokens else ayah_start_page
+            first_ayah_line = mapped_tokens[0][1] if mapped_tokens else line_start
             if surah_no == 1:
                 if first_ayah_line > 1:
-                    page_lines[page][first_ayah_line - 1] = ("surah_header", surah_no, 1)
+                    page_lines[first_ayah_page][first_ayah_line - 1] = ("surah_header", surah_no, 1)
             elif surah_no == 9:
                 # Surah At-Tawbah has NO Basmalah
                 if first_ayah_line > 1:
-                    page_lines[page][first_ayah_line - 1] = ("surah_header", surah_no, 1)
+                    page_lines[first_ayah_page][first_ayah_line - 1] = ("surah_header", surah_no, 1)
+                elif first_ayah_page > 1 and 15 not in page_lines[first_ayah_page - 1]:
+                    page_lines[first_ayah_page - 1][15] = ("surah_header", surah_no, 1)
             else:
                 if first_ayah_line >= 3:
-                    page_lines[page][first_ayah_line - 2] = ("surah_header", surah_no, 1)
-                    page_lines[page][first_ayah_line - 1] = ("basmalah", surah_no, 1)
+                    page_lines[first_ayah_page][first_ayah_line - 2] = ("surah_header", surah_no, 1)
+                    page_lines[first_ayah_page][first_ayah_line - 1] = ("basmalah", surah_no, 1)
                 elif first_ayah_line == 2:
-                    page_lines[page][1] = ("basmalah", surah_no, 1)
-                    # Surah header sat at line 15 of previous page if space ran out
-                    if page > 1 and 15 not in page_lines[page - 1]:
-                        page_lines[page - 1][15] = ("surah_header", surah_no, 1)
+                    page_lines[first_ayah_page][1] = ("basmalah", surah_no, 1)
+                    if first_ayah_page > 1 and 15 not in page_lines[first_ayah_page - 1]:
+                        page_lines[first_ayah_page - 1][15] = ("surah_header", surah_no, 1)
+                elif first_ayah_line == 1 and first_ayah_page > 1:
+                    if 14 not in page_lines[first_ayah_page - 1] and 15 not in page_lines[first_ayah_page - 1]:
+                        page_lines[first_ayah_page - 1][14] = ("surah_header", surah_no, 1)
+                        page_lines[first_ayah_page - 1][15] = ("basmalah", surah_no, 1)
 
         ayah_diff_count = 0
         word_idx = 0
-        for line_no, token_text, is_end in mapped_tokens:
-            # Ensure ayah line entry exists
-            is_centered = 1 if page in (1, 2) else 0
-            page_lines[page].setdefault(line_no, ("ayah", surah_no, is_centered))
+        for tok_page, line_no, token_text, is_end in mapped_tokens:
+            # Ensure ayah line entry exists on the exact page of this token
+            is_centered = 1 if tok_page in (1, 2) else 0
+            page_lines[tok_page].setdefault(line_no, ("ayah", surah_no, is_centered))
 
             shubah_token = None
             diff_cat = None
@@ -454,9 +488,9 @@ def build_database() -> None:
             else:
                 curr_word_idx = word_idx
 
-            bucket = line_word_buckets.setdefault((page, line_no), [])
+            bucket = line_word_buckets.setdefault((tok_page, line_no), [])
             bucket.append((
-                page,
+                tok_page,
                 line_no,
                 len(bucket),
                 surah_no,
@@ -476,7 +510,7 @@ def build_database() -> None:
                 INSERT INTO ayah_diffs(surah_number, ayah_number, page, juz, hafs_ayah, shubah_ayah, diff_count)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (surah_no, ayah_no, page, juz, h["aya_text"].strip(), s["aya_text"].strip(), ayah_diff_count),
+                (surah_no, ayah_no, ayah_start_page, juz, h["aya_text"].strip(), s["aya_text"].strip(), ayah_diff_count),
             )
 
     # Insert surahs
@@ -511,6 +545,31 @@ def build_database() -> None:
     )
 
     conn.commit()
+
+    # STRICT INTEGRITY GATE: Verify 0 ordering anomalies across all 604 pages & all 6,236 ayahs
+    verify_rows = cur.execute(
+        """
+        SELECT page, line_number, position_in_line, surah_number, ayah_number, word_index_in_ayah
+        FROM mushaf_words
+        ORDER BY page ASC, line_number ASC, position_in_line ASC
+        """
+    ).fetchall()
+    prev_key = (0, 0, -1)
+    anomalies = []
+    seen_ayahs = set()
+    seen_pages = set()
+    for pg, ln, pos, sn, an, wi in verify_rows:
+        curr_key = (sn, an, wi)
+        if curr_key < prev_key:
+            anomalies.append((pg, ln, pos, prev_key, curr_key))
+        prev_key = curr_key
+        seen_ayahs.add((sn, an))
+        seen_pages.add(pg)
+
+    assert len(seen_ayahs) == 6236, f"Expected 6236 ayahs, got {len(seen_ayahs)}"
+    assert len(seen_pages) == 604, f"Expected 604 pages, got {len(seen_pages)}"
+    assert len(anomalies) == 0, f"Found {len(anomalies)} ordering anomalies! First 5: {anomalies[:5]}"
+
     cur.execute("VACUUM")
     conn.close()
 

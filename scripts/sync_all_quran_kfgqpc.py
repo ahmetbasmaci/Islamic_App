@@ -21,11 +21,11 @@ ALL_QURAN_PATH = os.path.join(ROOT, "assets", "database", "quran", "allQuran.jso
 FIRST_AYAHS_PATH = os.path.join(ROOT, "assets", "database", "quran", "first_ayahs_from_each_page.json")
 
 
-def load_kfgqpc_ayahs() -> dict[tuple[int, int], str]:
+def load_kfgqpc_ayahs() -> tuple[dict[tuple[int, int], str], dict[tuple[int, int], int]]:
     conn = sqlite3.connect(DB_PATH)
     rows = conn.execute(
         """
-        SELECT surah_number, ayah_number, hafs_text
+        SELECT surah_number, ayah_number, page, hafs_text
         FROM mushaf_words
         WHERE is_ayah_end = 0
         ORDER BY surah_number ASC, ayah_number ASC, word_index_in_ayah ASC
@@ -34,18 +34,21 @@ def load_kfgqpc_ayahs() -> dict[tuple[int, int], str]:
     conn.close()
 
     grouped: dict[tuple[int, int], list[str]] = {}
-    for s_num, a_num, word in rows:
-        grouped.setdefault((int(s_num), int(a_num)), []).append(str(word))
+    pages: dict[tuple[int, int], int] = {}
+    for s_num, a_num, pg, word in rows:
+        key = (int(s_num), int(a_num))
+        grouped.setdefault(key, []).append(str(word))
+        pages.setdefault(key, int(pg))
 
-    return {k: " ".join(words).strip() for k, words in grouped.items()}
+    return {k: " ".join(words).strip() for k, words in grouped.items()}, pages
 
 
 def main() -> None:
-    kfgqpc = load_kfgqpc_ayahs()
+    kfgqpc, ayah_pages = load_kfgqpc_ayahs()
     basmalah = kfgqpc[(1, 1)]
     print(f"Loaded {len(kfgqpc)} KFGQPC v18 ayahs from mushaf_qiraat.db.")
 
-    # 1. Update allQuran.json
+    # 1. Update allQuran.json (both exact KFGQPC text AND exact synchronized Madinah Mushaf page!)
     with open(ALL_QURAN_PATH, "r", encoding="utf-8") as f:
         surahs = json.load(f)
 
@@ -56,9 +59,12 @@ def main() -> None:
             a_num = int(ayah["numberInSurah"])
             if a_num == 0:
                 ayah["text"] = basmalah
+                if (s_num, 1) in ayah_pages:
+                    ayah["page"] = ayah_pages[(s_num, 1)]
                 updated += 1
             elif (s_num, a_num) in kfgqpc:
                 ayah["text"] = kfgqpc[(s_num, a_num)]
+                ayah["page"] = ayah_pages[(s_num, a_num)]
                 updated += 1
 
     with open(ALL_QURAN_PATH, "w", encoding="utf-8") as f:
