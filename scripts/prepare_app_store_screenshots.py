@@ -16,28 +16,24 @@ def build_canvas(img: Image.Image, tw: int, th: int) -> Image.Image:
     canvas = Image.new("RGB", (tw, th))
 
     if tw / th < sw / sh:
-        # Taller target (iPhone 6.9"): fill full width, seamlessly extend top & bottom edges
+        # Taller target (iPhone 6.9"): fill full width, keep phone flush at bottom, extend emerald sky at top
         nw = tw
         nh = int(round(sh * (tw / sw)))
         resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
-        top_pad = int((th - nh) * 0.42)
-        bot_pad = th - nh - top_pad
+        top_pad = th - nh
         top_row = img.crop((0, 0, sw, 1)).resize((tw, 1), Image.Resampling.BILINEAR)
-        bot_row = img.crop((0, sh - 1, sw, sh)).resize((tw, 1), Image.Resampling.BILINEAR)
         if top_pad > 0:
             canvas.paste(top_row.resize((tw, top_pad)), (0, 0))
         canvas.paste(resized, (0, top_pad))
-        if bot_pad > 0:
-            canvas.paste(bot_row.resize((tw, bot_pad)), (0, top_pad + nh))
     else:
-        # Wider target (iPad 13"): seamless vertical background from left edge, centered phone showcase
+        # Wider target (iPad 13"): seamless vertical background from left edge, phone flush at bottom
         left_col = img.crop((0, 0, 1, sh)).resize((1, th), Image.Resampling.BILINEAR)
         canvas.paste(left_col.resize((tw, th)), (0, 0))
         nh = int(th * 0.96)
         nw = int(round(sw * (nh / sh)))
         resized = img.resize((nw, nh), Image.Resampling.LANCZOS)
         x = (tw - nw) // 2
-        y = (th - nh) // 2
+        y = th - nh
         canvas.paste(resized, (x, y))
 
     return canvas
