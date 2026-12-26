@@ -129,10 +129,13 @@ workflows:
           flutter pub get
       - name: Generate iOS Flutter config & install Pods
         script: |
+          set -e
+          echo 'EXCLUDED_ARCHS[sdk=iphonesimulator*] = x86_64' >> ios/Flutter/Debug.xcconfig
           flutter build ios --config-only --debug --simulator
           cd ios && pod install --repo-update
       - name: Build interactive iOS Simulator zip (for Appetize.io)
         script: |
+          set -e
           flutter build ios --simulator --debug
           mkdir -p build/ios/sim_artifacts
           cd build/ios/iphonesimulator
