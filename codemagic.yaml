@@ -153,22 +153,41 @@ workflows:
           echo "Using Simulator UDID: $SIM_UDID"
           xcrun simctl boot "$SIM_UDID"
           xcrun simctl bootstatus "$SIM_UDID" -b
-          # Grant location & notification permissions gracefully if supported
           xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
           xcrun simctl privacy "$SIM_UDID" grant location "$BUNDLE_ID" || true
           xcrun simctl privacy "$SIM_UDID" grant location-always "$BUNDLE_ID" || true
+          mkdir -p build/ios/sim_artifacts
+          echo "=== Launching app with console output (15s probe) ==="
+          (xcrun simctl launch --console-pty "$SIM_UDID" "$BUNDLE_ID" > build/ios/sim_artifacts/sim_console.log 2>&1 &)
+          sleep 12
+          echo "=== CONSOLE LOG ==="
+          cat build/ios/sim_artifacts/sim_console.log || true
+          echo "=== CRASH REPORTS (.ips) ==="
+          ls -lt "$HOME/Library/Logs/DiagnosticReports/" | head -n 15 || true
+          LATEST_IPS=$(ls -t "$HOME/Library/Logs/DiagnosticReports/"Runner*.ips 2>/dev/null | head -n 1)
+          if [ -n "$LATEST_IPS" ]; then
+            cp "$LATEST_IPS" build/ios/sim_artifacts/latest_crash.ips
+            head -n 120 "$LATEST_IPS" || true
+          fi
+          xcrun simctl terminate "$SIM_UDID" "$BUNDLE_ID" || true
+          echo "=== Starting clean screen recording ==="
           VIDEO_PATH="build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator-Demo.mp4"
           xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 --force "$VIDEO_PATH" &
           REC_PID=$!
           sleep 2
           xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
-          # Wait for full guided walkthrough (~52s)
           sleep 55
           kill -INT "$REC_PID" || true
           wait "$REC_PID" || true
+          echo "=== POST-RUN UNIFIED LOG ==="
+          xcrun simctl spawn "$SIM_UDID" log show --last 2m --style compact --predicate 'process == "Runner" OR eventMessage CONTAINS[c] "zadalmumin"' 2>&1 | tail -n 80 > build/ios/sim_artifacts/unified.log || true
+          cat build/ios/sim_artifacts/unified.log || true
           xcrun simctl shutdown "$SIM_UDID" || true
           ls -lh "$VIDEO_PATH"
     artifacts:
       - build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator.zip
       - build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator-Demo.mp4
+      - build/ios/sim_artifacts/sim_console.log
+      - build/ios/sim_artifacts/latest_crash.ips
+      - build/ios/sim_artifacts/unified.log
 
