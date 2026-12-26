@@ -102,3 +102,70 @@ workflows:
         auth: integration
         submit_to_testflight: true
         submit_to_app_store: false
+
+  ios-simulator:
+    name: iOS Simulator Bundle (Appetize) & Walkthrough Video
+    max_build_duration: 45
+    instance_type: mac_mini_m2
+    environment:
+      groups:
+        - firebase_ios
+      vars:
+        BUNDLE_ID: com.ahmet.zadalmumin
+      flutter: 3.38.6
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Decode GoogleService-Info.plist
+        script: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            plutil -lint ios/Runner/GoogleService-Info.plist
+          else
+            echo "WARNING: GOOGLE_SERVICE_INFO_PLIST_B64 missing."
+          fi
+      - name: Get Flutter packages
+        script: |
+          flutter pub get
+      - name: Generate iOS Flutter config & install Pods
+        script: |
+          flutter build ios --config-only --debug --simulator
+          cd ios && pod install --repo-update
+      - name: Build interactive iOS Simulator zip (for Appetize.io)
+        script: |
+          flutter build ios --simulator --debug
+          mkdir -p build/ios/sim_artifacts
+          cd build/ios/iphonesimulator
+          zip -r -y ../sim_artifacts/ZadAlMumin-iOS-Simulator.zip Runner.app
+          cd ../../..
+          ls -lh build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator.zip
+      - name: Build & record automated iOS Simulator walkthrough video
+        script: |
+          set -e
+          flutter build ios --simulator --debug --target tool/ios_demo_tour.dart
+          SIM_UDID=$(xcrun simctl list devices available iPhone | grep -E "iPhone (16|15|17)" | grep -v "Plus\|Mini\|SE\|Pro Max" | head -n 1 | grep -oE "[A-F0-9-]{36}")
+          if [ -z "$SIM_UDID" ]; then
+            SIM_UDID=$(xcrun simctl list devices available iPhone | grep -oE "[A-F0-9-]{36}" | head -n 1)
+          fi
+          echo "Using Simulator UDID: $SIM_UDID"
+          xcrun simctl boot "$SIM_UDID"
+          xcrun simctl bootstatus "$SIM_UDID" -b
+          # Grant location & notification permissions gracefully if supported
+          xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl privacy "$SIM_UDID" grant location "$BUNDLE_ID" || true
+          xcrun simctl privacy "$SIM_UDID" grant location-always "$BUNDLE_ID" || true
+          VIDEO_PATH="build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator-Demo.mp4"
+          xcrun simctl io "$SIM_UDID" recordVideo --codec=h264 --force "$VIDEO_PATH" &
+          REC_PID=$!
+          sleep 2
+          xcrun simctl launch "$SIM_UDID" "$BUNDLE_ID"
+          # Wait for full guided walkthrough (~52s)
+          sleep 55
+          kill -INT "$REC_PID" || true
+          wait "$REC_PID" || true
+          xcrun simctl shutdown "$SIM_UDID" || true
+          ls -lh "$VIDEO_PATH"
+    artifacts:
+      - build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator.zip
+      - build/ios/sim_artifacts/ZadAlMumin-iOS-Simulator-Demo.mp4
+
