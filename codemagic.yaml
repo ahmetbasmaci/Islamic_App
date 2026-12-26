@@ -51,6 +51,8 @@ workflows:
     integrations:
       app_store_connect: codemagic_asc
     environment:
+      groups:
+        - firebase_ios
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.ahmet.zadalmumin
@@ -62,13 +64,15 @@ workflows:
       xcode: latest
       cocoapods: default
     scripts:
-      - name: Decode GoogleService-Info.plist (if provided)
+      - name: Decode GoogleService-Info.plist
         script: |
           if [ -n "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then
             echo "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 --decode > ios/Runner/GoogleService-Info.plist
-            echo "Injected ios/Runner/GoogleService-Info.plist"
+            plutil -lint ios/Runner/GoogleService-Info.plist
+            echo "Injected and validated ios/Runner/GoogleService-Info.plist"
           else
-            echo "WARNING: GOOGLE_SERVICE_INFO_PLIST_B64 not set; Firebase on iOS will be skipped."
+            echo "ERROR: GOOGLE_SERVICE_INFO_PLIST_B64 is not set in firebase_ios group!"
+            exit 1
           fi
       - name: Get Flutter packages
         script: |
