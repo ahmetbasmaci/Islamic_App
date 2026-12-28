@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "Zad Al-Mumin";
+"CFBundleName" = "Zad Al-Mumin";
+"NSLocationWhenInUseUsageDescription" = "Zad Al-Mumin, namaz vakitlerini ve kıble yönünü doğru hesaplamak için kullanım sırasında konumunuza ihtiyaç duyar.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Zad Al-Mumin, namaz vakitlerini ve kıble yönünü doğru hesaplamak için konumunuza ihtiyaç duyar.";
+"NSMicrophoneUsageDescription" = "Kur'an tilavetlerinin oynatılmasını yönetmek için sistem ses kütüphanesi tarafından gereklidir. Uygulama kesinlikle ses kaydı yapmaz.";

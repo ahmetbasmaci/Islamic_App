@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "Zad Al-Mumin";
+"CFBundleName" = "Zad Al-Mumin";
+"NSLocationWhenInUseUsageDescription" = "Zad Al-Mumin needs your location while in use to accurately calculate prayer times and Qibla direction.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Zad Al-Mumin needs your location to accurately calculate prayer times and Qibla direction.";
+"NSMicrophoneUsageDescription" = "Required by the system audio framework to manage Quran audio playback. The app never records audio.";

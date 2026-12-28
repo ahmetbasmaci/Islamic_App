@@ -1,0 +1,5 @@
+"CFBundleDisplayName" = "زاد المؤمن";
+"CFBundleName" = "زاد المؤمن جامع القراءات";
+"NSLocationWhenInUseUsageDescription" = "يحتاج تطبيق زاد المؤمن إلى موقعك أثناء الاستخدام لحساب مواقيت الصلاة بدقة وتحديد اتجاه القبلة.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "يحتاج تطبيق زاد المؤمن إلى موقعك الجغرافي لحساب مواقيت الصلاة بدقة وتحديد اتجاه القبلة.";
+"NSMicrophoneUsageDescription" = "مطلوب من قِبل مكتبة الصوت في النظام لدعم إدارة وتشغيل التلاوات القرآنية، ولا يقوم التطبيق بتسجيل أي صوت.";

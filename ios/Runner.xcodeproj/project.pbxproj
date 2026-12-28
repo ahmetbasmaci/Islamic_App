@@ -22,6 +22,7 @@
 		A1B2C3D41CF9000F007C1186 /* hadith_alarm.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1196 /* hadith_alarm.caf */; };
 		A1B2C3D41CF9000F007C1187 /* subhan_allah.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1197 /* subhan_allah.caf */; };
 		A1B2C3D41CF9000F007C1188 /* notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C1198 /* notification.caf */; };
+		A1B2C3D41CF9000F007C11B0 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41CF9000F007C11B1 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -61,6 +62,9 @@
 		A1B2C3D41CF9000F007C1196 /* hadith_alarm.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = hadith_alarm.caf; sourceTree = "<group>"; };
 		A1B2C3D41CF9000F007C1197 /* subhan_allah.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = subhan_allah.caf; sourceTree = "<group>"; };
 		A1B2C3D41CF9000F007C1198 /* notification.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = notification.caf; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C11B2 /* ar */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ar; path = ar.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C11B3 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		A1B2C3D41CF9000F007C11B4 /* tr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = tr; path = tr.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -109,6 +113,7 @@
 				97C146FD1CF9000F007C117D /* Assets.xcassets */,
 				97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */,
 				97C147021CF9000F007C117D /* Info.plist */,
+				A1B2C3D41CF9000F007C11B1 /* InfoPlist.strings */,
 				A1B2C3D41CF9000F007C117F /* PrivacyInfo.xcprivacy */,
 				A1B2C3D41CF9000F007C1180 /* Runner.entitlements */,
 				A1B2C3D41CF9000F007C1191 /* adhan_abdulbasit.caf */,
@@ -168,10 +173,12 @@
 			};
 			buildConfigurationList = 97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */;
 			compatibilityVersion = "Xcode 9.3";
-			developmentRegion = en;
+			developmentRegion = ar;
 			hasScannedForEncodings = 0;
 			knownRegions = (
+				ar,
 				en,
+				tr,
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
@@ -202,6 +209,7 @@
 				A1B2C3D41CF9000F007C1186 /* hadith_alarm.caf in Resources */,
 				A1B2C3D41CF9000F007C1187 /* subhan_allah.caf in Resources */,
 				A1B2C3D41CF9000F007C1188 /* notification.caf in Resources */,
+				A1B2C3D41CF9000F007C11B0 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -279,6 +287,16 @@
 				97C147001CF9000F007C117D /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		A1B2C3D41CF9000F007C11B1 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A1B2C3D41CF9000F007C11B2 /* ar */,
+				A1B2C3D41CF9000F007C11B3 /* en */,
+				A1B2C3D41CF9000F007C11B4 /* tr */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
