@@ -9,6 +9,26 @@ import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
 
+/// Immutable typography metrics shared identically by every ayah line on a Mushaf page.
+class MushafUniformPageMetrics {
+  final double fontSize;
+  final double scaleY;
+
+  const MushafUniformPageMetrics({
+    required this.fontSize,
+    required this.scaleY,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      other is MushafUniformPageMetrics &&
+      fontSize == other.fontSize &&
+      scaleY == other.scaleY;
+
+  @override
+  int get hashCode => Object.hash(fontSize, scaleY);
+}
+
 /// High-performance 15-line Madinah Mushaf page renderer (Ayah-app style).
 /// Optimized for 120 FPS swiping:
 /// - Synchronous cache reads + RepaintBoundary per page
@@ -20,13 +40,110 @@ class Mushaf15LinePage extends StatefulWidget {
 
   const Mushaf15LinePage({super.key, required this.page});
 
+  static final Map<String, MushafUniformPageMetrics> _uniformLayoutCache =
+      <String, MushafUniformPageMetrics>{};
+  static const int _maxFontCacheEntries = 96;
+
+  /// Computes a single font size and vertical calligraphic scale shared across
+  /// ALL ayah lines on a page by measuring each individual word (no phantom
+  /// space characters) so `Row(spaceBetween)` fills the full width uniformly.
+  @visibleForTesting
+  static MushafUniformPageMetrics computeUniformPageMetrics({
+    required MushafPageLayout layout,
+    required QiraahRiwayah activeRiwayah,
+    required String activeFont,
+    required bool showDiffs,
+    required double lineMaxWidth,
+    required double frameMaxHeight,
+    required bool isOpeningPage,
+  }) {
+    if (lineMaxWidth <= 0 || frameMaxHeight <= 0) {
+      return const MushafUniformPageMetrics(fontSize: 19.0, scaleY: 1.0);
+    }
+
+    final cacheKey =
+        '${layout.pageNumber}_${activeRiwayah.name}_${showDiffs ? 1 : 0}_${lineMaxWidth.round()}_${frameMaxHeight.round()}';
+    final cached = _uniformLayoutCache[cacheKey];
+    if (cached != null) return cached;
+
+    const double refSize = 24.0;
+    final refStyle = TextStyle(fontFamily: activeFont, fontSize: refSize);
+    final painter = TextPainter(
+      textDirection: TextDirection.rtl,
+      textScaler: TextScaler.noScaling,
+      maxLines: 1,
+    );
+
+    double widthFit = double.infinity;
+    for (int idx = 0; idx < layout.lines.length; idx++) {
+      final line = layout.lines[idx];
+      if (line.lineType != MushafLineType.ayah || line.words.isEmpty) continue;
+      final isLastLineBeforeNextSurah = (idx + 1 < layout.lines.length &&
+              layout.lines[idx + 1].lineType == MushafLineType.surahHeader) ||
+          (layout.pageNumber == 604 && idx == layout.lines.length - 1);
+      final isShortLine =
+          line.isCentered || (isLastLineBeforeNextSurah && line.words.length <= 4);
+
+      double sumWordsWidth = 0.0;
+      int visibleDiffCount = 0;
+      for (final word in line.words) {
+        painter.text = TextSpan(
+          text: word.textFor(activeRiwayah),
+          style: refStyle,
+        );
+        painter.layout();
+        sumWordsWidth += painter.width;
+        if (showDiffs && word.hasDiffBetweenHafsAndShubah) {
+          visibleDiffCount++;
+        }
+      }
+      if (sumWordsWidth <= 0) continue;
+
+      final minGap = isShortLine ? 5.0 : 2.2;
+      final fixedOverhead = math.max(0, line.words.length - 1) * minGap +
+          (visibleDiffCount * 4.5) +
+          2.0;
+      final availableForWords = math.max(1.0, lineMaxWidth - fixedOverhead);
+      final lineFit = refSize * (availableForWords / sumWordsWidth);
+      if (lineFit < widthFit) {
+        widthFit = lineFit;
+      }
+    }
+    painter.dispose();
+
+    if (!widthFit.isFinite) {
+      widthFit = 21.0;
+    }
+
+    final double uniformSize;
+    final double uniformScaleY;
+    if (isOpeningPage) {
+      uniformSize = math.min(widthFit, 27.0).clamp(18.0, 27.0);
+      uniformScaleY = 1.0;
+    } else {
+      final lineSlots = math.max(layout.lines.length, 15);
+      final slotHeight = frameMaxHeight / lineSlots;
+      final heightFit = slotHeight / 1.78;
+      uniformSize = math.min(widthFit, heightFit).clamp(14.5, 28.0);
+      uniformScaleY = (slotHeight / (uniformSize * 1.88)).clamp(1.0, 1.15);
+    }
+
+    final metrics = MushafUniformPageMetrics(
+      fontSize: uniformSize,
+      scaleY: uniformScaleY,
+    );
+    if (_uniformLayoutCache.length >= _maxFontCacheEntries) {
+      _uniformLayoutCache.remove(_uniformLayoutCache.keys.first);
+    }
+    _uniformLayoutCache[cacheKey] = metrics;
+    return metrics;
+  }
+
   @override
   State<Mushaf15LinePage> createState() => _Mushaf15LinePageState();
 }
 
 class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
-  static final Map<String, double> _uniformFontSizeCache = <String, double>{};
-  static const int _maxFontCacheEntries = 96;
 
   @override
   void initState() {
@@ -88,25 +205,32 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
             return ColoredBox(
               color: pageBg,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isOpeningPage ? 10 : 7,
+                  vertical: isOpeningPage ? 6 : 2,
+                ),
                 child: Column(
                   children: [
                     _buildTopMetaBar(context, layout, qiraatState),
                     Expanded(
                       child: Container(
                         width: double.infinity,
-                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        margin: isOpeningPage
+                            ? const EdgeInsets.symmetric(vertical: 4)
+                            : EdgeInsets.zero,
                         padding: EdgeInsets.symmetric(
-                          horizontal: isOpeningPage ? 14 : 6,
-                          vertical: isOpeningPage ? 16 : 4,
+                          horizontal: isOpeningPage ? 14 : 0,
+                          vertical: isOpeningPage ? 16 : 2,
                         ),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: borderGold.withValues(alpha: isOpeningPage ? 0.9 : 0.45),
-                            width: isOpeningPage ? 2.0 : 0.9,
-                          ),
-                          borderRadius: BorderRadius.circular(isOpeningPage ? 14 : 8),
-                        ),
+                        decoration: isOpeningPage
+                            ? BoxDecoration(
+                                border: Border.all(
+                                  color: borderGold.withValues(alpha: 0.9),
+                                  width: 2.0,
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                              )
+                            : null,
                         child: LayoutBuilder(
                           builder: (context, frameConstraints) {
                             return _buildLinesColumn(
@@ -152,7 +276,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     if (qiraatState.isMemorizationActive) {
       final hasRevealed = qiraatState.revealedMemorizationKeys.isNotEmpty;
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
         child: Row(
           children: [
             GestureDetector(
@@ -246,7 +370,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
       child: Row(
         children: [
           Text(
@@ -293,62 +417,6 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     );
   }
 
-  double _computeUniformPageFontSize({
-    required MushafPageLayout layout,
-    required QiraahRiwayah activeRiwayah,
-    required String activeFont,
-    required double lineMaxWidth,
-    required double frameMaxHeight,
-    required bool isOpeningPage,
-  }) {
-    if (lineMaxWidth <= 0 || frameMaxHeight <= 0) return 19.0;
-
-    final cacheKey =
-        '${layout.pageNumber}_${activeRiwayah.name}_${lineMaxWidth.round()}_${frameMaxHeight.round()}';
-    final cached = _uniformFontSizeCache[cacheKey];
-    if (cached != null) return cached;
-
-    const double refSize = 24.0;
-    final refStyle = TextStyle(fontFamily: activeFont, fontSize: refSize);
-    final painter = TextPainter(
-      textDirection: TextDirection.rtl,
-      textScaler: TextScaler.noScaling,
-      maxLines: 1,
-    );
-
-    double maxNeededWidth = 0.0;
-    for (final line in layout.lines) {
-      if (line.lineType != MushafLineType.ayah || line.words.isEmpty) continue;
-      final joined = line.words.map((w) => w.textFor(activeRiwayah)).join(' ');
-      painter.text = TextSpan(text: joined, style: refStyle);
-      painter.layout();
-      final diffCount = line.words.where((w) => w.hasDiffBetweenHafsAndShubah).length;
-      // Reserve subtle inter-word gap + diff pill padding so lines sit cleanly without shrinking
-      final neededWidth = painter.width + (line.words.length * 1.6) + (diffCount * 5.0);
-      if (neededWidth > maxNeededWidth) {
-        maxNeededWidth = neededWidth;
-      }
-    }
-    painter.dispose();
-
-    final double widthFit =
-        maxNeededWidth > 0 ? refSize * (lineMaxWidth / maxNeededWidth) : 20.5;
-    final double uniformSize;
-    if (isOpeningPage) {
-      uniformSize = math.min(widthFit, 25.0).clamp(17.0, 25.0);
-    } else {
-      final lineSlots = math.max(layout.lines.length, 15);
-      final heightFit = (frameMaxHeight / lineSlots) * 0.66;
-      uniformSize = math.min(widthFit, heightFit).clamp(14.5, 22.0);
-    }
-
-    if (_uniformFontSizeCache.length >= _maxFontCacheEntries) {
-      _uniformFontSizeCache.remove(_uniformFontSizeCache.keys.first);
-    }
-    _uniformFontSizeCache[cacheKey] = uniformSize;
-    return uniformSize;
-  }
-
   Widget _buildLinesColumn({
     required BuildContext context,
     required MushafPageLayout layout,
@@ -363,24 +431,47 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final activeFont = qiraatState.activeProfile.fontFamily;
     final primary = context.themeColors.primary;
     final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
-    final uniformFontSize = _computeUniformPageFontSize(
+    final metrics = Mushaf15LinePage.computeUniformPageMetrics(
       layout: layout,
       activeRiwayah: qiraatState.activeRiwayah,
       activeFont: activeFont,
+      showDiffs: qiraatState.showDiffsWithCounterpart,
       lineMaxWidth: lineMaxWidth,
       frameMaxHeight: frameMaxHeight,
       isOpeningPage: isOpeningPage,
     );
+    final inkColor = isDark ? const Color(0xFFF4F0E4) : const Color(0xFF080808);
+    final ayahEndColor = isDark ? const Color(0xFFD9B86C) : primary;
+    final inkShadow = Shadow(
+      offset: const Offset(0.32, 0.16),
+      blurRadius: 0.0,
+      color: inkColor.withValues(alpha: isDark ? 0.28 : 0.55),
+    );
+    final ayahEndShadow = Shadow(
+      offset: const Offset(0.28, 0.14),
+      blurRadius: 0.0,
+      color: ayahEndColor.withValues(alpha: isDark ? 0.24 : 0.38),
+    );
+    final diffShadow = Shadow(
+      offset: const Offset(0.28, 0.14),
+      blurRadius: 0.0,
+      color: diffColor.withValues(alpha: isDark ? 0.24 : 0.38),
+    );
     final baseStyle = TextStyle(
       fontFamily: activeFont,
-      fontSize: uniformFontSize,
+      fontSize: metrics.fontSize,
       height: 1.25,
-      color: isDark ? const Color(0xFFECE8DD) : const Color(0xFF1A1A1A),
+      color: inkColor,
+      shadows: [inkShadow],
     );
     final ayahEndStyle = baseStyle.copyWith(
-      color: isDark ? const Color(0xFFD9B86C) : primary,
+      color: ayahEndColor,
+      shadows: [ayahEndShadow],
     );
-    final diffStyle = baseStyle.copyWith(color: diffColor);
+    final diffStyle = baseStyle.copyWith(
+      color: diffColor,
+      shadows: [diffShadow],
+    );
     final selectedBg = primary.withValues(alpha: isDark ? 0.30 : 0.20);
     final diffBg = diffColor.withValues(alpha: isDark ? 0.22 : 0.11);
     final markedBg = Colors.amber.withValues(alpha: isDark ? 0.20 : 0.18);
@@ -405,6 +496,8 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           markedKeys: markedKeys,
           activeFont: activeFont,
           lineMaxWidth: lineMaxWidth,
+          uniformFontSize: metrics.fontSize,
+          uniformScaleY: metrics.scaleY,
           baseStyle: baseStyle,
           ayahEndStyle: ayahEndStyle,
           diffStyle: diffStyle,
@@ -434,6 +527,8 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required Set<String> markedKeys,
     required String activeFont,
     required double lineMaxWidth,
+    required double uniformFontSize,
+    required double uniformScaleY,
     required TextStyle baseStyle,
     required TextStyle ayahEndStyle,
     required TextStyle diffStyle,
@@ -447,7 +542,10 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       return MushafSurahHeaderBanner(surahNameAr: line.surahNameAr);
     }
     if (line.lineType == MushafLineType.basmalah) {
-      return MushafBasmalahLine(fontFamily: activeFont);
+      return MushafBasmalahLine(
+        fontFamily: activeFont,
+        fontSize: math.max(uniformFontSize, 22.0),
+      );
     }
 
     final selectedAyah = quranState.selectedAyah;
@@ -574,6 +672,26 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       );
     }
 
+    Widget lineContent = SizedBox(
+      width: lineMaxWidth,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.center,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: lineMaxWidth),
+          child: lineRow,
+        ),
+      ),
+    );
+    if (uniformScaleY > 1.005) {
+      lineContent = Transform.scale(
+        scaleX: 1.0,
+        scaleY: uniformScaleY,
+        alignment: Alignment.center,
+        child: lineContent,
+      );
+    }
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
@@ -613,17 +731,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           );
         }
       },
-      child: SizedBox(
-        width: lineMaxWidth,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: lineMaxWidth),
-            child: lineRow,
-          ),
-        ),
-      ),
+      child: lineContent,
     );
   }
 

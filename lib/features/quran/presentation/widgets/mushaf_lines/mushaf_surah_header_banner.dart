@@ -22,7 +22,7 @@ class MushafSurahHeaderBanner extends StatelessWidget {
         : const Color(0xFFB8964A);
 
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 4),
+      margin: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       decoration: BoxDecoration(
         color: bgColor,
@@ -69,16 +69,21 @@ class MushafSurahHeaderBanner extends StatelessWidget {
 
 class MushafBasmalahLine extends StatelessWidget {
   final String fontFamily;
+  final double fontSize;
 
   const MushafBasmalahLine({
     super.key,
     required this.fontFamily,
+    this.fontSize = 22.5,
   });
 
   static const String _basmalahUthmani = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 
   @override
   Widget build(BuildContext context) {
+    final isDark = context.isDark;
+    final inkColor = isDark ? const Color(0xFFF4F0E4) : const Color(0xFF080808);
+
     return Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -87,9 +92,16 @@ class MushafBasmalahLine extends StatelessWidget {
           textDirection: TextDirection.rtl,
           style: TextStyle(
             fontFamily: fontFamily,
-            fontSize: 22,
-            color: context.isDark ? const Color(0xFFE8E4D9) : const Color(0xFF1C1C1C),
+            fontSize: fontSize,
+            color: inkColor,
             height: 1.3,
+            shadows: [
+              Shadow(
+                offset: const Offset(0.30, 0.15),
+                blurRadius: 0.0,
+                color: inkColor.withValues(alpha: isDark ? 0.28 : 0.50),
+              ),
+            ],
           ),
         ),
       ),
