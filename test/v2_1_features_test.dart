@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/app_review_service.dart';
 import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
@@ -15,8 +16,11 @@ import 'package:zad_almumin/features/khatmah/data/datasources/khatmah_local_data
 import 'package:zad_almumin/features/khatmah/domain/entities/khatmah_plan.dart';
 import 'package:zad_almumin/features/khatmah/presentation/cubit/khatmah_cubit.dart';
 import 'package:zad_almumin/features/khatmah/presentation/widgets/home_khatmah_card.dart';
+import 'package:zad_almumin/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:zad_almumin/features/quran/data/datasources/mushaf_qiraat_data_source.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
+import 'package:zad_almumin/features/quran/presentation/cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import 'package:zad_almumin/features/quran/presentation/widgets/mushaf_lines/mushaf_15_line_page.dart';
 
 class _InMemoryStorage implements ILocalStorage {
@@ -35,6 +39,98 @@ class _InMemoryStorage implements ILocalStorage {
 
   @override
   bool hasData(String key) => _data.containsKey(key);
+}
+
+class _FakeMushafQiraatDataSource implements IMushafQiraatDataSource {
+  QiraahRiwayah _active = QiraahRiwayah.hafsAsim;
+  QiraahRiwayah _compare = QiraahRiwayah.shubahAsim;
+  bool _showDiffs = true;
+  MushafPaperTheme _theme = MushafPaperTheme.parchment;
+
+  @override
+  MushafPageLayout? getCachedPageLayout(int pageNumber) => null;
+
+  @override
+  Future<MushafPageLayout> getPageLayout(int pageNumber) =>
+      Future.error('unused');
+
+  @override
+  Future<List<AyahDiffSummary>> getPageDiffs(
+    int pageNumber, {
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<AyahDiffSummary>> getAllDiffs({
+    int? surahNumber,
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<SurahDiffGroup>> getSurahsWithDiffs({
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<WordDiffEntry>> getWordDiffsForSurah(
+    int surahNumber, {
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<WordDiffEntry>> getAllWordDiffs({
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async =>
+      const [];
+
+  @override
+  Future<String?> getOfflineMuyassarTafseer(int surahNumber, int ayahNumber) async =>
+      null;
+
+  @override
+  Future<List<OfflineTafseerSearchHit>> searchQuranAndTafseerFts(
+    String query, {
+    bool tafseerOnly = false,
+    int limit = 60,
+  }) async =>
+      const [];
+
+  @override
+  Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber) async =>
+      const {};
+
+  @override
+  QiraahRiwayah getSavedRiwayah() => _active;
+
+  @override
+  Future<void> saveRiwayah(QiraahRiwayah riwayah) async => _active = riwayah;
+
+  @override
+  QiraahRiwayah getSavedCompareRiwayah(QiraahRiwayah activeRiwayah) => _compare;
+
+  @override
+  Future<void> saveCompareRiwayah(QiraahRiwayah riwayah) async => _compare = riwayah;
+
+  @override
+  bool getSavedShowQiraatDiffs() => _showDiffs;
+
+  @override
+  Future<void> saveShowQiraatDiffs(bool showDiffs) async => _showDiffs = showDiffs;
+
+  @override
+  MushafPaperTheme getSavedPaperTheme() => _theme;
+
+  @override
+  Future<void> savePaperTheme(MushafPaperTheme theme) async => _theme = theme;
 }
 
 Widget _wrapWithL10n(Widget child, {String lang = 'ar'}) {
@@ -399,5 +495,87 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
+  });
+
+  group('OnboardingPage UI/UX Pro Max flow', () {
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      testWidgets(
+        'renders all 3 steps cleanly on 375x667 in ${brightness.name} mode with swap, info dialog & Back navigation',
+        (tester) async {
+          tester.view.physicalSize = const Size(375, 667);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
+
+          final qiraatCubit = MushafQiraatCubit(
+            dataSource: _FakeMushafQiraatDataSource(),
+          );
+          final theme = brightness == Brightness.dark
+              ? AppThemes.themes[1]
+              : AppThemes.themes[0];
+
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: const Locale('ar'),
+              theme: theme,
+              supportedLocales: AppStrings.delegate.supportedLocales,
+              localizationsDelegates: const [
+                AppStrings.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              home: BlocProvider<MushafQiraatCubit>.value(
+                value: qiraatCubit,
+                child: const OnboardingPage(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Step 1: all 4 Riwayat + swap + info modal
+          expect(find.text('حفص'), findsWidgets);
+          expect(find.text('شعبة'), findsWidgets);
+          expect(find.text('ورش'), findsWidgets);
+          expect(find.text('قالون'), findsWidgets);
+          expect(find.byIcon(Icons.swap_horiz_rounded), findsOneWidget);
+          expect(find.byIcon(Icons.info_outline_rounded), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          // Swap pair
+          await tester.tap(find.byIcon(Icons.swap_horiz_rounded));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+
+          // Open & close info dialog
+          await tester.tap(find.byIcon(Icons.info_outline_rounded));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+          await tester.tap(find.text('تم'));
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsNothing);
+
+          // Advance to Step 2 and verify Back button appears
+          await tester.tap(find.text('التالي'));
+          await tester.pumpAndSettle();
+          expect(find.text('السابق'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          // Advance to Step 3 (Khatmah) and verify Start Now CTA
+          await tester.tap(find.text('التالي'));
+          await tester.pumpAndSettle();
+          expect(find.text('ابدأ القراءة الآن'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          // Back to Step 2
+          await tester.tap(find.text('السابق'));
+          await tester.pumpAndSettle();
+          expect(find.text('التالي'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+
+          await qiraatCubit.close();
+        },
+      );
+    }
   });
 }
