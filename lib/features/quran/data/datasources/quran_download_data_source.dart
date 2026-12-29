@@ -11,7 +11,8 @@ import 'package:zad_almumin/core/utils/enums/enums.dart';
 
 abstract class IQuranDownloadDataSource {
   Stream<double> downloadSurahStraem(int surahNumber, QuranReader quranReader);
-  Stream<double> downloadAyahStraem(int surahNumber, int ayahNumber, QuranReader quranReader);
+  Stream<double> downloadAyahStraem(
+      int surahNumber, int ayahNumber, QuranReader quranReader);
 }
 
 class QuranDownloadDataSource implements IQuranDownloadDataSource {
@@ -26,9 +27,52 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
   final IAyahApi ayahApi;
   final IAppInternetConnection appInternetConnection;
 
+  Stream<double> _streamToAtomicFile(
+    Stream<List<int>> byteStream,
+    int totalDataLength,
+    String targetPath, {
+    double maxRawProgress = 0.99,
+  }) async* {
+    final targetFile = File(targetPath);
+    await targetFile.parent.create(recursive: true);
+    final partFile = File('$targetPath.part');
+    if (await partFile.exists()) await partFile.delete();
+
+    final sink = partFile.openWrite();
+    int downloadedDataLength = 0;
+    try {
+      await for (final chunk in byteStream) {
+        sink.add(chunk);
+        downloadedDataLength += chunk.length;
+        if (totalDataLength > 0) {
+          final rawProgress =
+              (downloadedDataLength / totalDataLength).clamp(0.0, maxRawProgress);
+          yield double.parse(rawProgress.toStringAsFixed(2));
+        }
+      }
+      await sink.flush();
+      await sink.close();
+      if (downloadedDataLength == 0) {
+        throw ServerException(AppStrings.current.quranDownloadServerError(0));
+      }
+      if (await targetFile.exists()) await targetFile.delete();
+      await partFile.rename(targetPath);
+    } catch (_) {
+      await sink.close();
+      if (await partFile.exists()) {
+        try {
+          await partFile.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  }
+
   @override
-  Stream<double> downloadSurahStraem(int surahNumber, QuranReader quranReader) async* {
-    AppConnectivityResult connectivityResult = await appInternetConnection.checkAppConnectivity();
+  Stream<double> downloadSurahStraem(
+      int surahNumber, QuranReader quranReader) async* {
+    AppConnectivityResult connectivityResult =
+        await appInternetConnection.checkAppConnectivity();
     if (connectivityResult == AppConnectivityResult.none) {
       throw ServerException(AppStrings.current.quranNoInternetConnection);
     }
@@ -45,35 +89,15 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
         );
       }
       final targetPath = filesService.surahFullMp3Path(surahNumber, quranReader);
-      final targetFile = File(targetPath);
-      await targetFile.parent.create(recursive: true);
-      final partFile = File('$targetPath.part');
-      if (await partFile.exists()) await partFile.delete();
-
-      final sink = partFile.openWrite();
-      final totalDataLength = response.contentLength ?? 0;
-      int downloadedDataLength = 0;
-      try {
-        await for (final chunk in response.stream) {
-          sink.add(chunk);
-          downloadedDataLength += chunk.length;
-          if (totalDataLength > 0) {
-            final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.96);
-            yield double.parse(rawProgress.toStringAsFixed(2));
-          }
-        }
-        await sink.flush();
-        await sink.close();
-        if (await targetFile.exists()) await targetFile.delete();
-        await partFile.rename(targetPath);
-        // Pre-cache exact millisecond ayah timings alongside the MP3 for offline exact seeking!
-        await Mp3QuranTimingService.getSurahTimings(quranReader, surahNumber);
-        yield 1.0;
-      } catch (_) {
-        await sink.close();
-        if (await partFile.exists()) await partFile.delete();
-        rethrow;
-      }
+      yield* _streamToAtomicFile(
+        response.stream,
+        response.contentLength ?? 0,
+        targetPath,
+        maxRawProgress: 0.96,
+      );
+      // Pre-cache exact millisecond ayah timings alongside the MP3 for offline exact seeking!
+      await Mp3QuranTimingService.getSurahTimings(quranReader, surahNumber);
+      yield 1.0;
       return;
     }
 
@@ -85,30 +109,27 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
       );
     }
 
-    await filesService.deleteSurahFileIfExists(surahNumber, quranReader);
-
-    final int totalDataLength = response.contentLength ?? 0;
-    int downloadedDataLength = 0;
-
-    await for (final element in response.stream) {
-      await filesService.writeDataIntoSurahFileAsBytes(surahNumber, quranReader, element);
-      downloadedDataLength += element.length;
-      if (totalDataLength > 0) {
-        final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
-        yield double.parse(rawProgress.toStringAsFixed(2));
-      }
-    }
+    final zipDir = File(filesService.ayahFromSurahPath(surahNumber, 1, quranReader)).parent.path;
+    final zipPath = '$zipDir/${surahNumber.toString().padLeft(3, '0')}.zip';
+    yield* _streamToAtomicFile(
+      response.stream,
+      response.contentLength ?? 0,
+      zipPath,
+    );
     await filesService.unArchiveAndSaveSurah(surahNumber, quranReader);
     yield 1.0;
   }
 
   @override
-  Stream<double> downloadAyahStraem(int surahNumber, int ayahNumber, QuranReader quranReader) async* {
-    AppConnectivityResult connectivityResult = await appInternetConnection.checkAppConnectivity();
+  Stream<double> downloadAyahStraem(
+      int surahNumber, int ayahNumber, QuranReader quranReader) async* {
+    AppConnectivityResult connectivityResult =
+        await appInternetConnection.checkAppConnectivity();
     if (connectivityResult == AppConnectivityResult.none) {
       throw ServerException(AppStrings.current.quranNoInternetConnection);
     }
 
+    await filesService.ensureInitialized();
     String url = ayahApi.getAyahDownloadUrl(surahNumber, ayahNumber, quranReader);
     var response = await apiConsumer.getStream(url);
     if (response.statusCode != 200) {
@@ -117,19 +138,12 @@ class QuranDownloadDataSource implements IQuranDownloadDataSource {
       );
     }
 
-    await filesService.deleteAyahFileIfExists(surahNumber, ayahNumber, quranReader);
-
-    final int totalDataLength = response.contentLength ?? 0;
-    int downloadedDataLength = 0;
-
-    await for (final element in response.stream) {
-      await filesService.writeDataIntoAyahFileAsBytes(surahNumber, ayahNumber, quranReader, element);
-      downloadedDataLength += element.length;
-      if (totalDataLength > 0) {
-        final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
-        yield double.parse(rawProgress.toStringAsFixed(2));
-      }
-    }
+    final targetPath = filesService.ayahPath(surahNumber, ayahNumber, quranReader);
+    yield* _streamToAtomicFile(
+      response.stream,
+      response.contentLength ?? 0,
+      targetPath,
+    );
     yield 1.0;
   }
 }

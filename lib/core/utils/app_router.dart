@@ -263,10 +263,7 @@ GoRouter appRouter = GoRouter(
       name: AppRoutes.appDeveloper.name,
       pageBuilder: (context, state) => buildAppTransitionPage(
         state: state,
-        child: BlocProvider(
-          create: (context) => GetItManager.instance.appDeveloperCubit,
-          child: const AppDeveloperPage(),
-        ),
+        child: const AppDeveloperPage(),
       ),
     ),
     GoRoute(

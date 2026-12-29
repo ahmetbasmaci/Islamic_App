@@ -42,6 +42,8 @@ class AppStorageKeys {
   static const String prayerAutoMuteSettings = 'prayerAutoMuteSettings';
   static const String shakeToSilenceEnabled = 'shakeToSilenceEnabled';
   static const String prayerOfflineCalendarCache = 'prayerOfflineCalendarCache';
+  static const String manualPrayerCity = 'manualPrayerCity';
+  static const String mushafLargeTextMode = 'mushafLargeTextMode';
   static String downloadedReaderSurah(int surahNumber, QuranReader reader) =>
       '${reader.translatedName}-${surahNumber.formated3}';
 }

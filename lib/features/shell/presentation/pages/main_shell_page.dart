@@ -9,8 +9,6 @@ import '../../../../config/local/l10n.dart';
 import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/navigator_helper.dart';
-import '../../../../core/services/device_power_helper.dart';
-import '../../../../core/services/native_adhan_engine.dart';
 import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/app_router.dart';
 import '../../../../core/utils/resources/app_storage_keys.dart';
@@ -35,7 +33,6 @@ class MainShellPage extends StatefulWidget {
 }
 
 class _MainShellPageState extends State<MainShellPage> {
-  static bool _batteryDialogShownThisSession = false;
   static bool _onboardingShownThisSession = false;
   int _lastBranchIndex = MainShellPage.quranTabIndex;
 
@@ -53,10 +50,7 @@ class _MainShellPageState extends State<MainShellPage> {
           false;
       if (!onboardingDone && !_onboardingShownThisSession) {
         _onboardingShownThisSession = true;
-        _batteryDialogShownThisSession = true;
         NavigatorHelper.pushNamed(AppRoutes.onboarding);
-      } else {
-        unawaited(_checkBatteryOptimizationOnStartup());
       }
     });
   }
@@ -83,191 +77,6 @@ class _MainShellPageState extends State<MainShellPage> {
     } else {
       await PrayerBarHelper.syncPrayerBar(current);
     }
-  }
-
-  Future<void> _checkBatteryOptimizationOnStartup() async {
-    if (_batteryDialogShownThisSession) return;
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (!mounted) return;
-
-    final notifStatus = await GetItManager.instance.alarmCubit.checkPermissions();
-    final readiness = await DevicePowerHelper.evaluateAdhanReadiness(
-      notificationsReady: notifStatus.allGranted,
-    );
-    if (!mounted || readiness.allCompleted || _batteryDialogShownThisSession) return;
-
-    _batteryDialogShownThisSession = true;
-    final primary = context.themeColors.primary;
-    final success = context.themeColors.success;
-    final warning = context.themeColors.warning;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) {
-        final strings = AppStrings.of(dialogContext);
-        final isAr = dialogContext.isArabicLang;
-        final completedStr = isAr
-            ? readiness.completedCount.arabicNumber
-            : readiness.completedCount.toString();
-        final totalStr = isAr
-            ? readiness.totalCount.arabicNumber
-            : readiness.totalCount.toString();
-
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          icon: Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.notifications_active_rounded, color: primary, size: 28),
-          ),
-          title: Column(
-            children: [
-              Text(
-                strings.appAdhanSetupTitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: warning.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  strings.appAdhanSetupProgress(completedStr, totalStr),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: warning,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: readiness.completedCount / readiness.totalCount,
-                  minHeight: 6,
-                  backgroundColor: warning.withValues(alpha: 0.16),
-                  valueColor: AlwaysStoppedAnimation<Color>(warning),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _dialogStepRow(
-                done: readiness.notificationsReady,
-                label: strings.appAdhanStepNotifications,
-                doneLabel: strings.done,
-                pendingLabel: strings.appStatusMissing,
-                doneColor: success,
-                pendingColor: warning,
-              ),
-              const SizedBox(height: 6),
-              _dialogStepRow(
-                done: readiness.batteryExempt,
-                label: strings.appAdhanStepBattery,
-                doneLabel: strings.done,
-                pendingLabel: strings.appStatusMissing,
-                doneColor: success,
-                pendingColor: warning,
-              ),
-              const SizedBox(height: 6),
-              _dialogStepRow(
-                done: readiness.autostartReady,
-                label: strings.appAdhanStepAutostartXiaomi,
-                doneLabel: strings.done,
-                pendingLabel: strings.appStatusMissing,
-                doneColor: success,
-                pendingColor: warning,
-              ),
-              const SizedBox(height: 6),
-              _dialogStepRow(
-                done: readiness.dndAccessReady,
-                label: strings.appAdhanStepDndAutoMute,
-                doneLabel: strings.done,
-                pendingLabel: strings.appStatusMissing,
-                doneColor: success,
-                pendingColor: warning,
-              ),
-            ],
-          ),
-          actionsAlignment: MainAxisAlignment.center,
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: Text(strings.appLater),
-            ),
-            ElevatedButton.icon(
-              onPressed: () async {
-                Navigator.of(dialogContext).pop();
-                if (!readiness.batteryExempt) {
-                  await DevicePowerHelper.requestIgnoreBatteryOptimizations();
-                } else if (!readiness.dndAccessReady &&
-                    readiness.notificationsReady &&
-                    readiness.autostartReady) {
-                  await NativeAdhanEngine.openDndAccessSettings();
-                } else {
-                  await NavigatorHelper.pushNamed(AppRoutes.alarm);
-                }
-              },
-              icon: const Icon(Icons.check_circle_outline_rounded, size: 18),
-              label: Text(
-                !readiness.batteryExempt
-                    ? strings.appAdhanEnableBattery
-                    : strings.appAdhanCompletePermissions,
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _dialogStepRow({
-    required bool done,
-    required String label,
-    required String doneLabel,
-    required String pendingLabel,
-    required Color doneColor,
-    required Color pendingColor,
-  }) {
-    return Row(
-      children: [
-        Icon(
-          done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-          size: 18,
-          color: done ? doneColor : pendingColor,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: done ? FontWeight.w500 : FontWeight.w700,
-            ),
-          ),
-        ),
-        Text(
-          done ? doneLabel : pendingLabel,
-          style: TextStyle(
-            fontSize: 11.5,
-            fontWeight: FontWeight.w700,
-            color: done ? doneColor : pendingColor,
-          ),
-        ),
-      ],
-    );
   }
 
   void _onSelectTab(BuildContext context, int index) {
@@ -426,9 +235,13 @@ class _ModernBottomNavBar extends StatelessWidget {
           final selected = index == currentIndex;
 
           return Expanded(
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => onTap(index),
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: item.label,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => onTap(index),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -463,6 +276,7 @@ class _ModernBottomNavBar extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           );

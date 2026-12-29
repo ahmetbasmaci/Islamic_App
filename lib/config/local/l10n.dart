@@ -46,6 +46,36 @@ class AppStrings {
     return Localizations.of<AppStrings>(context, AppStrings);
   }
 
+  /// `Mushaf page {page}`
+  String a11yMushafPageLabel(Object page) {
+    return Intl.message(
+      "Mushaf page ${page}",
+      name: 'a11yMushafPageLabel',
+      desc: '',
+      args: [page],
+    );
+  }
+
+  /// `{phrase}, count {count} of {target}, tap to count`
+  String a11yTasbihCounterLabel(Object phrase, Object count, Object target) {
+    return Intl.message(
+      "${phrase}, count ${count} of ${target}, tap to count",
+      name: 'a11yTasbihCounterLabel',
+      desc: '',
+      args: [phrase, count, target],
+    );
+  }
+
+  /// `{remaining} remaining, tap to count`
+  String a11yZikrCardLabel(Object remaining) {
+    return Intl.message(
+      "${remaining} remaining, tap to count",
+      name: 'a11yZikrCardLabel',
+      desc: '',
+      args: [remaining],
+    );
+  }
+
   /// `AbdulBased`
   String get abdulBased {
     return Intl.message(
@@ -1146,6 +1176,16 @@ class AppStrings {
     );
   }
 
+  /// `Copy email address`
+  String get appSupportCopyEmailButton {
+    return Intl.message(
+      "Copy email address",
+      name: 'appSupportCopyEmailButton',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `We are happy to receive your questions and suggestions to keep improving the app. Send us your inquiry or let us know if you encounter any issue, and we will address it as soon as possible.`
   String get appSupportDescription {
     return Intl.message(
@@ -1163,6 +1203,36 @@ class AppStrings {
       name: 'appSupportEmailBody',
       desc: '',
       args: [message, name, topic],
+    );
+  }
+
+  /// `Email address copied`
+  String get appSupportEmailCopiedToast {
+    return Intl.message(
+      "Email address copied",
+      name: 'appSupportEmailCopiedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `You can copy our email address and reach us from any email client you prefer.`
+  String get appSupportEmailFallbackBody {
+    return Intl.message(
+      "You can copy our email address and reach us from any email client you prefer.",
+      name: 'appSupportEmailFallbackBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No Email App Configured`
+  String get appSupportEmailFallbackTitle {
+    return Intl.message(
+      "No Email App Configured",
+      name: 'appSupportEmailFallbackTitle',
+      desc: '',
+      args: [],
     );
   }
 
@@ -1756,6 +1826,16 @@ class AppStrings {
     );
   }
 
+  /// `Completed: {title}`
+  String azkarItemCompletedSnackbar(Object title) {
+    return Intl.message(
+      "Completed: ${title}",
+      name: 'azkarItemCompletedSnackbar',
+      desc: '',
+      args: [title],
+    );
+  }
+
   /// `Dhikr {number}`
   String azkarItemDefaultTitle(Object number) {
     return Intl.message(
@@ -1941,6 +2021,236 @@ class AppStrings {
     return Intl.message(
       "Leaving the restroom",
       name: 'azkarToiletExit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Undo`
+  String get azkarUndoButton {
+    return Intl.message(
+      "Undo",
+      name: 'azkarUndoButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup copied to clipboard`
+  String get backupCopiedToast {
+    return Intl.message(
+      "Backup copied to clipboard",
+      name: 'backupCopiedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Copy backup text`
+  String get backupCopyTextButton {
+    return Intl.message(
+      "Copy backup text",
+      name: 'backupCopyTextButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Failed to export backup`
+  String get backupExportFailedToast {
+    return Intl.message(
+      "Failed to export backup",
+      name: 'backupExportFailedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save your Khatmah, bookmarks & favorites without an account`
+  String get backupExportSubtitle {
+    return Intl.message(
+      "Save your Khatmah, bookmarks & favorites without an account",
+      name: 'backupExportSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Export Backup`
+  String get backupExportTitle {
+    return Intl.message(
+      "Export Backup",
+      name: 'backupExportTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste from clipboard`
+  String get backupPasteFromClipboard {
+    return Intl.message(
+      "Paste from clipboard",
+      name: 'backupPasteFromClipboard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verified ✓ • Khatmah: {khatmah} • Bookmarks: {bookmarks} • Favorites: {favorites}`
+  String backupPreviewSummary(Object khatmah, Object bookmarks, Object favorites) {
+    return Intl.message(
+      "Verified ✓ • Khatmah: ${khatmah} • Bookmarks: ${bookmarks} • Favorites: ${favorites}",
+      name: 'backupPreviewSummary',
+      desc: '',
+      args: [khatmah, bookmarks, favorites],
+    );
+  }
+
+  /// `Confirm Restore`
+  String get backupPreviewTitle {
+    return Intl.message(
+      "Confirm Restore",
+      name: 'backupPreviewTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore now`
+  String get backupRestoreConfirmButton {
+    return Intl.message(
+      "Restore now",
+      name: 'backupRestoreConfirmButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste backup JSON content here...`
+  String get backupRestoreDialogHint {
+    return Intl.message(
+      "Paste backup JSON content here...",
+      name: 'backupRestoreDialogHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Backup file is invalid or tampered with`
+  String get backupRestoreInvalidToast {
+    return Intl.message(
+      "Backup file is invalid or tampered with",
+      name: 'backupRestoreInvalidToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paste your saved backup with SHA-256 integrity check`
+  String get backupRestoreSubtitle {
+    return Intl.message(
+      "Paste your saved backup with SHA-256 integrity check",
+      name: 'backupRestoreSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All data restored successfully`
+  String get backupRestoreSuccessToast {
+    return Intl.message(
+      "All data restored successfully",
+      name: 'backupRestoreSuccessToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Restore Backup`
+  String get backupRestoreTitle {
+    return Intl.message(
+      "Restore Backup",
+      name: 'backupRestoreTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `General`
+  String get bookmarkCategoryGeneral {
+    return Intl.message(
+      "General",
+      name: 'bookmarkCategoryGeneral',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Memorization`
+  String get bookmarkCategoryHifz {
+    return Intl.message(
+      "Memorization",
+      name: 'bookmarkCategoryHifz',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Khatmah`
+  String get bookmarkCategoryKhatmah {
+    return Intl.message(
+      "Khatmah",
+      name: 'bookmarkCategoryKhatmah',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Revision`
+  String get bookmarkCategoryRevision {
+    return Intl.message(
+      "Revision",
+      name: 'bookmarkCategoryRevision',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose bookmark category`
+  String get bookmarkChooseCategoryTitle {
+    return Intl.message(
+      "Choose bookmark category",
+      name: 'bookmarkChooseCategoryTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get bookmarkFilterAll {
+    return Intl.message(
+      "All",
+      name: 'bookmarkFilterAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remove bookmark`
+  String get bookmarkRemoveButton {
+    return Intl.message(
+      "Remove bookmark",
+      name: 'bookmarkRemoveButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save category`
+  String get bookmarkUpdateCategoryButton {
+    return Intl.message(
+      "Save category",
+      name: 'bookmarkUpdateCategoryButton',
       desc: '',
       args: [],
     );
@@ -2401,6 +2711,36 @@ class AppStrings {
     return Intl.message(
       "Juz",
       name: 'juz',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Khatmah automatically updated to page {page}`
+  String khatmahAutoTrackedToast(Object page) {
+    return Intl.message(
+      "Khatmah automatically updated to page ${page}",
+      name: 'khatmahAutoTrackedToast',
+      desc: '',
+      args: [page],
+    );
+  }
+
+  /// `Advances your Khatmah bookmark after reading a page for 12s`
+  String get khatmahAutoTrackSubtitle {
+    return Intl.message(
+      "Advances your Khatmah bookmark after reading a page for 12s",
+      name: 'khatmahAutoTrackSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Auto-track reading`
+  String get khatmahAutoTrackTitle {
+    return Intl.message(
+      "Auto-track reading",
+      name: 'khatmahAutoTrackTitle',
       desc: '',
       args: [],
     );
@@ -2871,6 +3211,36 @@ class AppStrings {
     return Intl.message(
       "Mosque Azkars",
       name: 'mosqueZikr',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Large text`
+  String get mushafLargeTextModeShort {
+    return Intl.message(
+      "Large text",
+      name: 'mushafLargeTextModeShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Scrollable larger Mushaf text for easier reading`
+  String get mushafLargeTextModeSubtitle {
+    return Intl.message(
+      "Scrollable larger Mushaf text for easier reading",
+      name: 'mushafLargeTextModeSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Large Readable Mode`
+  String get mushafLargeTextModeTitle {
+    return Intl.message(
+      "Large Readable Mode",
+      name: 'mushafLargeTextModeTitle',
       desc: '',
       args: [],
     );
@@ -4246,6 +4616,16 @@ class AppStrings {
     );
   }
 
+  /// `Prayer times set to {city}`
+  String prayerLocationCitySetToast(Object city) {
+    return Intl.message(
+      "Prayer times set to ${city}",
+      name: 'prayerLocationCitySetToast',
+      desc: '',
+      args: [city],
+    );
+  }
+
   /// `Could not determine your location; showing Makkah prayer times by default.`
   String get prayerLocationFallbackMakkah {
     return Intl.message(
@@ -4253,6 +4633,86 @@ class AppStrings {
       name: 'prayerLocationFallbackMakkah',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Auto Location (GPS)`
+  String get prayerLocationGpsLabel {
+    return Intl.message(
+      "Auto Location (GPS)",
+      name: 'prayerLocationGpsLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Manual • Offline`
+  String get prayerLocationManualModeBadge {
+    return Intl.message(
+      "Manual • Offline",
+      name: 'prayerLocationManualModeBadge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No matching city found`
+  String get prayerLocationNoCityFound {
+    return Intl.message(
+      "No matching city found",
+      name: 'prayerLocationNoCityFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search city or country...`
+  String get prayerLocationSearchCityHint {
+    return Intl.message(
+      "Search city or country...",
+      name: 'prayerLocationSearchCityHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select city`
+  String get prayerLocationSelectCityButton {
+    return Intl.message(
+      "Select city",
+      name: 'prayerLocationSelectCityButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select City Manually (Offline)`
+  String get prayerLocationSelectCityTitle {
+    return Intl.message(
+      "Select City Manually (Offline)",
+      name: 'prayerLocationSelectCityTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Use device GPS automatically`
+  String get prayerLocationUseGps {
+    return Intl.message(
+      "Use device GPS automatically",
+      name: 'prayerLocationUseGps',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{city}`
+  String prayerLocationUsingManualCity(Object city) {
+    return Intl.message(
+      "${city}",
+      name: 'prayerLocationUsingManualCity',
+      desc: '',
+      args: [city],
     );
   }
 
@@ -8726,6 +9186,16 @@ class AppStrings {
     );
   }
 
+  /// `Data & Backup`
+  String get settingsDataBackupSection {
+    return Intl.message(
+      "Data & Backup",
+      name: 'settingsDataBackupSection',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Re-run narration, Adhan & daily wird setup`
   String get settingsReplayOnboardingSubtitle {
     return Intl.message(
@@ -9101,6 +9571,86 @@ class AppStrings {
     return Intl.message(
       "Tafsirs",
       name: 'tafsirs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SubhanAllah — Glory be to Allah`
+  String get tasbihPhrase0Subtitle {
+    return Intl.message(
+      "SubhanAllah — Glory be to Allah",
+      name: 'tasbihPhrase0Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Alhamdulillah — All praise is due to Allah`
+  String get tasbihPhrase1Subtitle {
+    return Intl.message(
+      "Alhamdulillah — All praise is due to Allah",
+      name: 'tasbihPhrase1Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Allahu Akbar — Allah is the Greatest`
+  String get tasbihPhrase2Subtitle {
+    return Intl.message(
+      "Allahu Akbar — Allah is the Greatest",
+      name: 'tasbihPhrase2Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `La ilaha illallah — None worthy of worship but Allah`
+  String get tasbihPhrase3Subtitle {
+    return Intl.message(
+      "La ilaha illallah — None worthy of worship but Allah",
+      name: 'tasbihPhrase3Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Astaghfirullah al-Azim — I seek Allah's forgiveness`
+  String get tasbihPhrase4Subtitle {
+    return Intl.message(
+      "Astaghfirullah al-Azim — I seek Allah's forgiveness",
+      name: 'tasbihPhrase4Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Salawat upon Prophet Muhammad ﷺ`
+  String get tasbihPhrase5Subtitle {
+    return Intl.message(
+      "Salawat upon Prophet Muhammad ﷺ",
+      name: 'tasbihPhrase5Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `SubhanAllahi wa bihamdihi — Glory & praise to Allah`
+  String get tasbihPhrase6Subtitle {
+    return Intl.message(
+      "SubhanAllahi wa bihamdihi — Glory & praise to Allah",
+      name: 'tasbihPhrase6Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `La hawla wa la quwwata illa billah`
+  String get tasbihPhrase7Subtitle {
+    return Intl.message(
+      "La hawla wa la quwwata illa billah",
+      name: 'tasbihPhrase7Subtitle',
       desc: '',
       args: [],
     );

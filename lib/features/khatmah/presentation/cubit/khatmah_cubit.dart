@@ -122,6 +122,26 @@ class KhatmahCubit extends Cubit<KhatmahState> {
     }
   }
 
+  Future<void> setAutoTrackReading(bool enabled) async {
+    final next = state.plan.copyWith(autoTrackReading: enabled);
+    await _dataSource.savePlan(next);
+    emit(state.copyWith(plan: next));
+  }
+
+  /// Automatically advances the Khatmah bookmark when the user dwells on a page
+  /// within the active forward window (`nextPageToRead .. nextPageToRead + 5`).
+  /// Returns `true` when progress actually advanced.
+  Future<bool> autoTrackPageVisited(int pageNumber, {DateTime? now}) async {
+    final current = state.plan;
+    if (!current.isActive || !current.autoTrackReading) return false;
+    final nextExpected = current.nextPageToRead;
+    if (pageNumber < nextExpected || pageNumber > nextExpected + 5) {
+      return false;
+    }
+    await markPageCompleted(pageNumber, now: now);
+    return true;
+  }
+
   /// Marks today's remaining daily wird pages done in one tap.
   Future<void> completeTodayWird({DateTime? now}) {
     final currentNow = now ?? DateTime.now();

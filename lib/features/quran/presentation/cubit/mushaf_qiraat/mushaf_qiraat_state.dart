@@ -10,6 +10,7 @@ class MushafQiraatState extends Equatable {
   final QiraahRiwayah compareRiwayah;
   final bool showDiffsWithCounterpart;
   final MushafPaperTheme paperTheme;
+  final bool largeTextMode;
   final Map<int, MushafPageLayout> loadedPages;
   final MemorizationMaskMode memorizationMode;
   final Set<String> revealedMemorizationKeys;
@@ -20,6 +21,7 @@ class MushafQiraatState extends Equatable {
     this.compareRiwayah = QiraahRiwayah.shubahAsim,
     required this.showDiffsWithCounterpart,
     this.paperTheme = MushafPaperTheme.parchment,
+    this.largeTextMode = false,
     required this.loadedPages,
     this.memorizationMode = MemorizationMaskMode.off,
     this.revealedMemorizationKeys = const <String>{},
@@ -61,6 +63,7 @@ class MushafQiraatState extends Equatable {
     QiraahRiwayah? compareRiwayah,
     bool? showDiffsWithCounterpart,
     MushafPaperTheme? paperTheme,
+    bool? largeTextMode,
     Map<int, MushafPageLayout>? loadedPages,
     MemorizationMaskMode? memorizationMode,
     Set<String>? revealedMemorizationKeys,
@@ -71,6 +74,7 @@ class MushafQiraatState extends Equatable {
       compareRiwayah: compareRiwayah ?? this.compareRiwayah,
       showDiffsWithCounterpart: showDiffsWithCounterpart ?? this.showDiffsWithCounterpart,
       paperTheme: paperTheme ?? this.paperTheme,
+      largeTextMode: largeTextMode ?? this.largeTextMode,
       loadedPages: loadedPages ?? this.loadedPages,
       memorizationMode: memorizationMode ?? this.memorizationMode,
       revealedMemorizationKeys: revealedMemorizationKeys ?? this.revealedMemorizationKeys,
@@ -84,6 +88,7 @@ class MushafQiraatState extends Equatable {
         compareRiwayah,
         showDiffsWithCounterpart,
         paperTheme,
+        largeTextMode,
         loadedPages,
         memorizationMode,
         revealedMemorizationKeys,

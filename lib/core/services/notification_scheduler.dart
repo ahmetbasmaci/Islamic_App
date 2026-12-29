@@ -16,6 +16,7 @@ import '../extentions/extentions.dart';
 import '../helpers/navigator_helper.dart';
 import '../helpers/printer_helper.dart';
 import 'hijri_calendar_service.dart';
+import 'device_power_helper.dart';
 import 'native_adhan_engine.dart';
 import 'prayer_auto_mute_config.dart';
 import '../utils/app_router.dart';
@@ -322,8 +323,18 @@ class LocalNotificationScheduler implements INotificationScheduler {
 
     try {
       tz_data.initializeTimeZones();
-      final offset = DateTime.now().timeZoneOffset;
-      tz.setLocalLocation(_resolveLocationForOffset(offset));
+      final ianaId = await DevicePowerHelper.getDeviceTimeZone();
+      tz.Location resolvedLocation;
+      if (ianaId != null && ianaId.isNotEmpty) {
+        try {
+          resolvedLocation = tz.getLocation(ianaId);
+        } catch (_) {
+          resolvedLocation = _resolveLocationForOffset(DateTime.now().timeZoneOffset);
+        }
+      } else {
+        resolvedLocation = _resolveLocationForOffset(DateTime.now().timeZoneOffset);
+      }
+      tz.setLocalLocation(resolvedLocation);
 
       const androidInit = AndroidInitializationSettings('@drawable/ic_stat_zad_almumin');
       const darwinInit = DarwinInitializationSettings(

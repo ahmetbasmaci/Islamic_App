@@ -38,7 +38,6 @@ class _KhatmahPageState extends State<KhatmahPage> {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final isDark = context.isDark;
     final primary = context.themeColors.primary;
     final secondary = context.themeColors.secondary;
     final cardColor = AppThemes.cardSurface(context.theme.brightness);
@@ -74,11 +73,7 @@ class _KhatmahPageState extends State<KhatmahPage> {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? const [Color(0xFF1A2A22), Color(0xFF121A16)]
-                          : [primary, const Color(0xFF0E3E2C)],
-                    ),
+                    gradient: AppThemes.heroGradient(context.theme.brightness, primary),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
@@ -359,6 +354,28 @@ class _KhatmahPageState extends State<KhatmahPage> {
                 ),
               ),
               if (plan.isActive) ...[
+                const SizedBox(height: 14),
+                Container(
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: borderColor),
+                  ),
+                  child: SwitchListTile(
+                    value: plan.autoTrackReading,
+                    onChanged: (val) =>
+                        context.read<KhatmahCubit>().setAutoTrackReading(val),
+                    secondary: Icon(Icons.auto_mode_rounded, color: primary),
+                    title: Text(
+                      s.khatmahAutoTrackTitle,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      s.khatmahAutoTrackSubtitle,
+                      style: const TextStyle(fontSize: 11.5),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Row(
                   children: [

@@ -72,6 +72,7 @@ class PrayerBarHelper {
           localeCode: resolvedLocale,
           strings: resolvedStrings,
         ),
+        'locale': resolvedLocale,
       };
       if (forceEnabled != null) {
         args['enabled'] = forceEnabled;

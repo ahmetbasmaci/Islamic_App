@@ -43,6 +43,21 @@ class AppThemes {
   static Color hairlineBorder(Brightness brightness) =>
       brightness == Brightness.dark ? const Color(0xFF2C3530) : const Color(0xFFE5DCC8);
 
+  static Color diffAccent(Brightness brightness) =>
+      brightness == Brightness.dark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+
+  static Color ayahEndAccent(Brightness brightness, Color primary) =>
+      brightness == Brightness.dark ? const Color(0xFFD9B86C) : primary;
+
+  static LinearGradient heroGradient(Brightness brightness, Color primary) =>
+      LinearGradient(
+        begin: AlignmentDirectional.topStart,
+        end: AlignmentDirectional.bottomEnd,
+        colors: brightness == Brightness.dark
+            ? const [Color(0xFF1A2A22), Color(0xFF121A16)]
+            : [primary, const Color(0xFF0E3E2C)],
+      );
+
   static final ThemeData _light = _setTheme(lightColor);
 
   static final ThemeData _dark = _setTheme(darkColor);

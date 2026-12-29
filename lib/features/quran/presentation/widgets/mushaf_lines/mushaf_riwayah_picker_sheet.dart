@@ -578,6 +578,32 @@ class _MushafRiwayahPickerSheetState extends State<MushafRiwayahPickerSheet> {
             );
           }).toList(),
         ),
+        const SizedBox(height: 16),
+        Container(
+          decoration: BoxDecoration(
+            color: context.isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppThemes.hairlineBorder(context.theme.brightness),
+            ),
+          ),
+          child: SwitchListTile(
+            value: state.largeTextMode,
+            onChanged: (_) {
+              HapticFeedback.selectionClick();
+              cubit.toggleLargeTextMode();
+            },
+            secondary: Icon(Icons.format_size_rounded, color: primary),
+            title: Text(
+              s.mushafLargeTextModeTitle,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              s.mushafLargeTextModeSubtitle,
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+        ),
       ],
     );
   }

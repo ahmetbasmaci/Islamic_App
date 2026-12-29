@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
@@ -183,6 +184,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           prev.activeRiwayah != curr.activeRiwayah ||
           prev.compareRiwayah != curr.compareRiwayah ||
           prev.paperTheme != curr.paperTheme ||
+          prev.largeTextMode != curr.largeTextMode ||
           prev.showDiffsWithCounterpart != curr.showDiffsWithCounterpart ||
           prev.memorizationMode != curr.memorizationMode ||
           prev.revealedMemorizationKeys != curr.revealedMemorizationKeys,
@@ -214,54 +216,74 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
                 ? const <String>{}
                 : quranState.markedAyahs.map((a) => '${a.surahNumber}:${a.number}').toSet();
 
-            return ColoredBox(
-              color: pageBg,
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: isOpeningPage ? 10 : 7,
-                  vertical: isOpeningPage ? 6 : 2,
-                ),
-                child: Column(
-                  children: [
-                    _buildTopMetaBar(context, layout, qiraatState),
-                    Expanded(
-                      child: Container(
-                        width: double.infinity,
-                        margin: isOpeningPage
-                            ? const EdgeInsets.symmetric(vertical: 4)
-                            : EdgeInsets.zero,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isOpeningPage ? 14 : 0,
-                          vertical: isOpeningPage ? 16 : 2,
-                        ),
-                        decoration: isOpeningPage
-                            ? BoxDecoration(
-                                border: Border.all(
-                                  color: borderGold.withValues(alpha: 0.9),
-                                  width: 2.0,
-                                ),
-                                borderRadius: BorderRadius.circular(14),
-                              )
-                            : null,
-                        child: LayoutBuilder(
-                          builder: (context, frameConstraints) {
-                            return _buildLinesColumn(
-                              context: context,
-                              layout: layout,
-                              qiraatState: qiraatState,
-                              quranState: quranState,
-                              markedKeys: markedKeys,
-                              isOpeningPage: isOpeningPage,
-                              effectiveIsDark: isDark,
-                              lineMaxWidth: frameConstraints.maxWidth,
-                              frameMaxHeight: frameConstraints.maxHeight,
-                            );
-                          },
+            return Semantics(
+              label: AppStrings.of(context).a11yMushafPageLabel(
+                context.isArabicLang
+                    ? layout.pageNumber.arabicNumber
+                    : '${layout.pageNumber}',
+              ),
+              child: ColoredBox(
+                color: pageBg,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isOpeningPage ? 10 : 7,
+                    vertical: isOpeningPage ? 6 : 2,
+                  ),
+                  child: Column(
+                    children: [
+                      _buildTopMetaBar(context, layout, qiraatState),
+                      Expanded(
+                        child: Container(
+                          width: double.infinity,
+                          margin: isOpeningPage
+                              ? const EdgeInsets.symmetric(vertical: 4)
+                              : EdgeInsets.zero,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: isOpeningPage ? 14 : 0,
+                            vertical: isOpeningPage ? 16 : 2,
+                          ),
+                          decoration: isOpeningPage
+                              ? BoxDecoration(
+                                  border: Border.all(
+                                    color: borderGold.withValues(alpha: 0.9),
+                                    width: 2.0,
+                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                )
+                              : null,
+                          child: LayoutBuilder(
+                            builder: (context, frameConstraints) {
+                              final isPhoneLandscape =
+                                  frameConstraints.maxWidth > frameConstraints.maxHeight &&
+                                      frameConstraints.maxHeight < 460;
+                              if (qiraatState.largeTextMode || isPhoneLandscape) {
+                                return _buildScrollableLargeView(
+                                  context: context,
+                                  layout: layout,
+                                  qiraatState: qiraatState,
+                                  quranState: quranState,
+                                  markedKeys: markedKeys,
+                                  effectiveIsDark: isDark,
+                                );
+                              }
+                              return _buildLinesColumn(
+                                context: context,
+                                layout: layout,
+                                qiraatState: qiraatState,
+                                quranState: quranState,
+                                markedKeys: markedKeys,
+                                isOpeningPage: isOpeningPage,
+                                effectiveIsDark: isDark,
+                                lineMaxWidth: frameConstraints.maxWidth,
+                                frameMaxHeight: frameConstraints.maxHeight,
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                    _buildBottomPageNumber(context, layout),
-                  ],
+                      _buildBottomPageNumber(context, layout, qiraatState),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -281,7 +303,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final isDark = paper.effectiveIsDark(systemIsDark: context.isDark);
     final mutedText = paper.mutedTextColor(isDark: context.isDark);
     final primary = context.themeColors.primary;
-    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final diffAccent = AppThemes.diffAccent(isDark ? Brightness.dark : Brightness.light);
     final juzStr = context.isArabicLang ? layout.juz.arabicNumber : '${layout.juz}';
     final diffCount =
         layout.diffCountForPair(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
@@ -448,7 +470,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final isDark = effectiveIsDark;
     final activeFont = qiraatState.activeProfile.fontFamily;
     final primary = context.themeColors.primary;
-    final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final diffColor = AppThemes.diffAccent(isDark ? Brightness.dark : Brightness.light);
     final metrics = Mushaf15LinePage.computeUniformPageMetrics(
       layout: layout,
       activeRiwayah: qiraatState.activeRiwayah,
@@ -460,7 +482,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       isOpeningPage: isOpeningPage,
     );
     final inkColor = qiraatState.paperTheme.inkColor(isDark: context.isDark);
-    final ayahEndColor = isDark ? const Color(0xFFD9B86C) : primary;
+    final ayahEndColor = AppThemes.ayahEndAccent(isDark ? Brightness.dark : Brightness.light, primary);
     final inkShadow = Shadow(
       offset: const Offset(0.32, 0.16),
       blurRadius: 0.0,
@@ -572,7 +594,9 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final hasMarked = markedKeys.isNotEmpty;
     final isShortLine = line.isCentered || (isSurahClosingLine && line.words.length <= 4);
 
+    final isDark = qiraatState.paperTheme.effectiveIsDark(systemIsDark: context.isDark);
     final wordWidgets = <Widget>[];
+    final wordIndexMap = <MushafWord?>[];
     final highlightRuns = <_WordHighlightSpec?>[];
     bool hasContinuousHighlight = false;
 
@@ -603,14 +627,14 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
 
       if (isMasked) {
         final maskFill = context.themeColors.primary.withValues(
-          alpha: context.isDark ? 0.22 : 0.13,
+          alpha: isDark ? 0.24 : 0.13,
         );
         wordWidget = DecoratedBox(
           decoration: BoxDecoration(
             color: maskFill,
             borderRadius: BorderRadius.circular(6),
             border: Border.all(
-              color: context.themeColors.primary.withValues(alpha: 0.25),
+              color: context.themeColors.primary.withValues(alpha: isDark ? 0.42 : 0.25),
               width: 0.7,
             ),
           ),
@@ -648,6 +672,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       }
 
       wordWidgets.add(wordWidget);
+      wordIndexMap.add(word);
       if (isSelectedAyah || isMarkedAyah) {
         hasContinuousHighlight = true;
         highlightRuns.add(
@@ -662,6 +687,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
 
       if (isShortLine && i < line.words.length - 1) {
         wordWidgets.add(const SizedBox(width: 5));
+        wordIndexMap.add(null);
         final nextWord = line.words[i + 1];
         final sameAyahAsNext =
             nextWord.surahNumber == word.surahNumber && nextWord.ayahNumber == word.ayahNumber;
@@ -678,7 +704,9 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       }
     }
 
+    final rowKey = GlobalKey();
     Widget lineRow = Row(
+      key: rowKey,
       textDirection: TextDirection.rtl,
       mainAxisAlignment:
           isShortLine ? MainAxisAlignment.center : MainAxisAlignment.spaceBetween,
@@ -716,12 +744,18 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
-        final tappedWord = _hitTestWordInLine(
-          line: line,
-          localDx: details.localPosition.dx,
-          lineWidth: lineMaxWidth,
-          activeRiwayah: qiraatState.activeRiwayah,
-        );
+        final tappedWord = _hitTestWordExact(
+              rowKey: rowKey,
+              wordIndexMap: wordIndexMap,
+              globalPosition: details.globalPosition,
+            ) ??
+            _hitTestWordInLine(
+              line: line,
+              localDx: details.localPosition.dx,
+              lineWidth: lineMaxWidth,
+              activeRiwayah: qiraatState.activeRiwayah,
+              isShortLine: isShortLine,
+            );
         if (tappedWord == null) {
           context.read<QuranCubit>().pagePressed();
           return;
@@ -737,12 +771,18 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
         );
       },
       onLongPressStart: (details) {
-        final tappedWord = _hitTestWordInLine(
-          line: line,
-          localDx: details.localPosition.dx,
-          lineWidth: lineMaxWidth,
-          activeRiwayah: qiraatState.activeRiwayah,
-        );
+        final tappedWord = _hitTestWordExact(
+              rowKey: rowKey,
+              wordIndexMap: wordIndexMap,
+              globalPosition: details.globalPosition,
+            ) ??
+            _hitTestWordInLine(
+              line: line,
+              localDx: details.localPosition.dx,
+              lineWidth: lineMaxWidth,
+              activeRiwayah: qiraatState.activeRiwayah,
+              isShortLine: isShortLine,
+            );
         if (tappedWord != null) {
           _openAyahSheet(
             context: context,
@@ -756,22 +796,208 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     );
   }
 
-  /// Resolves which MushafWord in an RTL line corresponds to a tap position without
-  /// allocating 200+ individual GestureDetectors per page.
+  /// Scrollable large-font view used automatically in phone landscape mode
+  /// and when the user enables Large Readable Mode for comfort.
+  Widget _buildScrollableLargeView({
+    required BuildContext context,
+    required MushafPageLayout layout,
+    required MushafQiraatState qiraatState,
+    required QuranState quranState,
+    required Set<String> markedKeys,
+    required bool effectiveIsDark,
+  }) {
+    final activeFont = qiraatState.activeProfile.fontFamily;
+    final inkColor = qiraatState.paperTheme.inkColor(isDark: context.isDark);
+    final primary = context.themeColors.primary;
+    final ayahEndColor = AppThemes.ayahEndAccent(
+      effectiveIsDark ? Brightness.dark : Brightness.light,
+      primary,
+    );
+    final diffColor = AppThemes.diffAccent(
+      effectiveIsDark ? Brightness.dark : Brightness.light,
+    );
+
+    final baseStyle = TextStyle(
+      fontFamily: activeFont,
+      fontSize: 27,
+      height: 1.9,
+      color: inkColor,
+    );
+
+    final blocks = <Widget>[];
+    final currentAyahWords = <MushafWord>[];
+
+    void flushAyah() {
+      if (currentAyahWords.isEmpty) return;
+      final firstWord = currentAyahWords.first;
+      final isSelected = quranState.selectedAyah.page == widget.page &&
+          quranState.selectedAyah.surahNumber == firstWord.surahNumber &&
+          quranState.selectedAyah.number == firstWord.ayahNumber;
+      final spans = <InlineSpan>[];
+      for (final w in currentAyahWords) {
+        final txt = w.textFor(qiraatState.activeRiwayah);
+        if (txt.isEmpty) continue;
+        final masked = qiraatState.isWordMasked(w);
+        final isDiff = !masked &&
+            qiraatState.showDiffsWithCounterpart &&
+            w.hasDiffBetween(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
+        spans.add(
+          TextSpan(
+            text: '$txt ',
+            style: baseStyle.copyWith(
+              color: masked
+                  ? Colors.transparent
+                  : (w.isAyahEnd
+                      ? ayahEndColor
+                      : (isDiff ? diffColor : inkColor)),
+              backgroundColor: masked
+                  ? primary.withValues(alpha: effectiveIsDark ? 0.25 : 0.14)
+                  : (isDiff
+                      ? diffColor.withValues(alpha: effectiveIsDark ? 0.2 : 0.1)
+                      : null),
+            ),
+          ),
+        );
+      }
+      blocks.add(
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (qiraatState.isMemorizationActive) {
+              HapticFeedback.selectionClick();
+              context.read<MushafQiraatCubit>().toggleRevealMemorizationWord(firstWord);
+            } else {
+              _openAyahSheet(
+                context: context,
+                word: firstWord,
+                layout: layout,
+                activeRiwayah: qiraatState.activeRiwayah,
+              );
+            }
+          },
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? primary.withValues(alpha: effectiveIsDark ? 0.24 : 0.12)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: RichText(
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.justify,
+              text: TextSpan(children: spans),
+            ),
+          ),
+        ),
+      );
+      currentAyahWords.clear();
+    }
+
+    for (final line in layout.lines) {
+      if (line.lineType == MushafLineType.surahHeader) {
+        flushAyah();
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: MushafSurahHeaderBanner(surahNameAr: line.surahNameAr),
+          ),
+        );
+      } else if (line.lineType == MushafLineType.basmalah) {
+        flushAyah();
+        blocks.add(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: MushafBasmalahLine(fontFamily: activeFont, fontSize: 25),
+          ),
+        );
+      } else {
+        for (final w in line.words) {
+          currentAyahWords.add(w);
+          if (w.isAyahEnd) flushAyah();
+        }
+      }
+    }
+    flushAyah();
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: blocks,
+      ),
+    );
+  }
+
+  /// Pixel-exact hit-testing against the laid-out `RenderFlex` child rects so
+  /// tapping any word (including centered short lines like Al-Fatihah) selects
+  /// the exact word under the user's finger.
+  MushafWord? _hitTestWordExact({
+    required GlobalKey rowKey,
+    required List<MushafWord?> wordIndexMap,
+    required Offset globalPosition,
+  }) {
+    final renderObj = rowKey.currentContext?.findRenderObject();
+    if (renderObj is! RenderFlex || !renderObj.hasSize) return null;
+
+    final localPt = renderObj.globalToLocal(globalPosition);
+    RenderBox? child = renderObj.firstChild;
+    int idx = 0;
+    MushafWord? nearest;
+    double nearestDist = double.infinity;
+
+    while (child != null && idx < wordIndexMap.length) {
+      final pd = child.parentData as FlexParentData;
+      final word = wordIndexMap[idx];
+      if (word != null) {
+        final rect = Rect.fromLTWH(
+          pd.offset.dx,
+          pd.offset.dy,
+          child.size.width,
+          child.size.height,
+        );
+        if (rect.inflate(3).contains(localPt)) {
+          return word;
+        }
+        final centerX = rect.center.dx;
+        final dx = (localPt.dx - centerX).abs();
+        if (dx < nearestDist && dx <= 28) {
+          nearestDist = dx;
+          nearest = word;
+        }
+      }
+      child = pd.nextSibling;
+      idx++;
+    }
+    return nearest;
+  }
+
+  /// Fallback proportional word hit-testing if RenderFlex isn't mounted yet.
   MushafWord? _hitTestWordInLine({
     required MushafLine line,
     required double localDx,
     required double lineWidth,
     required QiraahRiwayah activeRiwayah,
+    bool isShortLine = false,
   }) {
     if (line.words.isEmpty || lineWidth <= 0) return null;
+    if (isShortLine && (localDx < lineWidth * 0.1 || localDx > lineWidth * 0.9)) {
+      return null;
+    }
     if (line.words.length == 1) return line.words.first;
 
     final rtlRatio = ((lineWidth - localDx) / lineWidth).clamp(0.0, 1.0);
     double totalWeight = 0;
     final weights = <double>[];
     for (final w in line.words) {
-      final weight = w.textFor(activeRiwayah).length.toDouble() + 2.0;
+      final cleanLen = w
+          .textFor(activeRiwayah)
+          .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
+          .length;
+      final weight = cleanLen.toDouble() + 1.5;
       weights.add(weight);
       totalWeight += weight;
     }
@@ -855,16 +1081,22 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     );
   }
 
-  Widget _buildBottomPageNumber(BuildContext context, MushafPageLayout layout) {
-    final isDark = context.isDark;
-    final mutedText = isDark ? const Color(0xFFB8B2A3) : const Color(0xFF5D5340);
+  Widget _buildBottomPageNumber(
+    BuildContext context,
+    MushafPageLayout layout,
+    MushafQiraatState qiraatState,
+  ) {
+    final mutedText = qiraatState.paperTheme.mutedTextColor(isDark: context.isDark);
+    final pageText = context.isArabicLang
+        ? layout.pageNumber.arabicNumber
+        : '${layout.pageNumber}';
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => context.read<QuranCubit>().toggleTopFooterPart(),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 2),
         child: Text(
-          layout.pageNumber.arabicNumber,
+          pageText,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,

@@ -91,6 +91,9 @@ class MainActivity : AudioServiceActivity() {
                         openExactAlarmSettings()
                         result.success(true)
                     }
+                    "getDeviceTimeZone" -> {
+                        result.success(java.util.TimeZone.getDefault().id)
+                    }
                     "openEmailComposer" -> {
                         val to = call.argument<String>("to") ?: ""
                         val subject = call.argument<String>("subject") ?: ""
@@ -112,6 +115,7 @@ class MainActivity : AudioServiceActivity() {
                         val maghrib = call.argument<String>("maghrib") ?: "18:00"
                         val isha = call.argument<String>("isha") ?: "19:30"
                         val hijri = call.argument<String>("hijri") ?: ""
+                        val locale = call.argument<String>("locale") ?: "ar"
                         val enabled = call.argument<Boolean>("enabled") ?: PrayerBarService.isEnabled(this)
                         PrayerBarService.saveSchedule(
                             context = this,
@@ -123,6 +127,7 @@ class MainActivity : AudioServiceActivity() {
                             isha = isha,
                             hijri = hijri,
                             enabled = enabled,
+                            locale = locale,
                         )
                         PrayerBarService.startOrUpdate(this)
                         result.success(true)

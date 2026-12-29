@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
@@ -68,11 +69,27 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
     final subject = strings.appSupportEmailSubject(topicLabel, name);
     final body = strings.appSupportEmailBody(message, name, topicLabel);
 
-    final opened = await DevicePowerHelper.openEmailComposer(
-      to: AppConstants.developerEmail,
-      subject: subject,
-      body: body,
+    final mailtoUri = Uri(
+      scheme: 'mailto',
+      path: AppConstants.developerEmail,
+      query:
+          'subject=${Uri.encodeComponent(subject)}&body=${Uri.encodeComponent(body)}',
     );
+
+    bool opened = false;
+    try {
+      opened = await launchUrl(mailtoUri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+
+    if (!opened) {
+      opened = await DevicePowerHelper.openEmailComposer(
+        to: AppConstants.developerEmail,
+        subject: subject,
+        body: body,
+      );
+    }
 
     if (!mounted) return;
     setState(() => _sending = false);
@@ -81,8 +98,50 @@ class _AppDeveloperPageState extends State<AppDeveloperPage> {
       _messageCtrl.clear();
       ToatsHelper.show(strings.appSupportEmailOpened);
     } else {
-      ToatsHelper.showError(strings.appSupportEmailUnavailable);
+      await _showEmailFallbackDialog(strings);
     }
+  }
+
+  Future<void> _showEmailFallbackDialog(AppStrings strings) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: Text(strings.appSupportEmailFallbackTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(strings.appSupportEmailFallbackBody),
+            const SizedBox(height: 12),
+            SelectableText(
+              AppConstants.developerEmail,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: context.themeColors.primary,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(strings.cancel),
+          ),
+          ElevatedButton.icon(
+            onPressed: () async {
+              await Clipboard.setData(
+                const ClipboardData(text: AppConstants.developerEmail),
+              );
+              if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
+              ToatsHelper.showSuccess(strings.appSupportEmailCopiedToast);
+            },
+            icon: const Icon(Icons.copy_rounded, size: 18),
+            label: Text(strings.appSupportCopyEmailButton),
+          ),
+        ],
+      ),
+    );
   }
 
   @override

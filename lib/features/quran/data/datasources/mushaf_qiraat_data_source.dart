@@ -1,5 +1,6 @@
 import 'dart:collection';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -59,6 +60,7 @@ abstract class IMushafQiraatDataSource {
     bool tafseerOnly = false,
     int limit = 60,
   });
+  Future<Map<String, Object?>?> getRandomHadithRow();
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber);
   QiraahRiwayah getSavedRiwayah();
   Future<void> saveRiwayah(QiraahRiwayah riwayah);
@@ -68,15 +70,18 @@ abstract class IMushafQiraatDataSource {
   Future<void> saveShowQiraatDiffs(bool showDiffs);
   MushafPaperTheme getSavedPaperTheme();
   Future<void> savePaperTheme(MushafPaperTheme theme);
+  bool getSavedLargeTextMode();
+  Future<void> saveLargeTextMode(bool enabled);
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v6.db';
+  static const String _dbFileName = 'mushaf_qiraat_v7.db';
   static const List<String> _legacyDbFileNames = [
     'mushaf_qiraat_v2.db',
     'mushaf_qiraat_v3.db',
     'mushaf_qiraat_v4.db',
     'mushaf_qiraat_v5.db',
+    'mushaf_qiraat_v6.db',
   ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(
@@ -309,10 +314,12 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
       secondary: secondary,
       bit: bit,
       surahNumber: surahNumber,
-      limit: surahNumber == null ? 250 : null,
     );
   }
 
+  /// Single-query aggregation (zero N+1 queries, no arbitrary 250-row cap).
+  /// Uses a subquery ordered by `word_index_in_ayah` so `GROUP_CONCAT` preserves
+  /// exact word order inside every ayah across all 6 riwayah pairs.
   Future<List<AyahDiffSummary>> _queryPairAyahDiffs({
     required Database db,
     required QiraahRiwayah primary,
@@ -322,75 +329,99 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
     int? surahNumber,
     int? limit,
   }) async {
-    final pCol = RiwayahCatalog.dbColumnFor(primary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
-    final sCol = RiwayahCatalog.dbColumnFor(secondary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+    final pCol = RiwayahCatalog.dbColumnFor(primary)
+        .replaceAll('hafs_text', 'w.hafs_text')
+        .replaceAll('shubah_text', 'w.shubah_text')
+        .replaceAll('warsh_text', 'w.warsh_text')
+        .replaceAll('qalun_text', 'w.qalun_text');
+    final sCol = RiwayahCatalog.dbColumnFor(secondary)
+        .replaceAll('hafs_text', 'w.hafs_text')
+        .replaceAll('shubah_text', 'w.shubah_text')
+        .replaceAll('warsh_text', 'w.warsh_text')
+        .replaceAll('qalun_text', 'w.qalun_text');
 
-    final filters = <String>['w.is_ayah_end = 0', '(w.diff_mask & ?) != 0'];
+    final innerWhere = <String>['w.is_ayah_end = 0'];
     final args = <Object?>[bit];
     if (pageNumber != null) {
-      filters.add('w.page = ?');
+      innerWhere.add(
+        '(w.surah_number, w.ayah_number) IN ('
+        'SELECT DISTINCT d.surah_number, d.ayah_number '
+        'FROM mushaf_words d '
+        'WHERE d.page = ? AND (d.diff_mask & ?) != 0 AND d.is_ayah_end = 0'
+        ')',
+      );
       args.add(pageNumber);
-    }
-    if (surahNumber != null) {
-      filters.add('w.surah_number = ?');
+      args.add(bit);
+    } else if (surahNumber != null) {
+      innerWhere.add('w.surah_number = ?');
       args.add(surahNumber);
+    } else {
+      innerWhere.add(
+        '(w.surah_number, w.ayah_number) IN ('
+        'SELECT DISTINCT d.surah_number, d.ayah_number '
+        'FROM mushaf_words d '
+        'WHERE (d.diff_mask & ?) != 0 AND d.is_ayah_end = 0'
+        ')',
+      );
+      args.add(bit);
     }
     final limitSql = limit != null ? 'LIMIT $limit' : '';
 
-    final diffAyahRows = await db.rawQuery(
+    final rows = await db.rawQuery(
       '''
-      SELECT w.surah_number, w.ayah_number, MIN(w.page) AS page, COUNT(*) AS diff_count
-      FROM mushaf_words w
-      WHERE ${filters.join(' AND ')}
-      GROUP BY w.surah_number, w.ayah_number
-      ORDER BY w.surah_number ASC, w.ayah_number ASC
+      SELECT
+        sub.surah_number,
+        sub.ayah_number,
+        MIN(sub.page) AS page,
+        SUM(CASE WHEN (sub.diff_mask & ?) != 0 THEN 1 ELSE 0 END) AS diff_count,
+        GROUP_CONCAT(sub.p_tok, ' ') AS primary_ayah,
+        GROUP_CONCAT(sub.s_tok, ' ') AS secondary_ayah
+      FROM (
+        SELECT
+          w.surah_number,
+          w.ayah_number,
+          w.page,
+          w.diff_mask,
+          $pCol AS p_tok,
+          $sCol AS s_tok
+        FROM mushaf_words w
+        WHERE ${innerWhere.join(' AND ')}
+        ORDER BY w.surah_number ASC, w.ayah_number ASC, w.word_index_in_ayah ASC
+      ) sub
+      GROUP BY sub.surah_number, sub.ayah_number
+      HAVING diff_count > 0
+      ORDER BY sub.surah_number ASC, sub.ayah_number ASC
       $limitSql
       ''',
       args,
     );
-    if (diffAyahRows.isEmpty) return const [];
+    if (rows.isEmpty) return const [];
 
     final surahNames = await _getSurahNames(db);
-    final results = <AyahDiffSummary>[];
-    for (final row in diffAyahRows) {
+    return rows.map((row) {
       final sn = row['surah_number'] as int;
       final an = row['ayah_number'] as int;
       final pg = row['page'] as int;
       final cnt = row['diff_count'] as int;
-      final wordRows = await db.rawQuery(
-        '''
-        SELECT $pCol AS p_tok, $sCol AS s_tok
-        FROM mushaf_words w
-        WHERE w.surah_number = ? AND w.ayah_number = ? AND w.is_ayah_end = 0
-        ORDER BY w.word_index_in_ayah ASC
-        ''',
-        [sn, an],
+      final pText = ((row['primary_ayah'] as String?) ?? '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      final sText = ((row['secondary_ayah'] as String?) ?? '')
+          .replaceAll(RegExp(r'\s+'), ' ')
+          .trim();
+      return AyahDiffSummary.pair(
+        surahNumber: sn,
+        surahNameAr: surahNames[sn] ?? '',
+        ayahNumber: an,
+        page: pg,
+        juz: _fallbackJuzForPage(pg),
+        primaryAyah: pText,
+        secondaryAyah: sText,
+        primaryRiwayah: primary,
+        secondaryRiwayah: secondary,
+        diffCount: cnt,
       );
-      final pText = wordRows
-          .map((e) => (e['p_tok'] as String?) ?? '')
-          .where((e) => e.isNotEmpty)
-          .join(' ');
-      final sText = wordRows
-          .map((e) => (e['s_tok'] as String?) ?? '')
-          .where((e) => e.isNotEmpty)
-          .join(' ');
-
-      results.add(
-        AyahDiffSummary.pair(
-          surahNumber: sn,
-          surahNameAr: surahNames[sn] ?? '',
-          ayahNumber: an,
-          page: pg,
-          juz: _fallbackJuzForPage(pg),
-          primaryAyah: pText,
-          secondaryAyah: sText,
-          primaryRiwayah: primary,
-          secondaryRiwayah: secondary,
-          diffCount: cnt,
-        ),
-      );
-    }
-    return results;
+    }).toList(growable: false);
   }
 
   @override
@@ -473,6 +504,28 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
     return rows
         .map((r) => WordDiffEntry.fromMap(r, primaryRiwayah: primary, secondaryRiwayah: secondary))
         .toList();
+  }
+
+  int? _hadithCountCache;
+
+  @override
+  Future<Map<String, Object?>?> getRandomHadithRow() async {
+    try {
+      final db = await _getDatabase();
+      _hadithCountCache ??= Sqflite.firstIntValue(
+        await db.rawQuery('SELECT COUNT(*) FROM hadiths'),
+      );
+      final count = _hadithCountCache ?? 0;
+      if (count <= 0) return null;
+      final offset = Random().nextInt(count);
+      final rows = await db.rawQuery(
+        'SELECT book_name, chapter_name, hadith_number, sanad, text FROM hadiths LIMIT 1 OFFSET ?',
+        [offset],
+      );
+      return rows.isEmpty ? null : rows.first;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -616,6 +669,16 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   @override
   Future<void> savePaperTheme(MushafPaperTheme theme) async {
     await _localStorage.write(AppStorageKeys.mushafPaperTheme, theme.name);
+  }
+
+  @override
+  bool getSavedLargeTextMode() {
+    return _localStorage.read<bool>(AppStorageKeys.mushafLargeTextMode) ?? false;
+  }
+
+  @override
+  Future<void> saveLargeTextMode(bool enabled) async {
+    await _localStorage.write(AppStorageKeys.mushafLargeTextMode, enabled);
   }
 
   MushafLineType _parseLineType(String raw) {

@@ -186,6 +186,18 @@ class DevicePowerHelper {
     } catch (_) {}
   }
 
+  /// Returns the OS IANA timezone identifier (e.g. `Europe/Istanbul`) on both
+  /// Android and iOS so scheduled alarms stay DST-safe.
+  static Future<String?> getDeviceTimeZone() async {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return null;
+    try {
+      final id = await _channel.invokeMethod<String>('getDeviceTimeZone');
+      return (id != null && id.trim().isNotEmpty) ? id.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Opens the device's default email app pre-filled with recipient, subject, and body.
   static Future<bool> openEmailComposer({
     required String to,

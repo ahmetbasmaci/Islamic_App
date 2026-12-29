@@ -11,13 +11,12 @@ import java.util.Calendar
 
 /**
  * Native Android Home Screen Widget ("زاد اليوم ومواقيت الصلاة").
- * Displays Hijri date, current/next prayer countdown (including 20-minute post-Adhan elapsed),
- * compact 5-prayer schedule highlighting the active/upcoming slot, and a daily rotating zikr/ayah.
+ * Localized automatically across AR / EN / TR using the app's active locale.
  */
 class ZadPrayerHomeWidgetProvider : AppWidgetProvider() {
 
     companion object {
-        private val DAILY_ZIKRS = arrayOf(
+        private val DAILY_ZIKRS_AR = arrayOf(
             "﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾",
             "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
             "﴿فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ﴾",
@@ -30,6 +29,24 @@ class ZadPrayerHomeWidgetProvider : AppWidgetProvider() {
             "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ",
             "﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً﴾",
             "اللَّهُمَّ أَعِنِّي عَلَى ذِكْرِكَ وَشُكْرِكَ وَحُسْنِ عِبَادَتِكَ",
+        )
+
+        private val DAILY_ZIKRS_EN = arrayOf(
+            "Verily, in the remembrance of Allah do hearts find rest.",
+            "Glory be to Allah and praise Him; Glory be to Allah the Almighty.",
+            "So remember Me; I will remember you.",
+            "Verily, with hardship comes ease.",
+            "Sufficient for us is Allah, and He is the best Disposer of affairs.",
+            "And whoever relies upon Allah — He is sufficient for him.",
+        )
+
+        private val DAILY_ZIKRS_TR = arrayOf(
+            "Bilesiniz ki, kalpler ancak Allah'ı anmakla huzur bulur.",
+            "Sübhanallahi ve bihamdihi, Sübhanallahil azim.",
+            "Beni anın ki, ben de sizi anayım.",
+            "Şüphesiz zorlukla beraber bir kolaylık vardır.",
+            "Allah bize yeter, O ne güzel vekildir.",
+            "Kim Allah'a tevekkül ederse, O kendisine yeter.",
         )
 
         fun updateAllWidgets(context: Context) {
@@ -51,16 +68,31 @@ class ZadPrayerHomeWidgetProvider : AppWidgetProvider() {
             val snap = PrayerBarService.computeSnapshot(context)
             val views = RemoteViews(context.packageName, R.layout.widget_home_prayer)
 
+            val brandName = when (snap.locale) {
+                "en", "tr" -> "Zad Al-Mumin"
+                else -> "زاد المؤمن"
+            }
+            views.setTextViewText(R.id.tv_widget_brand, brandName)
             views.setTextViewText(R.id.tv_widget_hijri, snap.hijriLabel)
             views.setTextViewText(R.id.tv_widget_headline, snap.headline)
             views.setTextViewText(R.id.tv_widget_countdown, snap.badgeText)
 
-            views.setTextViewText(R.id.w_time_fajr, PrayerBarService.toArabicDigits(snap.fajr))
-            views.setTextViewText(R.id.w_time_sunrise, PrayerBarService.toArabicDigits(snap.sunrise))
-            views.setTextViewText(R.id.w_time_duhr, PrayerBarService.toArabicDigits(snap.duhr))
-            views.setTextViewText(R.id.w_time_asr, PrayerBarService.toArabicDigits(snap.asr))
-            views.setTextViewText(R.id.w_time_maghrib, PrayerBarService.toArabicDigits(snap.maghrib))
-            views.setTextViewText(R.id.w_time_isha, PrayerBarService.toArabicDigits(snap.isha))
+            views.setTextViewText(R.id.w_time_fajr, PrayerBarService.formatDigits(snap.fajr, snap.locale))
+            views.setTextViewText(R.id.w_time_sunrise, PrayerBarService.formatDigits(snap.sunrise, snap.locale))
+            views.setTextViewText(R.id.w_time_duhr, PrayerBarService.formatDigits(snap.duhr, snap.locale))
+            views.setTextViewText(R.id.w_time_asr, PrayerBarService.formatDigits(snap.asr, snap.locale))
+            views.setTextViewText(R.id.w_time_maghrib, PrayerBarService.formatDigits(snap.maghrib, snap.locale))
+            views.setTextViewText(R.id.w_time_isha, PrayerBarService.formatDigits(snap.isha, snap.locale))
+
+            val lbls = snap.prayerLabels.ifEmpty { PrayerBarService.prayerNamesFor(snap.locale) }
+            if (lbls.size >= 6) {
+                views.setTextViewText(R.id.w_label_fajr, lbls[0])
+                views.setTextViewText(R.id.w_label_sunrise, lbls[1])
+                views.setTextViewText(R.id.w_label_duhr, lbls[2])
+                views.setTextViewText(R.id.w_label_asr, lbls[3])
+                views.setTextViewText(R.id.w_label_maghrib, lbls[4])
+                views.setTextViewText(R.id.w_label_isha, lbls[5])
+            }
 
             val slotIds = intArrayOf(
                 R.id.w_slot_fajr,
@@ -80,8 +112,12 @@ class ZadPrayerHomeWidgetProvider : AppWidgetProvider() {
             }
 
             val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
-            val zikr = DAILY_ZIKRS[dayOfYear % DAILY_ZIKRS.size]
-            views.setTextViewText(R.id.tv_widget_daily_zikr, zikr)
+            val zikrs = when (snap.locale) {
+                "en" -> DAILY_ZIKRS_EN
+                "tr" -> DAILY_ZIKRS_TR
+                else -> DAILY_ZIKRS_AR
+            }
+            views.setTextViewText(R.id.tv_widget_daily_zikr, zikrs[dayOfYear % zikrs.size])
 
             val launchIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP

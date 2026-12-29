@@ -92,6 +92,7 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_label_fajr"
                 style="@style/TextAppearance.Compat.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -124,6 +125,7 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_label_sunrise"
                 style="@style/TextAppearance.Compat.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -156,6 +158,7 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_label_duhr"
                 style="@style/TextAppearance.Compat.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -188,6 +191,7 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_label_asr"
                 style="@style/TextAppearance.Compat.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -220,6 +224,7 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_label_maghrib"
                 style="@style/TextAppearance.Compat.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -251,6 +256,7 @@
             android:paddingBottom="4dp">
 
             <TextView
+                android:id="@+id/tv_label_isha"
                 style="@style/TextAppearance.Compat.Notification.Info"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

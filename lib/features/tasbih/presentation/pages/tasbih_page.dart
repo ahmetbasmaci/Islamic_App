@@ -335,23 +335,46 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
           // Active Phrase Banner
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
-            child: Text(
-              _phrases[_selectedIndex],
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
-                height: 1.5,
-                color: onBg,
-              ),
+            child: Column(
+              children: [
+                Text(
+                  _phrases[_selectedIndex],
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 23,
+                    fontWeight: FontWeight.w800,
+                    height: 1.5,
+                    color: onBg,
+                  ),
+                ),
+                if (locale != 'ar' && _selectedIndex < _defaultPhrases.length) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    _defaultPhraseSubtitle(s, _selectedIndex),
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: onBg.withValues(alpha: 0.65),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
 
           // Tactile Giant Circular Counter
           Expanded(
             child: Center(
-              child: GestureDetector(
-                onTap: _onTapCounter,
+              child: Semantics(
+                button: true,
+                label: s.a11yTasbihCounterLabel(
+                  _phrases[_selectedIndex],
+                  _currentCount.localizedNumber(locale),
+                  _target > 0 ? _target.localizedNumber(locale) : '∞',
+                ),
+                child: GestureDetector(
+                  onTap: _onTapCounter,
                 child: ScaleTransition(
                   scale: _pulseScale,
                   child: SizedBox(
@@ -448,6 +471,7 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
                     ),
                   ),
                 ),
+                ),
               ),
             ),
           ),
@@ -491,6 +515,29 @@ class _TasbihPageState extends State<TasbihPage> with SingleTickerProviderStateM
         ],
       ),
     );
+  }
+
+  String _defaultPhraseSubtitle(AppStrings s, int index) {
+    switch (index) {
+      case 0:
+        return s.tasbihPhrase0Subtitle;
+      case 1:
+        return s.tasbihPhrase1Subtitle;
+      case 2:
+        return s.tasbihPhrase2Subtitle;
+      case 3:
+        return s.tasbihPhrase3Subtitle;
+      case 4:
+        return s.tasbihPhrase4Subtitle;
+      case 5:
+        return s.tasbihPhrase5Subtitle;
+      case 6:
+        return s.tasbihPhrase6Subtitle;
+      case 7:
+        return s.tasbihPhrase7Subtitle;
+      default:
+        return '';
+    }
   }
 
   Widget _targetPill({

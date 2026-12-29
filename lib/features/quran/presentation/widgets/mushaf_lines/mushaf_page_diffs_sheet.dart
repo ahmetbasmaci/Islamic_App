@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../domain/entities/mushaf_page_layout.dart';
@@ -63,8 +64,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final isDark = context.isDark;
-    final sheetBg = isDark ? const Color(0xFF1F2428) : const Color(0xFFFFFCF5);
+    final sheetBg = AppThemes.cardSurface(context.theme.brightness);
     final primary = context.themeColors.primary;
     final qState = context.watch<MushafQiraatCubit>().state;
     final activeRiwayah = qState.activeRiwayah;
@@ -193,7 +193,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
     final s = AppStrings.of(context);
     final isDark = context.isDark;
     final primary = context.themeColors.primary;
-    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final diffAccent = AppThemes.diffAccent(context.theme.brightness);
 
     final activeProfile = RiwayahCatalog.byType(activeRiwayah);
     final counterpartProfile = RiwayahCatalog.byType(compareRiwayah);

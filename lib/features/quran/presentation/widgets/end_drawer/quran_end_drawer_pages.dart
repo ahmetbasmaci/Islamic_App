@@ -5,15 +5,26 @@ import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
 
-class QuranEndDrawerPages extends StatelessWidget {
+class QuranEndDrawerPages extends StatefulWidget {
   const QuranEndDrawerPages({super.key});
+
+  @override
+  State<QuranEndDrawerPages> createState() => _QuranEndDrawerPagesState();
+}
+
+class _QuranEndDrawerPagesState extends State<QuranEndDrawerPages> {
+  BookmarkCategory? _selectedFilter;
+
+  String _fmtNum(BuildContext context, int n) =>
+      context.isArabicLang ? n.arabicNumber : '$n';
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
       child: BlocBuilder<QuranCubit, QuranState>(
         buildWhen: (prev, curr) =>
-            prev.markedPages != curr.markedPages || prev.markedAyahs != curr.markedAyahs,
+            prev.markedPages != curr.markedPages ||
+            prev.markedAyahs != curr.markedAyahs,
         builder: (context, state) {
           final markedPages = state.markedPages;
           final markedAyahs = state.markedAyahs;
@@ -30,9 +41,6 @@ class QuranEndDrawerPages extends StatelessWidget {
     );
   }
 
-  String _fmtNum(BuildContext context, int n) =>
-      context.isArabicLang ? n.arabicNumber : '$n';
-
   Widget _markedPagesList(BuildContext context, List<MarkedPage> markedPages) {
     final s = AppStrings.of(context);
     if (markedPages.isEmpty) {
@@ -44,29 +52,98 @@ class QuranEndDrawerPages extends StatelessWidget {
       );
     }
 
-    return QuranEndDrawerPageBodyItem(
-      itemsCount: markedPages.length,
-      itemChild: (int index) {
-        final item = markedPages[index];
-        final cleanSurah = item.surahName.removeTashkil.trim();
-        final bareSurah = cleanSurah.startsWith('سورة ')
-            ? cleanSurah.substring(5).trim()
-            : cleanSurah;
-        final pageStr = _fmtNum(context, item.pageNumber);
-        final juzStr = _fmtNum(context, item.juz);
-        final surahTitle = cleanSurah.isEmpty
-            ? s.quranPageNumberLabel(pageStr)
-            : s.quranSurahPrefix(bareSurah);
+    final isDark = context.isDark;
+    final filtered = _selectedFilter == null
+        ? markedPages
+        : markedPages.where((p) => p.category == _selectedFilter).toList();
 
-        return QuranEndDrawerMarkedItemListTile(
-          title: surahTitle,
-          subtitle: s.quranJuzNumber(juzStr),
-          pageBadge: s.quranPageShortBadge(pageStr),
-          isAyah: false,
-          onTap: () => context.read<QuranCubit>().openBookmarkedPage(item.pageNumber),
-          onRemove: () => context.read<QuranCubit>().removeMarkedPage(item.pageNumber),
-        );
-      },
+    return Column(
+      children: [
+        SizedBox(
+          height: 40,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+            children: [
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: ChoiceChip(
+                  visualDensity: VisualDensity.compact,
+                  selected: _selectedFilter == null,
+                  label: Text(
+                    s.bookmarkFilterAll,
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                  ),
+                  onSelected: (_) => setState(() => _selectedFilter = null),
+                ),
+              ),
+              ...BookmarkCategory.values.map((cat) {
+                final catColor = cat.color(isDark: isDark);
+                final selected = _selectedFilter == cat;
+                return Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    visualDensity: VisualDensity.compact,
+                    selected: selected,
+                    selectedColor: catColor.withValues(alpha: 0.2),
+                    avatar: Icon(cat.icon, size: 14, color: catColor),
+                    label: Text(
+                      cat.localizedLabel(s),
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                        color: selected ? catColor : null,
+                      ),
+                    ),
+                    onSelected: (_) => setState(
+                      () => _selectedFilter = selected ? null : cat,
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: filtered.isEmpty
+              ? _emptyState(
+                  context,
+                  icon: Icons.bookmark_border_rounded,
+                  title: s.quranNoSavedPages,
+                  subtitle: s.quranNoSavedPagesHint,
+                )
+              : QuranEndDrawerPageBodyItem(
+                  itemsCount: filtered.length,
+                  itemChild: (int index) {
+                    final item = filtered[index];
+                    final cleanSurah = item.surahName.removeTashkil.trim();
+                    final bareSurah = cleanSurah.startsWith('سورة ')
+                        ? cleanSurah.substring(5).trim()
+                        : cleanSurah;
+                    final pageStr = _fmtNum(context, item.pageNumber);
+                    final juzStr = _fmtNum(context, item.juz);
+                    final surahTitle = cleanSurah.isEmpty
+                        ? s.quranPageNumberLabel(pageStr)
+                        : s.quranSurahPrefix(bareSurah);
+                    final catLabel = item.category.localizedLabel(s);
+
+                    return QuranEndDrawerMarkedItemListTile(
+                      title: surahTitle,
+                      subtitle: '${s.quranJuzNumber(juzStr)} • $catLabel',
+                      pageBadge: s.quranPageShortBadge(pageStr),
+                      isAyah: false,
+                      onTap: () => context
+                          .read<QuranCubit>()
+                          .openBookmarkedPage(item.pageNumber),
+                      onRemove: () => context
+                          .read<QuranCubit>()
+                          .removeMarkedPage(item.pageNumber),
+                    );
+                  },
+                ),
+        ),
+      ],
     );
   }
 

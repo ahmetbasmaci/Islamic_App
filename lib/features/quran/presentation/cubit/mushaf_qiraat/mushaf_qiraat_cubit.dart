@@ -22,11 +22,13 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     final compare = _dataSource.getSavedCompareRiwayah(riwayah);
     final showDiffs = _dataSource.getSavedShowQiraatDiffs();
     final paperTheme = _dataSource.getSavedPaperTheme();
+    final largeTextMode = _dataSource.getSavedLargeTextMode();
     emit(state.copyWith(
       activeRiwayah: riwayah,
       compareRiwayah: compare,
       showDiffsWithCounterpart: showDiffs,
       paperTheme: paperTheme,
+      largeTextMode: largeTextMode,
     ));
   }
 
@@ -128,6 +130,12 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     if (state.paperTheme == theme) return;
     await _dataSource.savePaperTheme(theme);
     emit(state.copyWith(paperTheme: theme));
+  }
+
+  Future<void> toggleLargeTextMode() async {
+    final next = !state.largeTextMode;
+    await _dataSource.saveLargeTextMode(next);
+    emit(state.copyWith(largeTextMode: next));
   }
 
   Future<void> toggleShowDiffs() async {

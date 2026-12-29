@@ -59,13 +59,7 @@ class _DailyPrayerBanner extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: AlignmentDirectional.topStart,
-                  end: AlignmentDirectional.bottomEnd,
-                  colors: isDark
-                      ? [const Color(0xFF1A2A22), const Color(0xFF131B17)]
-                      : [primary, const Color(0xFF0E3E2C)],
-                ),
+                gradient: AppThemes.heroGradient(context.theme.brightness, primary),
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: secondary.withValues(alpha: 0.35), width: 1),
               ),

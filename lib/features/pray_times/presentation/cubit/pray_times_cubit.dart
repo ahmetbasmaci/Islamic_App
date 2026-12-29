@@ -6,12 +6,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
+import 'package:zad_almumin/core/services/ios_widget_bridge.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
+import 'package:zad_almumin/core/services/offline_cities_catalog.dart';
 import 'package:zad_almumin/core/services/offline_prayer_calendar_builder.dart';
 import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/consumer/api_consumer.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
-import 'package:zad_almumin/core/utils/params/params.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
 import '../../../../core/packages/location_detector/location_detector.dart';
 import '../../data/models/current_day_pray_detailes_model.dart';
@@ -43,9 +44,41 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     this.apiConsumer,
   }) : super(PrayTimesState.initial());
 
+  OfflineCity? get selectedManualCity {
+    final raw = localStorage?.read(AppStorageKeys.manualPrayerCity);
+    if (raw is Map) {
+      final city = OfflineCity.fromJson(raw);
+      if (city.id.isNotEmpty) return city;
+    }
+    return null;
+  }
+
+  Future<void> setManualCity(
+    OfflineCity? city, {
+    bool applyRecommendedMethod = true,
+  }) async {
+    if (city == null) {
+      await localStorage?.write(AppStorageKeys.manualPrayerCity, null);
+      locationDetector.clearCachedPosition();
+    } else {
+      await localStorage?.write(AppStorageKeys.manualPrayerCity, city.toJson());
+      await _saveLastLocation(city.latitude, city.longitude);
+      if (applyRecommendedMethod) {
+        await localStorage?.write(
+          AppStorageKeys.prayerCalculationMethod,
+          city.recommendedMethod.name,
+        );
+      }
+    }
+    await _updatePrayerTimes(currentPageDate);
+  }
+
   CalculationMethod get selectedMethod {
-    final saved = localStorage?.read<String>(AppStorageKeys.prayerCalculationMethod);
-    if (saved == null || saved.isEmpty) return CalculationMethod.muslim_world_league;
+    final saved =
+        localStorage?.read<String>(AppStorageKeys.prayerCalculationMethod);
+    if (saved == null || saved.isEmpty) {
+      return CalculationMethod.muslim_world_league;
+    }
     return CalculationMethod.values.firstWhere(
       (m) => m.name == saved,
       orElse: () => CalculationMethod.muslim_world_league,
@@ -66,7 +99,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
 
   Map<PrayTimeType, int> get prayerMinuteOffsets {
     final raw = localStorage?.read(AppStorageKeys.prayerMinuteOffsets);
-    final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    final map =
+        raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
     int readOffset(PrayTimeType type) {
       final value = map[type.name];
       if (value is num) {
@@ -90,7 +124,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
   Future<void> updatePrayerMinuteOffsets(Map<PrayTimeType, int> offsets) async {
     final serialized = <String, int>{
       for (final entry in offsets.entries)
-        entry.key.name: entry.value.clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset),
+        entry.key.name:
+            entry.value.clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset),
     };
     await localStorage?.write(AppStorageKeys.prayerMinuteOffsets, serialized);
     await _updatePrayerTimes(currentPageDate);
@@ -113,7 +148,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     Map<PrayTimeType, int>? minuteOffsets,
   }) async {
     if (method != null) {
-      await localStorage?.write(AppStorageKeys.prayerCalculationMethod, method.name);
+      await localStorage?.write(
+          AppStorageKeys.prayerCalculationMethod, method.name);
     }
     if (madhab != null) {
       await localStorage?.write(AppStorageKeys.prayerMadhab, madhab.name);
@@ -121,7 +157,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     if (minuteOffsets != null) {
       final serialized = <String, int>{
         for (final entry in minuteOffsets.entries)
-          entry.key.name: entry.value.clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset),
+          entry.key.name:
+              entry.value.clamp(minPrayerMinuteOffset, maxPrayerMinuteOffset),
       };
       await localStorage?.write(AppStorageKeys.prayerMinuteOffsets, serialized);
     }
@@ -188,16 +225,18 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     await _updatePrayerTimes(currentPageDate.subtract(const Duration(days: 1)));
   }
 
-  Future<void> updateTodayPrayerTimes({bool forceRefreshLocation = false}) async {
-    if (forceRefreshLocation) {
+  Future<void> updateTodayPrayerTimes(
+      {bool forceRefreshLocation = false}) async {
+    if (forceRefreshLocation && selectedManualCity == null) {
       locationDetector.clearCachedPosition();
     }
-    await _updatePrayerTimes(DateTime.now(), forceApiCalendarRefresh: forceRefreshLocation);
+    await _updatePrayerTimes(DateTime.now());
   }
 
   Future<void> resyncTodayPrayerAlarms() async {
     final dayModel = state.currentDayPrayDetailesModel;
-    if (dayModel.fajrTimeModel.time.hour == 0 && dayModel.fajrTimeModel.time.minute == 0) {
+    if (dayModel.fajrTimeModel.time.hour == 0 &&
+        dayModel.fajrTimeModel.time.minute == 0) {
       return;
     }
     await notificationScheduler?.scheduleDailyPrayerAlarms(
@@ -205,11 +244,19 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       enabledMap: _readAdhanEnabledMap(),
     );
     await PrayerBarHelper.syncPrayerBar(dayModel);
+    await IosWidgetBridge.syncPrayerSnapshot(
+      dayModel: dayModel,
+      localeCode: localStorage?.read<String>(AppStorageKeys.locale) ?? 'ar',
+      cityLabel: selectedManualCity?.localizedName(
+        localStorage?.read<String>(AppStorageKeys.locale) ?? 'ar',
+      ),
+    );
   }
 
   Map<AlarmType, bool> _readAdhanEnabledMap() {
     final raw = localStorage?.read(AppStorageKeys.allAlarmParts);
-    final map = raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
+    final map =
+        raw is Map ? Map<String, dynamic>.from(raw) : <String, dynamic>{};
     bool isEnabled(AlarmType type) {
       final entry = map[type.name];
       if (entry is Map && entry['isActive'] is bool) {
@@ -229,205 +276,97 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     };
   }
 
-  Future<void> _updatePrayerTimes(
-    DateTime date, {
-    bool forceApiCalendarRefresh = false,
-  }) async {
+  /// Calculates prayer times **100% locally on-device** using the `adhan`
+  /// astronomical library — zero GPS coordinates leave the user's phone,
+  /// matching `PRIVACY_POLICY.md` and `PrivacyInfo.xcprivacy` strictly.
+  Future<void> _updatePrayerTimes(DateTime date) async {
     emit(state.copyWith(isLoading: true, errorMessage: ''));
     currentPageDate = date;
 
-    Position? position;
-    try {
-      position = await locationDetector.currentPosition;
-    } catch (_) {
-      position = null;
-    }
+    double lat;
+    double lng;
+    bool hasRealLocation = true;
 
-    if (position != null) {
-      await _saveLastLocation(position.latitude, position.longitude);
+    final manualCity = selectedManualCity;
+    if (manualCity != null) {
+      lat = manualCity.latitude;
+      lng = manualCity.longitude;
     } else {
-      final fallback = _loadSavedOrDefaultPosition();
-      final metaKey = OfflinePrayerCalendarBuilder.buildMetaKey(
-        latitude: fallback.$1,
-        longitude: fallback.$2,
-        method: selectedMethod,
-        madhab: selectedMadhab,
-      );
-      final cachedOrOffline = OfflinePrayerCalendarBuilder.readCachedDay(
-            storage: localStorage,
-            metaKey: metaKey,
-            date: date,
-            minuteOffsets: prayerMinuteOffsets,
-          ) ??
-          _applySavedOffsets(
-            PraiesInDayModel.fromOfflineCalculation(
-              latitude: fallback.$1,
-              longitude: fallback.$2,
-              date: date,
-              method: selectedMethod,
-              madhab: selectedMadhab,
-            ),
-          );
-      final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(cachedOrOffline);
-      _markNextPrayer(dayModel, DateTime.now());
-      emit(state.copyWith(
-        isLoading: false,
-        currentDayPrayDetailesModel: dayModel,
-        errorMessage: fallback.$3 ? '' : fallbackMakkahErrorKey,
-      ));
-      if (_isSameCalendarDay(date, DateTime.now())) {
-        unawaited(_syncTodayAnd30DayOffline(
-          dayModel: dayModel,
-          latitude: fallback.$1,
-          longitude: fallback.$2,
-          forceApiCalendarRefresh: forceApiCalendarRefresh,
-        ));
+      Position? position;
+      try {
+        position = await locationDetector.currentPosition;
+      } catch (_) {
+        position = null;
       }
-      _startCountdownTimer();
-      return;
+
+      if (position != null) {
+        lat = position.latitude;
+        lng = position.longitude;
+        await _saveLastLocation(lat, lng);
+      } else {
+        final fallback = _loadSavedOrDefaultPosition();
+        lat = fallback.$1;
+        lng = fallback.$2;
+        hasRealLocation = fallback.$3;
+      }
     }
 
-    final result = await getPrayTimeseCase.call(
-      GetPrayTimeParams(
-        position: position,
-        date: date,
-        method: selectedMethod,
-        madhab: selectedMadhab,
-      ),
+    final rawModel = PraiesInDayModel.fromOfflineCalculation(
+      latitude: lat,
+      longitude: lng,
+      date: date,
+      method: selectedMethod,
+      madhab: selectedMadhab,
     );
+    final adjusted = _applySavedOffsets(rawModel);
+    final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(adjusted);
+    _markNextPrayer(dayModel, DateTime.now());
 
-    result.fold(
-      (failure) {
-        final metaKey = OfflinePrayerCalendarBuilder.buildMetaKey(
-          latitude: position!.latitude,
-          longitude: position.longitude,
-          method: selectedMethod,
-          madhab: selectedMadhab,
-        );
-        final cachedOrOffline = OfflinePrayerCalendarBuilder.readCachedDay(
-              storage: localStorage,
-              metaKey: metaKey,
-              date: date,
-              minuteOffsets: prayerMinuteOffsets,
-            ) ??
-            _applySavedOffsets(
-              PraiesInDayModel.fromPositionOffline(
-                position: position,
-                date: date,
-                method: selectedMethod,
-                madhab: selectedMadhab,
-              ),
-            );
-        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(cachedOrOffline);
-        _markNextPrayer(dayModel, DateTime.now());
-        emit(state.copyWith(
-          isLoading: false,
-          currentDayPrayDetailesModel: dayModel,
-          errorMessage: '',
-        ));
-        if (_isSameCalendarDay(date, DateTime.now())) {
-          unawaited(_syncTodayAnd30DayOffline(
-            dayModel: dayModel,
-            latitude: position.latitude,
-            longitude: position.longitude,
-            forceApiCalendarRefresh: forceApiCalendarRefresh,
-          ));
-        }
-      },
-      (praiesInDayModel) {
-        final adjusted = _applySavedOffsets(praiesInDayModel);
-        final dayModel = CurrentDayPrayDetailesModel.fromPraiesInDayModel(adjusted);
-        _markNextPrayer(dayModel, DateTime.now());
-        emit(state.copyWith(
-          isLoading: false,
-          currentDayPrayDetailesModel: dayModel,
-          errorMessage: '',
-        ));
-        if (_isSameCalendarDay(date, DateTime.now())) {
-          unawaited(_syncTodayAnd30DayOffline(
-            dayModel: dayModel,
-            latitude: position!.latitude,
-            longitude: position.longitude,
-            forceApiCalendarRefresh: forceApiCalendarRefresh,
-          ));
-        }
-      },
-    );
+    emit(state.copyWith(
+      isLoading: false,
+      currentDayPrayDetailesModel: dayModel,
+      errorMessage: hasRealLocation ? '' : fallbackMakkahErrorKey,
+    ));
+
+    if (_isSameCalendarDay(date, DateTime.now())) {
+      unawaited(_syncTodayAnd30DayOffline(
+        dayModel: dayModel,
+        latitude: lat,
+        longitude: lng,
+      ));
+    }
 
     _startCountdownTimer();
   }
 
-  /// Syncs today's prayer bar + a full 30-day rolling offline schedule into
-  /// native Android storage first, then schedules exact daily Adhan & Auto-Mute
-  /// alarms, and refreshes the 30-day API calendar in the background when online.
+  /// Builds and persists a complete 30-day rolling on-device prayer calendar
+  /// into native Android storage, refreshes the notification-shade bar, home
+  /// widgets (Android & iOS), and schedules exact daily Adhan & Auto-Mute alarms.
   Future<void> _syncTodayAnd30DayOffline({
     required CurrentDayPrayDetailesModel dayModel,
     required double latitude,
     required double longitude,
-    required bool forceApiCalendarRefresh,
   }) async {
     final today = DateTime.now();
-    final method = selectedMethod;
-    final madhab = selectedMadhab;
-    final offsets = prayerMinuteOffsets;
-    final metaKey = OfflinePrayerCalendarBuilder.buildMetaKey(
-      latitude: latitude,
-      longitude: longitude,
-      method: method,
-      madhab: madhab,
-    );
-
-    // 1. Immediately push a complete 30-day rolling calendar (cached API + offline math)
-    final cachedRaw = OfflinePrayerCalendarBuilder.readCachedRawDays(localStorage, metaKey);
-    final immediate30Days = OfflinePrayerCalendarBuilder.buildRolling30DayCalendar(
+    final locale = localStorage?.read<String>(AppStorageKeys.locale) ?? 'ar';
+    final calendar30Days = OfflinePrayerCalendarBuilder.buildRolling30DayCalendar(
       latitude: latitude,
       longitude: longitude,
       startDate: today,
-      method: method,
-      madhab: madhab,
-      minuteOffsets: offsets,
-      preferredRawDays: cachedRaw,
+      method: selectedMethod,
+      madhab: selectedMadhab,
+      minuteOffsets: prayerMinuteOffsets,
     );
-    await PrayerBarHelper.sync30DayOfflineCalendar(immediate30Days);
-    await PrayerBarHelper.syncPrayerBar(dayModel);
-    await notificationScheduler?.scheduleDailyPrayerAlarms(
-      dayModel,
-      enabledMap: _readAdhanEnabledMap(),
+    await PrayerBarHelper.sync30DayOfflineCalendar(
+      calendar30Days,
+      localeCode: locale,
     );
-
-    // 2. When online and cache doesn't already have >=14 days coverage (or user tapped refresh),
-    // fetch the full monthly calendar in 1–2 lightweight HTTP calls and re-sync exact API days.
-    final consumer = apiConsumer;
-    if (consumer == null) return;
-    final alreadyFresh = !forceApiCalendarRefresh &&
-        OfflinePrayerCalendarBuilder.hasFreshApiCoverage(
-          storage: localStorage,
-          metaKey: metaKey,
-          startDate: today,
-        );
-    if (alreadyFresh) return;
-
-    final freshApiRaw = await OfflinePrayerCalendarBuilder.fetchAndCacheMonthlyApiDays(
-      apiConsumer: consumer,
-      storage: localStorage,
-      latitude: latitude,
-      longitude: longitude,
-      startDate: today,
-      method: method,
-      madhab: madhab,
+    await PrayerBarHelper.syncPrayerBar(dayModel, localeCode: locale);
+    await IosWidgetBridge.syncPrayerSnapshot(
+      dayModel: dayModel,
+      localeCode: locale,
+      cityLabel: selectedManualCity?.localizedName(locale),
     );
-    if (freshApiRaw.isEmpty) return;
-
-    final updated30Days = OfflinePrayerCalendarBuilder.buildRolling30DayCalendar(
-      latitude: latitude,
-      longitude: longitude,
-      startDate: today,
-      method: method,
-      madhab: madhab,
-      minuteOffsets: offsets,
-      preferredRawDays: freshApiRaw,
-    );
-    await PrayerBarHelper.sync30DayOfflineCalendar(updated30Days);
     await notificationScheduler?.scheduleDailyPrayerAlarms(
       dayModel,
       enabledMap: _readAdhanEnabledMap(),
@@ -451,7 +390,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
     }
 
     final now = DateTime.now();
-    var target = DateTime(now.year, now.month, now.day, next.time.hour, next.time.minute);
+    var target =
+        DateTime(now.year, now.month, now.day, next.time.hour, next.time.minute);
     if (!target.isAfter(now)) {
       if (next.prayTimeType == PrayTimeType.fajr) {
         target = target.add(const Duration(days: 1));
@@ -518,7 +458,8 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
 
   (double, double, bool) _loadSavedOrDefaultPosition() {
     final savedLat = localStorage?.read<double>(AppStorageKeys.lastKnownLatitude);
-    final savedLng = localStorage?.read<double>(AppStorageKeys.lastKnownLongitude);
+    final savedLng =
+        localStorage?.read<double>(AppStorageKeys.lastKnownLongitude);
     if (savedLat != null && savedLng != null) {
       return (savedLat, savedLng, true);
     }

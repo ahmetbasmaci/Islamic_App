@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:http/http.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
@@ -26,45 +28,73 @@ class TafseerDownloaderDataSource implements ITafseerDownloaderDataSource {
 
   @override
   Stream<double> downloadTafseerStream(int tafseerId) async* {
-    final String downloadUrl =
-        await firebaseStorageConsumer.getUrl(FireBaseStorageFileName.tafseers, tafseerId);
+    await filesService.ensureInitialized();
+    final String downloadUrl = await firebaseStorageConsumer.getUrl(
+        FireBaseStorageFileName.tafseers, tafseerId);
 
     final StreamedResponse response = await apiConsumer.getStream(downloadUrl);
     if (response.statusCode != 200) {
-      throw Exception(AppStrings.current.quranTafseerDownloadFailed(response.statusCode));
+      throw Exception(
+          AppStrings.current.quranTafseerDownloadFailed(response.statusCode));
     }
 
-    // Clear any stale/partial file from a previous failed attempt before writing chunks
-    await filesService.deleteTafseerFileIfExists(tafseerId);
+    final targetPath = filesService.tafseerFilePath(tafseerId);
+    final targetFile = File(targetPath);
+    await targetFile.parent.create(recursive: true);
+    final partFile = File('$targetPath.part');
+    if (await partFile.exists()) await partFile.delete();
 
+    final sink = partFile.openWrite();
     final int totalDataLength = response.contentLength ?? 0;
     int downloadedDataLength = 0;
 
-    await for (final element in response.stream) {
-      await filesService.writeDataIntoTafseerFileAsBytes(tafseerId, element);
-      downloadedDataLength += element.length;
-      if (totalDataLength > 0) {
-        final rawProgress = (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
-        yield double.parse(rawProgress.toStringAsFixed(2));
-      } else {
-        yield 0.5;
+    try {
+      await for (final element in response.stream) {
+        sink.add(element);
+        downloadedDataLength += element.length;
+        if (totalDataLength > 0) {
+          final rawProgress =
+              (downloadedDataLength / totalDataLength).clamp(0.0, 0.99);
+          yield double.parse(rawProgress.toStringAsFixed(2));
+        } else {
+          yield 0.5;
+        }
       }
+      await sink.flush();
+      await sink.close();
+
+      if (downloadedDataLength < 10) {
+        throw Exception(AppStrings.current.quranTafseerDownloadFailed(0));
+      }
+
+      if (await targetFile.exists()) await targetFile.delete();
+      await partFile.rename(targetPath);
+      yield 1.0;
+    } catch (_) {
+      await sink.close();
+      if (await partFile.exists()) {
+        try {
+          await partFile.delete();
+        } catch (_) {}
+      }
+      rethrow;
     }
-    yield 1.0;
   }
 
   @override
   Future<bool> downloadTafseer(int tafseerId) async {
-    final String downloadUrl =
-        await firebaseStorageConsumer.getUrl(FireBaseStorageFileName.tafseers, tafseerId);
+    await filesService.ensureInitialized();
+    final String downloadUrl = await firebaseStorageConsumer.getUrl(
+        FireBaseStorageFileName.tafseers, tafseerId);
 
     final Response response = await apiConsumer.get(downloadUrl);
-    if (response.statusCode != 200) {
-      throw Exception(AppStrings.current.quranTafseerDownloadFailed(response.statusCode));
+    if (response.statusCode != 200 || response.bodyBytes.length < 10) {
+      throw Exception(
+          AppStrings.current.quranTafseerDownloadFailed(response.statusCode));
     }
 
-    await filesService.deleteTafseerFileIfExists(tafseerId);
-    await filesService.writeDataIntoTafseerFileAsBytes(tafseerId, response.bodyBytes);
+    await filesService.writeDataIntoTafseerFileAsBytes(
+        tafseerId, response.bodyBytes);
     return true;
   }
 }

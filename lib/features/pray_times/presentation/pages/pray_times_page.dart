@@ -16,6 +16,7 @@ import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../../core/widget/app_scaffold.dart';
 import '../widgets/next_prev_days_arrows.dart';
+import '../widgets/offline_city_picker_sheet.dart';
 import '../widgets/pray_time_left_card.dart';
 import '../widgets/pray_times_info.dart';
 import '../widgets/prayer_minute_offsets_sheet.dart';
@@ -70,17 +71,18 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
     var loc = await cubit.checkLocationPermission();
     var notif = await cubit.checkNotificationPermissions();
     if (!mounted) return;
+    final hasManualCity = cubit.selectedManualCity != null;
 
-    if (autoPrompt && !_promptedOnOpen && (!loc.isReady || !notif.allGranted)) {
+    if (autoPrompt && !_promptedOnOpen && ((!hasManualCity && !loc.isReady) || !notif.allGranted)) {
       _promptedOnOpen = true;
-      if (!loc.isReady && !loc.deniedForever && loc.serviceEnabled) {
+      if (!hasManualCity && !loc.isReady && !loc.deniedForever && loc.serviceEnabled) {
         loc = await cubit.requestLocationPermission();
       }
       if (!notif.allGranted) {
         notif = await cubit.requestNotificationPermissions();
       }
       if (!mounted) return;
-      if (!loc.isReady || !notif.allGranted) {
+      if ((!hasManualCity && !loc.isReady) || !notif.allGranted) {
         await _showMissingPermissionsDialog(loc, notif);
       }
     }
@@ -138,6 +140,31 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
         ],
       ),
     );
+  }
+
+  Future<void> _openCityPicker() async {
+    final cubit = context.read<PrayTimesCubit>();
+    final picked = await OfflineCityPickerSheet.show(
+      context,
+      currentCityId: cubit.selectedManualCity?.id,
+    );
+    if (picked == null || !mounted) return;
+    final s = AppStrings.of(context);
+    final locale = context.localeCode;
+    if (picked.useGps) {
+      await cubit.setManualCity(null);
+      if (mounted) {
+        ToatsHelper.show(s.prayerLocationGpsLabel);
+      }
+    } else if (picked.city != null) {
+      await cubit.setManualCity(picked.city);
+      if (mounted) {
+        ToatsHelper.showSuccess(
+          s.prayerLocationCitySetToast(picked.city!.localizedName(locale)),
+        );
+      }
+    }
+    if (mounted) setState(() {});
   }
 
   Future<void> _fixPermissions() async {
@@ -307,7 +334,13 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
-    final hasMissingPermissions = !_locationStatus.isReady || !_notifStatus.allGranted;
+    final manualCity = context.read<PrayTimesCubit>().selectedManualCity;
+    final hasMissingPermissions =
+        (manualCity == null && !_locationStatus.isReady) || !_notifStatus.allGranted;
+    final locale = context.localeCode;
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
 
     return AppScaffold(
       title: s.prayTimes,
@@ -368,12 +401,77 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
               children: [
                 if (hasMissingPermissions) ...[
                   _PrayPermissionBanner(
-                    locationReady: _locationStatus.isReady,
+                    locationReady: manualCity != null || _locationStatus.isReady,
                     notifReady: _notifStatus.allGranted,
                     onTapFix: _fixPermissions,
+                    onTapPickCity: _openCityPicker,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                 ],
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _openCityPicker,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          manualCity != null
+                              ? Icons.location_city_rounded
+                              : Icons.my_location_rounded,
+                          size: 18,
+                          color: primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            manualCity != null
+                                ? s.prayerLocationUsingManualCity(
+                                    manualCity.localizedName(locale),
+                                  )
+                                : s.prayerLocationGpsLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: context.themeColors.onBackground,
+                            ),
+                          ),
+                        ),
+                        if (manualCity != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              s.prayerLocationManualModeBadge,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: primary,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 18,
+                          color: primary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const AppFadeSlideIn(index: 0, child: PrayTimeLeftCard()),
                 const SizedBox(height: 14),
                 const AppFadeSlideIn(index: 1, child: NextPrevDaysArrows()),
@@ -393,11 +491,13 @@ class _PrayPermissionBanner extends StatelessWidget {
     required this.locationReady,
     required this.notifReady,
     required this.onTapFix,
+    required this.onTapPickCity,
   });
 
   final bool locationReady;
   final bool notifReady;
   final VoidCallback onTapFix;
+  final VoidCallback onTapPickCity;
 
   @override
   Widget build(BuildContext context) {
@@ -417,27 +517,44 @@ class _PrayPermissionBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: warning.withValues(alpha: 0.65), width: 1.2),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.info_outline_rounded, color: warning, size: 22),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: TextStyle(
-                fontSize: 12.5,
-                height: 1.45,
-                color: context.themeColors.onBackground.withValues(alpha: 0.85),
+          Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: warning, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    height: 1.45,
+                    color: context.themeColors.onBackground.withValues(alpha: 0.85),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
-          const SizedBox(width: 8),
-          TextButton(
-            onPressed: onTapFix,
-            child: Text(
-              s.prayerEnableAction,
-              style: TextStyle(fontWeight: FontWeight.w700, color: warning),
-            ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            children: [
+              if (!locationReady)
+                OutlinedButton.icon(
+                  onPressed: onTapPickCity,
+                  icon: const Icon(Icons.location_city_rounded, size: 16),
+                  label: Text(s.prayerLocationSelectCityButton),
+                ),
+              TextButton(
+                onPressed: onTapFix,
+                child: Text(
+                  s.prayerEnableAction,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: warning),
+                ),
+              ),
+            ],
           ),
         ],
       ),

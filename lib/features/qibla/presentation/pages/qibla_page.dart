@@ -10,6 +10,7 @@ import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/packages/location_detector/location_detector.dart';
+import 'package:zad_almumin/core/services/offline_cities_catalog.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/core/widget/app_scaffold.dart';
@@ -63,6 +64,14 @@ class _QiblaPageState extends State<QiblaPage> {
       }
     } catch (_) {}
 
+    if (lat == null || lng == null) {
+      final manualRaw = widget.localStorage.read(AppStorageKeys.manualPrayerCity);
+      if (manualRaw is Map) {
+        final city = OfflineCity.fromJson(manualRaw);
+        lat = city.latitude;
+        lng = city.longitude;
+      }
+    }
     if (lat == null || lng == null) {
       lat = widget.localStorage.read<double>(AppStorageKeys.lastKnownLatitude);
       lng = widget.localStorage.read<double>(AppStorageKeys.lastKnownLongitude);
@@ -189,28 +198,31 @@ class _QiblaPageState extends State<QiblaPage> {
                           ),
                           child: Column(
                             children: [
-                              AnimatedContainer(
-                                duration: const Duration(milliseconds: 220),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: activeAccent.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  !hasSensor
-                                      ? s.prayerQiblaNoSensor
-                                      : isAligned
-                                          ? s.prayerQiblaAligned
-                                          : (delta > 0
-                                              ? s.prayerQiblaTurnRight(delta.abs().round())
-                                              : s.prayerQiblaTurnLeft(delta.abs().round())),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: activeAccent,
+                              Semantics(
+                                liveRegion: true,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 220),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: activeAccent.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    !hasSensor
+                                        ? s.prayerQiblaNoSensor
+                                        : isAligned
+                                            ? s.prayerQiblaAligned
+                                            : (delta > 0
+                                                ? s.prayerQiblaTurnRight(delta.abs().round())
+                                                : s.prayerQiblaTurnLeft(delta.abs().round())),
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: activeAccent,
+                                    ),
                                   ),
                                 ),
                               ),

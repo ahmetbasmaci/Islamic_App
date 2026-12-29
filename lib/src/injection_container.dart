@@ -6,7 +6,6 @@ import 'package:zad_almumin/core/services/app_review_service.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/services/json_service.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
-import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/cubit/favorite_cubit.dart';
 import 'package:zad_almumin/features/khatmah/data/datasources/khatmah_local_data_source.dart';
 import 'package:zad_almumin/features/khatmah/presentation/cubit/khatmah_cubit.dart';
@@ -67,13 +66,13 @@ class GetItManager {
 
   QuranQuestionsCubit get quranQuestionsCubit => _sl<QuranQuestionsCubit>();
 
-  AppDeveloperCubit get appDeveloperCubit => _sl<AppDeveloperCubit>();
   FavoriteCubit get favoriteCubit => _sl<FavoriteCubit>();
   FavoriteButtonCubit get favoriteButtonCubit => _sl<FavoriteButtonCubit>();
   KhatmahCubit get khatmahCubit => _sl<KhatmahCubit>();
   AppReviewService get appReviewService => _sl<AppReviewService>();
   ILocationDetector get locationDetector => _sl<ILocationDetector>();
   ILocalStorage get localStorage => _sl<ILocalStorage>();
+  IDatabaseManager get databaseManager => _sl<IDatabaseManager>();
   IAudioPlayer get audioPlayer => _sl<IAudioPlayer>();
   IFilesService get filesService => _sl<IFilesService>();
   DownloadReaderSurahUseCase get downloadReaderSurahUseCase => _sl<DownloadReaderSurahUseCase>();
@@ -92,7 +91,6 @@ class GetItManager {
     _initTafseer();
     _initQuranReaderSurahDownload();
     _initQuranQuestionsSync();
-    _initAppDeveloper();
     _initFavorite();
     _initFavoriteButton();
     _initKhatmahAndReview();
@@ -103,7 +101,6 @@ class GetItManager {
     await Future.wait([
       ensureQuranDataLoaded(),
       _sl<INotificationScheduler>().init(),
-      ensureQuranQuestionsLoaded(),
     ]);
   }
 
@@ -161,6 +158,7 @@ class GetItManager {
     _sl.registerLazySingleton<IHomeCardGetRandomHadithDataSource>(
       () => HomeCardGetRandomHadithDataSource(
         jsonService: _sl(),
+        mushafQiraatDataSource: _sl(),
       ),
     );
     _sl.registerLazySingleton<IHomeCardAudioPorgressDataSource>(
@@ -513,34 +511,6 @@ class GetItManager {
         quranQuestionSavePageFromUseCase: _sl(),
         quranQuestionGetRandomAyahUseCase: _sl(),
         quranQuestionSaveAnswerTypeUseCase: _sl(),
-      ),
-    );
-  }
-
-  Future _initAppDeveloper() async {
-    //!DataSource
-    _sl.registerLazySingleton<IAppDeveloperSaveMessageToDbDataSource>(
-      () => AppDeveloperSaveMessageToDbDataSource(
-        firebaseStorageConsumer: _sl(),
-      ),
-    );
-
-    //!Repository
-    _sl.registerLazySingleton<IAppDeveloperRepository>(
-      () => AppDeveloperRepository(
-        appDeveloperSaveMessageToDbDataSource: _sl(),
-      ),
-    );
-
-    //!usecase
-    _sl.registerLazySingleton(() => AppDeveloperSaveMessageToDbUseCase(
-          appDeveloperRepository: _sl(),
-        ));
-
-    //!Cubit
-    _sl.registerFactory(
-      () => AppDeveloperCubit(
-        appDeveloperSaveMessageToDbUseCase: _sl(),
       ),
     );
   }

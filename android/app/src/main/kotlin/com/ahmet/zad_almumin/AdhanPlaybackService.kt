@@ -284,7 +284,7 @@ class AdhanPlaybackService : Service() {
         val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(attrs)
                     .setAcceptsDelayedFocusGain(false)
                     .setOnAudioFocusChangeListener { }
@@ -296,7 +296,7 @@ class AdhanPlaybackService : Service() {
                 am.requestAudioFocus(
                     null,
                     AudioManager.STREAM_ALARM,
-                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT,
                 )
             }
         } catch (_: Exception) {

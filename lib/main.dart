@@ -1,14 +1,11 @@
 import 'dart:async';
 
-import 'package:firebase_app_check/firebase_app_check.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_storage/get_storage.dart';
 
-import 'core/helpers/printer_helper.dart';
 import 'core/packages/audio_manager/background_audio_bootstrap.dart';
+import 'core/utils/firebase/firebase_bootstrap.dart';
 import 'src/app.dart';
 import 'src/bloc_observer.dart';
 import 'src/injection_container.dart';
@@ -30,16 +27,5 @@ Future<void> main() async {
 Future<void> _initDeferredServices() async {
   unawaited(BackgroundAudioBootstrap.ensureInitialized());
   unawaited(GetItManager.instance.warmUpBackgroundData());
-
-  try {
-    if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp();
-    }
-    await FirebaseAppCheck.instance.activate(
-      androidProvider: kDebugMode ? AndroidProvider.debug : AndroidProvider.playIntegrity,
-      appleProvider: kDebugMode ? AppleProvider.debug : AppleProvider.appAttestWithDeviceCheckFallback,
-    );
-  } catch (e) {
-    PrinterHelper.printError('Firebase init skipped/failed: $e');
-  }
+  unawaited(FirebaseBootstrap.ensureInitialized());
 }

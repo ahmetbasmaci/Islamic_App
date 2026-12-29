@@ -45,6 +45,7 @@ class _FakeMushafQiraatDataSource implements IMushafQiraatDataSource {
   QiraahRiwayah _active = QiraahRiwayah.hafsAsim;
   QiraahRiwayah _compare = QiraahRiwayah.shubahAsim;
   bool _showDiffs = true;
+  bool _largeText = false;
   MushafPaperTheme _theme = MushafPaperTheme.parchment;
 
   @override
@@ -105,6 +106,9 @@ class _FakeMushafQiraatDataSource implements IMushafQiraatDataSource {
       const [];
 
   @override
+  Future<Map<String, Object?>?> getRandomHadithRow() async => null;
+
+  @override
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber) async =>
       const {};
 
@@ -131,6 +135,12 @@ class _FakeMushafQiraatDataSource implements IMushafQiraatDataSource {
 
   @override
   Future<void> savePaperTheme(MushafPaperTheme theme) async => _theme = theme;
+
+  @override
+  bool getSavedLargeTextMode() => _largeText;
+
+  @override
+  Future<void> saveLargeTextMode(bool enabled) async => _largeText = enabled;
 }
 
 Widget _wrapWithL10n(Widget child, {String lang = 'ar'}) {

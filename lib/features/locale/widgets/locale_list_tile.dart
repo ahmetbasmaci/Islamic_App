@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/widget/modern_dropdown.dart';
+import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../cubit/locale_cubit.dart';
 import '../../../config/local/l10n.dart';
 import '../../../core/utils/resources/app_icons.dart';
@@ -43,7 +45,13 @@ class LocaleListTile extends StatelessWidget {
               compact: true,
               minMenuWidth: 165,
               menuTitle: AppStrings.of(context).language,
-              onChanged: (newValue) => context.read<LocaleCubit>().changeLocale(newValue),
+              onChanged: (newValue) {
+                context.read<LocaleCubit>().changeLocale(newValue);
+                try {
+                  final day = context.read<PrayTimesCubit>().state.currentDayPrayDetailesModel;
+                  PrayerBarHelper.syncPrayerBar(day, localeCode: newValue);
+                } catch (_) {}
+              },
               items: supported
                   .map(
                     (code) => AppModernDropdownItem<String>(

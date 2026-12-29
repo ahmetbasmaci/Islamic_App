@@ -46,7 +46,11 @@ android {
 
     buildTypes {
         release {
-            signingConfig = keystorePropertiesFile.exists() ? signingConfigs.release : signingConfigs.debug
+            if (keystorePropertiesFile.exists()) {
+                signingConfig = signingConfigs.release
+            } else if (project.hasProperty("allowDebugSigning")) {
+                signingConfig = signingConfigs.debug
+            }
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
@@ -66,4 +70,15 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def needsReleaseSigning = taskGraph.allTasks.any { task ->
+        task.path.startsWith(":app:") &&
+            task.name.toLowerCase().contains("release") &&
+            (task.name.contains("assemble") || task.name.contains("bundle") || task.name.contains("package"))
+    }
+    if (needsReleaseSigning && !keystorePropertiesFile.exists() && !project.hasProperty("allowDebugSigning")) {
+        throw new GradleException("Missing android/key.properties for release build. Refusing to sign release artifact with debug keystore. Pass -PallowDebugSigning=true only for local testing.")
+    }
 }

@@ -7,6 +7,7 @@ import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/dialogs_helper.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/services/app_review_service.dart';
+import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
@@ -28,6 +29,7 @@ class QuranCubit extends Cubit<QuranState> {
 
   PageController? _pageController;
   Timer? _savePageDebounce;
+  Timer? _khatmahDwellTimer;
   int _currentPageIndex = 0;
   final Set<int> _sessionReadPages = <int>{};
   bool _readingMilestoneRecorded = false;
@@ -69,13 +71,32 @@ class QuranCubit extends Cubit<QuranState> {
   void disposePage() {
     _savePageDebounce?.cancel();
     _savePageDebounce = null;
+    _khatmahDwellTimer?.cancel();
+    _khatmahDwellTimer = null;
     _pageController?.dispose();
     _pageController = null;
+  }
+
+  void _scheduleKhatmahAutoTrack(int pageNumber) {
+    _khatmahDwellTimer?.cancel();
+    _khatmahDwellTimer = Timer(const Duration(seconds: 12), () async {
+      if (isClosed) return;
+      try {
+        final advanced = await GetItManager.instance.khatmahCubit
+            .autoTrackPageVisited(pageNumber);
+        if (advanced && !isClosed) {
+          final isAr = AppConstants.navigatorKey.currentContext?.isArabicLang ?? true;
+          final pageStr = isAr ? pageNumber.arabicNumber : '$pageNumber';
+          ToatsHelper.show(AppStrings.current.khatmahAutoTrackedToast(pageStr));
+        }
+      } catch (_) {}
+    });
   }
 
   void onPageChanged(int index) {
     _currentPageIndex = index;
     _updateCurrentPageInfo(index);
+    _scheduleKhatmahAutoTrack(index + 1);
     if (!_readingMilestoneRecorded) {
       _sessionReadPages.add(index);
       if (_sessionReadPages.length >= 5) {
@@ -159,18 +180,21 @@ class QuranCubit extends Cubit<QuranState> {
         isMarked: false,
       ),
     );
-    bool resultOk = await DialogsHelper.showAddQuranPageMarkDialog(pageProp);
-    if (!resultOk) return;
+    final action = await DialogsHelper.showAddQuranPageMarkDialog(pageProp);
+    if (action == null) return;
 
-    if (pageProp.isMarked) {
+    if (action.remove) {
       markedList.removeWhere((element) => element.pageNumber == pageProp.pageNumber);
       ToatsHelper.show(AppStrings.current.quranBookmarkRemoved);
     } else {
+      final chosenCategory = action.category ?? BookmarkCategory.general;
+      markedList.removeWhere((element) => element.pageNumber == pageProp.pageNumber);
       markedList.add(MarkedPage(
         pageNumber: pageProp.pageNumber,
         juz: pageProp.juz,
         surahName: pageProp.surahName,
         isMarked: true,
+        category: chosenCategory,
       ));
       ToatsHelper.show(AppStrings.current.quranBookmarkAdded);
     }

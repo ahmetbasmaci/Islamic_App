@@ -86,32 +86,94 @@ class DialogsHelper {
     );
   }
 
-  static Future<bool> showAddQuranPageMarkDialog(MarkedPage pageProp) async {
-    bool okHitted = false;
-    await showDialog(
+  static Future<({bool remove, BookmarkCategory? category})?>
+      showAddQuranPageMarkDialog(MarkedPage pageProp) async {
+    ({bool remove, BookmarkCategory? category})? result;
+    await showDialog<void>(
       context: AppConstants.context,
-      builder: (context) {
-        final s = AppStrings.of(context);
-        final title = pageProp.isMarked
-            ? s.quranRemovePageBookmarkTitle
-            : s.quranAddPageBookmarkTitle;
-        final content = pageProp.isMarked
-            ? s.quranRemovePageBookmarkConfirm
-            : s.quranAddPageBookmarkConfirm;
-        return AlertDialogOkNo(
-          title: title,
-          content: content,
-          onOk: () async {
-            okHitted = true;
-            NavigatorHelper.pop();
-          },
-          onNo: () {
-            NavigatorHelper.pop();
-          },
+      builder: (dialogCtx) {
+        final s = AppStrings.of(dialogCtx);
+        final isDark = dialogCtx.isDark;
+        BookmarkCategory selected = pageProp.category;
+        return StatefulBuilder(
+          builder: (context, setState) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            title: Text(
+              pageProp.isMarked
+                  ? s.quranRemovePageBookmarkTitle
+                  : s.bookmarkChooseCategoryTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: BookmarkCategory.values.map((cat) {
+                    final catColor = cat.color(isDark: isDark);
+                    final isSelected = selected == cat;
+                    return ChoiceChip(
+                      selected: isSelected,
+                      selectedColor: catColor.withValues(alpha: 0.2),
+                      side: BorderSide(
+                        color: isSelected ? catColor : context.theme.dividerColor,
+                        width: isSelected ? 1.5 : 1,
+                      ),
+                      avatar: Icon(cat.icon, size: 17, color: catColor),
+                      label: Text(
+                        cat.localizedLabel(s),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? catColor : null,
+                        ),
+                      ),
+                      onSelected: (_) => setState(() => selected = cat),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+            actionsAlignment: MainAxisAlignment.center,
+            actions: [
+              if (pageProp.isMarked)
+                TextButton.icon(
+                  onPressed: () {
+                    result = (remove: true, category: null);
+                    Navigator.of(dialogCtx).pop();
+                  },
+                  icon: Icon(Icons.delete_outline_rounded,
+                      size: 18, color: context.themeColors.error),
+                  label: Text(
+                    s.bookmarkRemoveButton,
+                    style: TextStyle(color: context.themeColors.error),
+                  ),
+                )
+              else
+                TextButton(
+                  onPressed: () => Navigator.of(dialogCtx).pop(),
+                  child: Text(s.cancel),
+                ),
+              ElevatedButton(
+                onPressed: () {
+                  result = (remove: false, category: selected);
+                  Navigator.of(dialogCtx).pop();
+                },
+                child: Text(
+                  pageProp.isMarked
+                      ? s.bookmarkUpdateCategoryButton
+                      : s.quranAddPageBookmarkTitle,
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
-    return okHitted;
+    return result;
   }
 
   static void showSelectAyahBotToatsDialog({

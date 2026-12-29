@@ -38,6 +38,8 @@ class PrayerBarService : Service() {
         val badgeText: String,
         val subtitle: String,
         val highlightIndex: Int,
+        val locale: String = "ar",
+        val prayerLabels: List<String> = emptyList(),
     )
 
     companion object {
@@ -51,6 +53,7 @@ class PrayerBarService : Service() {
         const val KEY_ISHA = "isha"
         const val KEY_HIJRI = "hijri"
         const val KEY_SAVED_DAY = "saved_day_key"
+        const val KEY_LOCALE = "locale"
 
         const val CHANNEL_ID = "zad_almumin_prayer_bar_v1"
         const val NOTIFICATION_ID = 7701
@@ -58,11 +61,20 @@ class PrayerBarService : Service() {
 
         private data class PrayerSlot(
             val index: Int,
-            val nameAr: String,
+            val name: String,
             val rawTime: String,
             val totalMinutes: Int,
             val isAdhan: Boolean,
         )
+
+        fun prayerNamesFor(locale: String): List<String> = when (locale) {
+            "en" -> listOf("Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha")
+            "tr" -> listOf("İmsak", "Güneş", "Öğle", "İkindi", "Akşam", "Yatsı")
+            else -> listOf("الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء")
+        }
+
+        fun formatDigits(input: String, locale: String): String =
+            if (locale == "ar") toArabicDigits(input) else input
 
         fun saveSchedule(
             context: Context,
@@ -74,6 +86,7 @@ class PrayerBarService : Service() {
             isha: String,
             hijri: String,
             enabled: Boolean = true,
+            locale: String = "ar",
         ) {
             val cal = Calendar.getInstance()
             val dayKey =
@@ -88,6 +101,7 @@ class PrayerBarService : Service() {
                 .putString(KEY_ISHA, isha)
                 .putString(KEY_HIJRI, hijri)
                 .putString(KEY_SAVED_DAY, dayKey)
+                .putString(KEY_LOCALE, locale)
                 .apply()
             ZadPrayerHomeWidgetProvider.updateAllWidgets(context)
         }
@@ -148,23 +162,25 @@ class PrayerBarService : Service() {
             val maghribStr = cachedToday?.maghrib ?: (prefs.getString(KEY_MAGHRIB, "18:00") ?: "18:00")
             val ishaStr = cachedToday?.isha ?: (prefs.getString(KEY_ISHA, "19:30") ?: "19:30")
 
+            val locale = prefs.getString(KEY_LOCALE, "ar") ?: "ar"
+            val labels = prayerNamesFor(locale)
             val todayKey =
                 "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.MONTH) + 1}-${cal.get(Calendar.DAY_OF_MONTH)}"
             val savedDayKey = prefs.getString(KEY_SAVED_DAY, "")
             val savedHijri = prefs.getString(KEY_HIJRI, "") ?: ""
             val hijriLabel = when {
-                cachedToday != null && cachedToday.hijri.isNotBlank() -> cachedToday.hijri
                 savedDayKey == todayKey && savedHijri.isNotEmpty() -> savedHijri
-                else -> computeArabicHijriDate(cal)
+                cachedToday != null && cachedToday.hijri.isNotBlank() && locale == "ar" -> cachedToday.hijri
+                else -> computeHijriDate(cal, locale)
             }
 
             val slots = listOf(
-                PrayerSlot(0, "الفجر", fajrStr, parseMinutes(fajrStr), isAdhan = true),
-                PrayerSlot(1, "الشروق", sunriseStr, parseMinutes(sunriseStr), isAdhan = false),
-                PrayerSlot(2, "الظهر", duhrStr, parseMinutes(duhrStr), isAdhan = true),
-                PrayerSlot(3, "العصر", asrStr, parseMinutes(asrStr), isAdhan = true),
-                PrayerSlot(4, "المغرب", maghribStr, parseMinutes(maghribStr), isAdhan = true),
-                PrayerSlot(5, "العشاء", ishaStr, parseMinutes(ishaStr), isAdhan = true),
+                PrayerSlot(0, labels[0], fajrStr, parseMinutes(fajrStr), isAdhan = true),
+                PrayerSlot(1, labels[1], sunriseStr, parseMinutes(sunriseStr), isAdhan = false),
+                PrayerSlot(2, labels[2], duhrStr, parseMinutes(duhrStr), isAdhan = true),
+                PrayerSlot(3, labels[3], asrStr, parseMinutes(asrStr), isAdhan = true),
+                PrayerSlot(4, labels[4], maghribStr, parseMinutes(maghribStr), isAdhan = true),
+                PrayerSlot(5, labels[5], ishaStr, parseMinutes(ishaStr), isAdhan = true),
             )
 
             val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
@@ -201,7 +217,7 @@ class PrayerBarService : Service() {
                 val tomorrowCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
                 val tomorrowFajr = PrayerScheduleCalendarStore.getDay(context, tomorrowCal)?.fajr ?: fajrStr
                 val tomorrowFajrMin = parseMinutes(tomorrowFajr)
-                nextSlot = PrayerSlot(0, "الفجر", tomorrowFajr, tomorrowFajrMin, isAdhan = true)
+                nextSlot = PrayerSlot(0, labels[0], tomorrowFajr, tomorrowFajrMin, isAdhan = true)
                 remainingToNext = (1440 - nowMin) + tomorrowFajrMin
             }
 
@@ -211,21 +227,52 @@ class PrayerBarService : Service() {
             val highlightIndex: Int
 
             if (recentAdhan != null && elapsedMin in 0..POST_ADHAN_WINDOW_MINUTES) {
-                headline = "أذان ${recentAdhan.nameAr} • ${toArabicDigits(recentAdhan.rawTime)}"
-                badgeText = if (elapsedMin == 0) {
-                    "الآن الأذان"
-                } else {
-                    "مضى ${formatMinutesAr(elapsedMin)}"
+                val adhanTime = formatDigits(recentAdhan.rawTime, locale)
+                val nextTime = formatDigits(nextSlot.rawTime, locale)
+                headline = when (locale) {
+                    "en" -> "${recentAdhan.name} Adhan • $adhanTime"
+                    "tr" -> "${recentAdhan.name} Ezanı • $adhanTime"
+                    else -> "أذان ${recentAdhan.name} • $adhanTime"
                 }
-                subtitle = "القادم: ${nextSlot.nameAr} (${toArabicDigits(nextSlot.rawTime)})"
+                badgeText = if (elapsedMin == 0) {
+                    when (locale) {
+                        "en" -> "Adhan now"
+                        "tr" -> "Ezan vakti"
+                        else -> "الآن الأذان"
+                    }
+                } else {
+                    when (locale) {
+                        "en" -> "${elapsedMin}m ago"
+                        "tr" -> "${elapsedMin} dk geçti"
+                        else -> "مضى ${formatMinutesAr(elapsedMin)}"
+                    }
+                }
+                subtitle = when (locale) {
+                    "en" -> "Next: ${nextSlot.name} ($nextTime)"
+                    "tr" -> "Sonraki: ${nextSlot.name} ($nextTime)"
+                    else -> "القادم: ${nextSlot.name} ($nextTime)"
+                }
                 highlightIndex = recentAdhan.index
             } else {
-                headline = "القادم: ${nextSlot.nameAr} • ${toArabicDigits(nextSlot.rawTime)}"
-                badgeText = "متبقي ${formatDurationAr(remainingToNext)}"
-                subtitle = if (nextSlot.isAdhan) {
-                    "موعد أذان ${nextSlot.nameAr} الساعة ${toArabicDigits(nextSlot.rawTime)}"
-                } else {
-                    "موعد ${nextSlot.nameAr} الساعة ${toArabicDigits(nextSlot.rawTime)}"
+                val nextTime = formatDigits(nextSlot.rawTime, locale)
+                headline = when (locale) {
+                    "en" -> "Next: ${nextSlot.name} • $nextTime"
+                    "tr" -> "Sonraki: ${nextSlot.name} • $nextTime"
+                    else -> "القادم: ${nextSlot.name} • $nextTime"
+                }
+                badgeText = when (locale) {
+                    "en" -> "In ${formatDurationCompact(remainingToNext)}"
+                    "tr" -> "${formatDurationCompactTr(remainingToNext)} kaldı"
+                    else -> "متبقي ${formatDurationAr(remainingToNext)}"
+                }
+                subtitle = when (locale) {
+                    "en" -> "${nextSlot.name} at $nextTime"
+                    "tr" -> "${nextSlot.name} saati $nextTime"
+                    else -> if (nextSlot.isAdhan) {
+                        "موعد أذان ${nextSlot.name} الساعة $nextTime"
+                    } else {
+                        "موعد ${nextSlot.name} الساعة $nextTime"
+                    }
                 }
                 highlightIndex = nextSlot.index
             }
@@ -242,6 +289,8 @@ class PrayerBarService : Service() {
                 badgeText = badgeText,
                 subtitle = subtitle,
                 highlightIndex = highlightIndex,
+                locale = locale,
+                prayerLabels = labels,
             )
         }
 
@@ -285,7 +334,29 @@ class PrayerBarService : Service() {
             return sb.toString()
         }
 
-        fun computeArabicHijriDate(cal: Calendar): String {
+        private fun formatDurationCompact(totalMinutes: Int): String {
+            val safe = totalMinutes.coerceAtLeast(1)
+            val h = safe / 60
+            val m = safe % 60
+            return when {
+                h == 0 -> "${m}m"
+                m == 0 -> "${h}h"
+                else -> "${h}h ${m}m"
+            }
+        }
+
+        private fun formatDurationCompactTr(totalMinutes: Int): String {
+            val safe = totalMinutes.coerceAtLeast(1)
+            val h = safe / 60
+            val m = safe % 60
+            return when {
+                h == 0 -> "$m dk"
+                m == 0 -> "$h sa"
+                else -> "$h sa $m dk"
+            }
+        }
+
+        fun computeHijriDate(cal: Calendar, locale: String): String {
             val gYear = cal.get(Calendar.YEAR)
             val gMonth = cal.get(Calendar.MONTH) + 1
             val gDay = cal.get(Calendar.DAY_OF_MONTH)
@@ -304,14 +375,33 @@ class PrayerBarService : Service() {
             val day = l - (709 * month) / 24
             val year = 30 * n + j - 30
 
-            val months = arrayOf(
-                "محرّم", "صفر", "ربيع الأول", "ربيع الآخر",
-                "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان",
-                "رمضان", "شوّال", "ذو القعدة", "ذو الحجة",
-            )
+            val months = when (locale) {
+                "en" -> arrayOf(
+                    "Muharram", "Safar", "Rabi' I", "Rabi' II",
+                    "Jumada I", "Jumada II", "Rajab", "Sha'ban",
+                    "Ramadan", "Shawwal", "Dhul Qa'dah", "Dhul Hijjah",
+                )
+                "tr" -> arrayOf(
+                    "Muharrem", "Safer", "Rebiülevvel", "Rebiülahir",
+                    "Cemaziyelevvel", "Cemaziyelahir", "Recep", "Şaban",
+                    "Ramazan", "Şevval", "Zilkade", "Zilhicce",
+                )
+                else -> arrayOf(
+                    "محرّم", "صفر", "ربيع الأول", "ربيع الآخر",
+                    "جمادى الأولى", "جمادى الآخرة", "رجب", "شعبان",
+                    "رمضان", "شوّال", "ذو القعدة", "ذو الحجة",
+                )
+            }
             val monthName = months[(month - 1).coerceIn(0, 11)]
-            return "${toArabicDigits(day.toString())} $monthName ${toArabicDigits(year.toString())} هـ"
+            val era = when (locale) {
+                "en" -> "AH"
+                "tr" -> "H"
+                else -> "هـ"
+            }
+            return "${formatDigits(day.toString(), locale)} $monthName ${formatDigits(year.toString(), locale)} $era"
         }
+
+        fun computeArabicHijriDate(cal: Calendar): String = computeHijriDate(cal, "ar")
     }
 
     private var receiverRegistered = false
@@ -424,12 +514,22 @@ class PrayerBarService : Service() {
             setTextViewText(R.id.tv_exp_badge, snap.badgeText)
             setTextViewText(R.id.tv_exp_subtitle, snap.subtitle)
 
-            setTextViewText(R.id.tv_time_fajr, toArabicDigits(snap.fajr))
-            setTextViewText(R.id.tv_time_sunrise, toArabicDigits(snap.sunrise))
-            setTextViewText(R.id.tv_time_duhr, toArabicDigits(snap.duhr))
-            setTextViewText(R.id.tv_time_asr, toArabicDigits(snap.asr))
-            setTextViewText(R.id.tv_time_maghrib, toArabicDigits(snap.maghrib))
-            setTextViewText(R.id.tv_time_isha, toArabicDigits(snap.isha))
+            setTextViewText(R.id.tv_time_fajr, formatDigits(snap.fajr, snap.locale))
+            setTextViewText(R.id.tv_time_sunrise, formatDigits(snap.sunrise, snap.locale))
+            setTextViewText(R.id.tv_time_duhr, formatDigits(snap.duhr, snap.locale))
+            setTextViewText(R.id.tv_time_asr, formatDigits(snap.asr, snap.locale))
+            setTextViewText(R.id.tv_time_maghrib, formatDigits(snap.maghrib, snap.locale))
+            setTextViewText(R.id.tv_time_isha, formatDigits(snap.isha, snap.locale))
+
+            val lbls = snap.prayerLabels.ifEmpty { prayerNamesFor(snap.locale) }
+            if (lbls.size >= 6) {
+                setTextViewText(R.id.tv_label_fajr, lbls[0])
+                setTextViewText(R.id.tv_label_sunrise, lbls[1])
+                setTextViewText(R.id.tv_label_duhr, lbls[2])
+                setTextViewText(R.id.tv_label_asr, lbls[3])
+                setTextViewText(R.id.tv_label_maghrib, lbls[4])
+                setTextViewText(R.id.tv_label_isha, lbls[5])
+            }
 
             val slotIds = intArrayOf(
                 R.id.slot_fajr,

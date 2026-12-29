@@ -13,6 +13,7 @@ class KhatmahPlan extends Equatable {
   final int streakDays;
   final int completedKhatmahs;
   final String createdAtIso;
+  final bool autoTrackReading;
 
   const KhatmahPlan({
     required this.isActive,
@@ -25,6 +26,7 @@ class KhatmahPlan extends Equatable {
     this.streakDays = 0,
     this.completedKhatmahs = 0,
     this.createdAtIso = '',
+    this.autoTrackReading = true,
   });
 
   factory KhatmahPlan.empty() => const KhatmahPlan(
@@ -100,6 +102,7 @@ class KhatmahPlan extends Equatable {
     int? streakDays,
     int? completedKhatmahs,
     String? createdAtIso,
+    bool? autoTrackReading,
   }) {
     return KhatmahPlan(
       isActive: isActive ?? this.isActive,
@@ -112,6 +115,7 @@ class KhatmahPlan extends Equatable {
       streakDays: streakDays ?? this.streakDays,
       completedKhatmahs: completedKhatmahs ?? this.completedKhatmahs,
       createdAtIso: createdAtIso ?? this.createdAtIso,
+      autoTrackReading: autoTrackReading ?? this.autoTrackReading,
     );
   }
 
@@ -126,6 +130,7 @@ class KhatmahPlan extends Equatable {
         'streakDays': streakDays,
         'completedKhatmahs': completedKhatmahs,
         'createdAtIso': createdAtIso,
+        'autoTrackReading': autoTrackReading,
       };
 
   factory KhatmahPlan.fromJson(Map<String, dynamic> map) {
@@ -141,6 +146,7 @@ class KhatmahPlan extends Equatable {
       streakDays: (map['streakDays'] as num?)?.toInt() ?? 0,
       completedKhatmahs: (map['completedKhatmahs'] as num?)?.toInt() ?? 0,
       createdAtIso: (map['createdAtIso'] as String?) ?? '',
+      autoTrackReading: (map['autoTrackReading'] as bool?) ?? true,
     );
   }
 
@@ -156,5 +162,6 @@ class KhatmahPlan extends Equatable {
         streakDays,
         completedKhatmahs,
         createdAtIso,
+        autoTrackReading,
       ];
 }

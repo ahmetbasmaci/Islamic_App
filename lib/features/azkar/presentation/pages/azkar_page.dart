@@ -137,16 +137,61 @@ class _AzkarPageState extends State<AzkarPage> {
       duration: const Duration(milliseconds: 340),
     );
 
+    _showUndoSnackBar(removed, index);
+
     if (_activeEntries.isEmpty) {
       unawaited(
         GetItManager.instance.appReviewService
             .recordMilestone(ReviewMilestone.azkarCategoryCompleted),
       );
       Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) {
+        if (mounted && _activeEntries.isEmpty) {
           setState(() => _completedAll = true);
         }
       });
+    }
+  }
+
+  void _showUndoSnackBar(_AzkarItemEntry removed, int originalIndex) {
+    final s = AppStrings.of(context);
+    final label = removed.title.trim().isNotEmpty
+        ? removed.title.trim()
+        : s.azkarItemDefaultTitle(
+            removed.orderNumber.localizedNumber(context.localeCode),
+          );
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 4),
+        behavior: SnackBarBehavior.floating,
+        content: Text(
+          s.azkarItemCompletedSnackbar(label),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        action: SnackBarAction(
+          label: s.azkarUndoButton,
+          onPressed: () => _undoRemove(removed, originalIndex),
+        ),
+      ),
+    );
+  }
+
+  void _undoRemove(_AzkarItemEntry entry, int originalIndex) {
+    if (!mounted) return;
+    entry.remainingCount = 1;
+    final wasCompleted = _completedAll;
+    final insertAt = originalIndex.clamp(0, _activeEntries.length);
+    setState(() {
+      _completedAll = false;
+      _activeEntries.insert(insertAt, entry);
+    });
+    if (!wasCompleted) {
+      _animatedListKey.currentState?.insertItem(
+        insertAt,
+        duration: const Duration(milliseconds: 280),
+      );
     }
   }
 
@@ -357,9 +402,14 @@ class _ModernZikrCard extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: AppPressableScale(
-        borderRadius: BorderRadius.circular(20),
-        onTap: (!isDone && !isRemoving) ? onTap : null,
+      child: Semantics(
+        button: !isDone && !isRemoving,
+        label: s.a11yZikrCardLabel(
+          entry.remainingCount.localizedNumber(locale),
+        ),
+        child: AppPressableScale(
+          borderRadius: BorderRadius.circular(20),
+          onTap: (!isDone && !isRemoving) ? onTap : null,
         child: Container(
           decoration: BoxDecoration(
             color: surface,
@@ -577,6 +627,7 @@ class _ModernZikrCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

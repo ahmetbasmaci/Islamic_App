@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
 import 'package:zad_almumin/core/extentions/dart_extention.dart';
-import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import '../utils/enums/enums.dart';
 import 'package:path/path.dart' as p;
 
@@ -21,6 +22,7 @@ abstract class IFilesService {
   String ayahPath(int surahNumber, int ayahNumber, QuranReader quranReader);
   String ayahFromSurahPath(int surahNumber, int ayahNumber, QuranReader quranReader);
   String surahFullMp3Path(int surahNumber, QuranReader quranReader);
+  String tafseerFilePath(int tafseerId);
   Future<int> getAudioStorageBytesForReader(QuranReader reader);
   Future<void> deleteDownloadedSurahAudio(int surahNumber, QuranReader reader);
   Future<void> clearReaderAudioCache(QuranReader reader);
@@ -38,6 +40,9 @@ abstract class IFilesService {
 }
 
 class FilesService implements IFilesService {
+  static const int maxUncompressedBytes = 300 * 1024 * 1024; // 300 MB zip-bomb cap
+  static const List<String> _legacyTafseerLocales = ['ar', 'en', 'tr'];
+
   Future<void>? _initFuture;
 
   FilesService() {
@@ -80,6 +85,14 @@ class FilesService implements IFilesService {
     await ensureInitialized();
     final file = File(_tafseerPath(tafseerId));
     if (await file.exists()) await file.delete();
+    for (final loc in _legacyTafseerLocales) {
+      final legacy = File('$_filesDir/tafseer_${loc}_$tafseerId.json');
+      if (await legacy.exists()) {
+        try {
+          await legacy.delete();
+        } catch (_) {}
+      }
+    }
   }
 
   @override
@@ -96,6 +109,9 @@ class FilesService implements IFilesService {
   String surahFullMp3Path(int surahNumber, QuranReader quranReader) {
     return '$_filesDir/quran_surahs_full/${quranReader.name}/${surahNumber.formated3}.mp3';
   }
+
+  @override
+  String tafseerFilePath(int tafseerId) => _tafseerPath(tafseerId);
 
   @override
   Future<int> getAudioStorageBytesForReader(QuranReader reader) async {
@@ -188,14 +204,30 @@ class FilesService implements IFilesService {
     }
   }
 
+  /// Migrates legacy locale-scoped `tafseer_{ar|en|tr}_<id>.json` files into
+  /// the unified locale-independent `tafseer_<id>.json` path.
+  Future<void> _migrateLegacyTafseerIfPresent(int tafseerId) async {
+    final target = File(_tafseerPath(tafseerId));
+    if (await target.exists()) return;
+    for (final loc in _legacyTafseerLocales) {
+      final legacy = File('$_filesDir/tafseer_${loc}_$tafseerId.json');
+      if (await legacy.exists()) {
+        try {
+          await target.parent.create(recursive: true);
+          await legacy.rename(target.path);
+          return;
+        } catch (_) {}
+      }
+    }
+  }
+
   @override
   Future<bool> checkIfTafseerFileDownloaded(int tafseerId) async {
     await ensureInitialized();
-    String filePath = _tafseerPath(tafseerId);
-
-    bool exist = await _checkIfFileExist(filePath);
-
-    return exist;
+    await _migrateLegacyTafseerIfPresent(tafseerId);
+    final file = File(_tafseerPath(tafseerId));
+    if (!await file.exists()) return false;
+    return (await file.length()) > 2;
   }
 
   @override
@@ -212,10 +244,7 @@ class FilesService implements IFilesService {
   Future<bool> checkIfSurahFileDownloaded(int surahNumber, QuranReader quranReader) async {
     await ensureInitialized();
     String filePath = _surahPath(surahNumber, quranReader);
-
-    bool exist = await _checkIfFileExist(filePath);
-
-    return exist;
+    return _checkIfFileExist(filePath);
   }
 
   @override
@@ -237,12 +266,13 @@ class FilesService implements IFilesService {
   Future<void> writeDataIntoTafseerFileAsBytes(int tafseerId, List<int> data) async {
     await ensureInitialized();
     String filePath = _tafseerPath(tafseerId);
-    await _writeDataIntoFileAsBytes(filePath, data);
+    await _writeAtomicBytes(filePath, data);
   }
 
   @override
   Future<Map?> getTafseerFile(int tafseerId) async {
     await ensureInitialized();
+    await _migrateLegacyTafseerIfPresent(tafseerId);
     String filePath = _tafseerPath(tafseerId);
     return _getFile(filePath);
   }
@@ -256,12 +286,14 @@ class FilesService implements IFilesService {
 
   @override
   Future unArchiveAndSaveTafseer(int tafseerId) async {
+    await ensureInitialized();
     String filePath = _tafseerPath(tafseerId);
     return _unArchiveAndSave(filePath);
   }
 
   @override
   Future unArchiveAndSaveSurah(int surahNumber, QuranReader quranReader) async {
+    await ensureInitialized();
     String filePath = _surahPath(surahNumber, quranReader);
     return _unArchiveAndSave(filePath);
   }
@@ -271,12 +303,33 @@ class FilesService implements IFilesService {
     await file.writeAsBytes(data, mode: FileMode.append);
   }
 
+  Future<void> _writeAtomicBytes(String filePath, List<int> data) async {
+    final target = File(filePath);
+    await target.parent.create(recursive: true);
+    final part = File('$filePath.part');
+    if (await part.exists()) await part.delete();
+    try {
+      await part.writeAsBytes(data, flush: true);
+      if (await target.exists()) await target.delete();
+      await part.rename(target.path);
+    } catch (_) {
+      if (await part.exists()) {
+        try {
+          await part.delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  }
+
+  /// Locale-independent Tafseer file path so switching UI language (AR/EN/TR)
+  /// never hides already-downloaded books and never touches `BuildContext`.
   String _tafseerPath(int id) {
-    return '$_filesDir/tafseer_${AppConstants.context.localeCode}_$id.json';
+    return '$_filesDir/tafseer_$id.json';
   }
 
   String _surahPath(int surahNumber, QuranReader quranReader) {
-    return '$_filesDir/quran_surahs/${quranReader.name}/${surahNumber.formated3}.zib';
+    return '$_filesDir/quran_surahs/${quranReader.name}/${surahNumber.formated3}.zip';
   }
 
   Future<Map?> _getFile(String filePath) async {
@@ -288,26 +341,59 @@ class FilesService implements IFilesService {
     return null;
   }
 
-  Future _unArchiveAndSave(String filePath) async {
-    File zippedFile = File(filePath);
-    var bytes = zippedFile.readAsBytesSync();
-    var archive = ZipDecoder().decodeBytes(bytes);
-    for (var file in archive) {
-      var directory = p.dirname(filePath); // Get the directory part of the path
-      var folder = Directory(directory);
-      await folder.create(recursive: true);
-      var fileName = '$directory/${file.name}'; // Construct the new file path
-      if (file.isFile) {
-        var outFile = File(fileName);
-        outFile = await outFile.create(recursive: true);
-        await outFile.writeAsBytes(file.content);
-      }
-    }
+  @visibleForTesting
+  static Future<void> extractZipArchive(String zipFilePath) {
+    return Isolate.run(() => _extractZipInIsolate(zipFilePath));
+  }
+
+  Future<void> _unArchiveAndSave(String filePath) async {
+    await extractZipArchive(filePath);
   }
 
   Future<bool> _checkIfFileExist(String filePath) {
     var file = File(filePath);
     return file.exists();
+  }
+}
+
+/// Decodes and extracts [zipFilePath] inside a background isolate with strict
+/// Zip-Slip path-traversal protection, cumulative uncompressed-size capping,
+/// and automatic deletion of the temporary archive on success.
+void _extractZipInIsolate(String zipFilePath) {
+  final zippedFile = File(zipFilePath);
+  final destDir = p.canonicalize(p.dirname(zipFilePath));
+  Directory(destDir).createSync(recursive: true);
+
+  final bytes = zippedFile.readAsBytesSync();
+  final archive = ZipDecoder().decodeBytes(bytes);
+
+  int totalExtractedBytes = 0;
+  for (final entry in archive) {
+    final normalizedName = entry.name.replaceAll('\\', '/');
+    if (normalizedName.isEmpty ||
+        normalizedName.startsWith('/') ||
+        RegExp(r'^[a-zA-Z]:').hasMatch(normalizedName)) {
+      throw const FormatException('Zip-Slip path traversal detected');
+    }
+    final outPath = p.canonicalize(p.join(destDir, normalizedName));
+    if (!p.isWithin(destDir, outPath)) {
+      throw const FormatException('Zip-Slip path traversal detected');
+    }
+
+    if (entry.isFile) {
+      final content = entry.content as List<int>;
+      totalExtractedBytes += content.length;
+      if (totalExtractedBytes > FilesService.maxUncompressedBytes) {
+        throw const FormatException('Archive exceeds maximum allowed size');
+      }
+      final outFile = File(outPath);
+      outFile.createSync(recursive: true);
+      outFile.writeAsBytesSync(content, flush: true);
+    }
+  }
+
+  if (zippedFile.existsSync()) {
+    zippedFile.deleteSync();
   }
 }
 
