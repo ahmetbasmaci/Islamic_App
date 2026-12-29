@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
+import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
@@ -9,6 +11,11 @@ import 'package:zad_almumin/core/widget/modern_dropdown.dart';
 import '../../../quran/quran.dart';
 import '../cubit/qiraat_guide_cubit.dart';
 
+/// Streamlined, calm Qira'at Guide following UI/UX Pro Max decluttering rules:
+/// - Single Active Pair Selector card (replaces stacked Qari strip + 7 chips!)
+/// - Clean Pair Picker bottom sheet with Imam quick pairs & free Any-2 picker
+/// - Info button (ⓘ) moves the Qira'at system explainer out of the scroll list
+/// - Progressive disclosure search bar toggles smoothly only when needed
 class QiraatGuidePage extends StatefulWidget {
   final int? initialSurahNumber;
   final int initialTabIndex;
@@ -26,6 +33,8 @@ class QiraatGuidePage extends StatefulWidget {
 class _QiraatGuidePageState extends State<QiraatGuidePage>
     with SingleTickerProviderStateMixin {
   late final TabController _tabController;
+  bool _showSearch = false;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -41,6 +50,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -49,14 +59,63 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     NavigatorHelper.pushReplacementNamed(AppRoutes.quran);
   }
 
+  void _showSystemInfoDialog(BuildContext context) {
+    final s = AppStrings.of(context);
+    final primary = context.theme.colorScheme.primary;
+    showDialog<void>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        icon: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: primary.withValues(alpha: 0.12),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(Icons.school_outlined, color: primary, size: 26),
+        ),
+        title: Text(
+          s.riwayahSystemInfoTitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+        ),
+        content: Text(
+          s.riwayahSystemInfoBody,
+          style: const TextStyle(fontSize: 13.5, height: 1.65),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: Text(s.done),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showPairPickerSheet(BuildContext context, QiraatGuideState state) {
+    final cubit = context.read<QiraatGuideCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: const _GuidePairPickerSheet(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final isDark = context.isDark;
-    final primary = context.themeColors.primary;
+    final primary = context.theme.colorScheme.primary;
     final surface = context.theme.colorScheme.surface;
-    final cardSurface = context.theme.cardTheme.color ??
-        (isDark ? const Color(0xFF1A201D) : const Color(0xFFFFFDF9));
+    final cardSurface = AppThemes.cardSurface(context.theme.brightness);
+    final hairline = AppThemes.hairlineBorder(context.theme.brightness);
 
     return Scaffold(
       backgroundColor: surface,
@@ -68,6 +127,13 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
           onPressed: () => NavigatorHelper.pop(context),
         ),
         title: Text(strings.qiraatGuideTitle),
+        actions: [
+          IconButton(
+            tooltip: strings.riwayahSystemInfoTitle,
+            icon: const Icon(Icons.info_outline_rounded),
+            onPressed: () => _showSystemInfoDialog(context),
+          ),
+        ],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: primary,
@@ -82,15 +148,27 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
         builder: (context, state) {
           return Column(
             children: [
-              _buildQariPairsStrip(context, state, primary, cardSurface),
+              _buildCompactPairCard(context, state, primary, cardSurface, hairline),
               Expanded(
                 child: state.isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : TabBarView(
                         controller: _tabController,
                         children: [
-                          _buildSurahDiffsTab(context, state, primary, cardSurface),
-                          _buildPrinciplesTab(context, state, primary, cardSurface),
+                          _buildSurahDiffsTab(
+                            context,
+                            state,
+                            primary,
+                            cardSurface,
+                            hairline,
+                          ),
+                          _buildPrinciplesTab(
+                            context,
+                            state,
+                            primary,
+                            cardSurface,
+                            hairline,
+                          ),
                         ],
                       ),
               ),
@@ -101,82 +179,114 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     );
   }
 
-  Widget _buildQariPairsStrip(
+  Widget _buildCompactPairCard(
     BuildContext context,
     QiraatGuideState state,
     Color primary,
     Color cardSurface,
+    Color hairline,
   ) {
-    final strings = AppStrings.of(context);
-    return SizedBox(
-      height: 76,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        scrollDirection: Axis.horizontal,
-        itemCount: state.qariPairs.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
-        itemBuilder: (context, index) {
-          final pair = state.qariPairs[index];
-          final isSelected = pair.id == state.selectedQariId;
-          return Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+    final s = AppStrings.of(context);
+    final isDark = context.isDark;
+    final diffAccent = isDark ? const Color(0xFFE08B8B) : const Color(0xFF9E2A2B);
+    final pProfile = RiwayahCatalog.byType(state.primaryRiwayah);
+    final sProfile = RiwayahCatalog.byType(state.secondaryRiwayah);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Material(
+        color: cardSurface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            _showPairPickerSheet(context, state);
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 54),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: isSelected
-                  ? primary.withValues(alpha: 0.14)
-                  : cardSurface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: isSelected
-                    ? primary
-                    : context.theme.dividerColor.withValues(alpha: 0.5),
-                width: isSelected ? 1.4 : 1,
-              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: hairline),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      pair.imamName(strings),
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: pair.isAvailable
-                            ? (isSelected ? primary : context.themeColors.onBackground)
-                            : Colors.grey,
-                      ),
-                    ),
-                    if (!pair.isAvailable) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.withValues(alpha: 0.16),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(Icons.compare_arrows_rounded, size: 19, color: primary),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
                         child: Text(
-                          strings.qiraatComingSoon,
-                          style: const TextStyle(fontSize: 10, color: Colors.grey),
+                          pProfile.localizedShortLabel(s),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: primary,
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Icon(
+                          Icons.swap_horiz_rounded,
+                          size: 18,
+                          color: context.theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      Flexible(
+                        child: Text(
+                          sProfile.localizedShortLabel(s),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: diffAccent,
+                          ),
                         ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  '${pair.firstRawi(strings)}  ⟷  ${pair.secondRawi(strings)}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: context.themeColors.onBackground.withValues(alpha: 0.68),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: primary.withValues(alpha: isDark ? 0.18 : 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        s.qiraatChangePairShort,
+                        style: TextStyle(
+                          fontSize: 11.8,
+                          fontWeight: FontWeight.w700,
+                          color: primary,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(Icons.keyboard_arrow_down_rounded, size: 16, color: primary),
+                    ],
                   ),
                 ),
               ],
             ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
@@ -186,11 +296,11 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     QiraatGuideState state,
     Color primary,
     Color cardSurface,
+    Color hairline,
   ) {
     final strings = AppStrings.of(context);
     final isAr = context.isArabicLang;
     final cubit = context.read<QiraatGuideCubit>();
-    final activeRiwayah = context.watch<MushafQiraatCubit>().state.activeRiwayah;
     final filtered = state.filteredWordDiffs;
 
     return Column(
@@ -200,7 +310,6 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
           child: Row(
             children: [
               Expanded(
-                flex: 3,
                 child: AppModernDropdown<int?>(
                   value: state.selectedSurahNumber,
                   searchable: true,
@@ -228,34 +337,79 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                   onChanged: (val) => cubit.selectSurah(val),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  onChanged: cubit.updateSearchQuery,
-                  decoration: InputDecoration(
-                    hintText: strings.qiraatSearchWordOrAyahHint,
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              const SizedBox(width: 8),
+              Material(
+                color: _showSearch ? primary.withValues(alpha: 0.14) : cardSurface,
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    setState(() {
+                      _showSearch = !_showSearch;
+                      if (!_showSearch) {
+                        _searchController.clear();
+                        cubit.updateSearchQuery('');
+                      }
+                    });
+                  },
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: _showSearch ? primary : hairline,
+                      ),
+                    ),
+                    child: Icon(
+                      _showSearch ? Icons.close_rounded : Icons.search_rounded,
+                      color: _showSearch
+                          ? primary
+                          : context.theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                    ),
                   ),
                 ),
               ),
             ],
           ),
         ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          child: _showSearch
+              ? Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: TextField(
+                    controller: _searchController,
+                    autofocus: true,
+                    onChanged: cubit.updateSearchQuery,
+                    decoration: InputDecoration(
+                      hintText: strings.qiraatSearchWordOrAyahHint,
+                      prefixIcon: const Icon(Icons.search_rounded, size: 19),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
         Expanded(
           child: filtered.isEmpty
               ? Center(child: Text(strings.qiraatNoMatchingWords))
               : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                   itemCount: filtered.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (context, index) => _buildWordDiffCard(
                     context,
                     filtered[index],
-                    activeRiwayah,
+                    state.primaryRiwayah,
+                    state.secondaryRiwayah,
                     primary,
                     cardSurface,
+                    hairline,
                   ),
                 ),
         ),
@@ -266,26 +420,27 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
   Widget _buildWordDiffCard(
     BuildContext context,
     WordDiffEntry item,
-    QiraahRiwayah activeRiwayah,
+    QiraahRiwayah primaryRiwayah,
+    QiraahRiwayah secondaryRiwayah,
     Color primary,
     Color cardSurface,
+    Color hairline,
   ) {
     final strings = AppStrings.of(context);
     final isAr = context.isArabicLang;
     final isDark = context.isDark;
-    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
-    final isShubahActive = activeRiwayah == QiraahRiwayah.shubahAsim;
+    final diffAccent = isDark ? const Color(0xFFE08B8B) : const Color(0xFF9E2A2B);
+    final pProfile = RiwayahCatalog.byType(primaryRiwayah);
+    final sProfile = RiwayahCatalog.byType(secondaryRiwayah);
     final formattedAyah = isAr ? item.ayahNumber.arabicNumber : item.ayahNumber.toString();
     final formattedPage = isAr ? item.page.arabicNumber : item.page.toString();
 
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: cardSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: context.theme.dividerColor.withValues(alpha: 0.45),
-        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: hairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -298,8 +453,8 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.2,
                     color: primary,
                   ),
                 ),
@@ -307,37 +462,44 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               TextButton.icon(
                 style: TextButton.styleFrom(
                   visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 ),
                 onPressed: () => _openPageInMushaf(context, item.page),
-                icon: const Icon(Icons.menu_book_outlined, size: 16),
-                label: Text(strings.qiraatPageShort(formattedPage)),
+                icon: const Icon(Icons.menu_book_outlined, size: 15),
+                label: Text(
+                  strings.qiraatPageShort(formattedPage),
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(
                 child: _wordPill(
                   context: context,
-                  label: strings.qiraatRawiHafs,
-                  word: item.hafsWord,
-                  fontFamily: RiwayahCatalog.hafsFontFamily,
-                  accent: isShubahActive ? diffAccent : primary,
+                  label: pProfile.localizedShortLabel(strings),
+                  word: item.primaryWord,
+                  fontFamily: pProfile.fontFamily,
+                  accent: primary,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.compare_arrows_rounded, size: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Icon(
+                  Icons.compare_arrows_rounded,
+                  size: 18,
+                  color: context.theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
               ),
               Expanded(
                 child: _wordPill(
                   context: context,
-                  label: strings.qiraatRawiShubah,
-                  word: item.shubahWord,
-                  fontFamily: RiwayahCatalog.shubahFontFamily,
-                  accent: isShubahActive ? primary : diffAccent,
+                  label: sProfile.localizedShortLabel(strings),
+                  word: item.secondaryWord,
+                  fontFamily: sProfile.fontFamily,
+                  accent: diffAccent,
                 ),
               ),
             ],
@@ -348,9 +510,9 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               item.pronunciationNote,
               textDirection: TextDirection.rtl,
               style: TextStyle(
-                fontSize: 13.5,
-                height: 1.55,
-                color: context.themeColors.onBackground.withValues(alpha: 0.88),
+                fontSize: 13,
+                height: 1.6,
+                color: context.theme.colorScheme.onSurface.withValues(alpha: 0.85),
               ),
             ),
           ],
@@ -367,17 +529,17 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     required Color accent,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: accent.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
       ),
       child: Column(
         children: [
           Text(
             label,
-            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: accent),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: accent),
           ),
           const SizedBox(height: 4),
           Text(
@@ -388,7 +550,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               fontFamily: fontFamily,
               fontSize: 23,
               height: 1.35,
-              color: context.themeColors.onBackground,
+              color: context.theme.colorScheme.onSurface,
             ),
           ),
         ],
@@ -401,26 +563,48 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
     QiraatGuideState state,
     Color primary,
     Color cardSurface,
+    Color hairline,
   ) {
     final strings = AppStrings.of(context);
     final isAr = context.isArabicLang;
     final isDark = context.isDark;
-    final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
+    final diffAccent = isDark ? const Color(0xFFE08B8B) : const Color(0xFF9E2A2B);
+    final isNafi = state.selectedQariId == 'nafi';
+    final fontA = isNafi ? RiwayahCatalog.warshFontFamily : RiwayahCatalog.hafsFontFamily;
+    final fontB = isNafi ? RiwayahCatalog.qalunFontFamily : RiwayahCatalog.shubahFontFamily;
+    final imamLabel = isNafi ? strings.qiraatImamNafi : strings.qiraatImamAsim;
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
-      itemCount: state.principles.length,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      itemCount: state.principles.length + 1,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final rule = state.principles[index];
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsetsDirectional.only(start: 4, bottom: 2),
+            child: Row(
+              children: [
+                Icon(Icons.auto_stories_rounded, size: 17, color: primary),
+                const SizedBox(width: 6),
+                Text(
+                  imamLabel,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: primary,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        final rule = state.principles[index - 1];
         return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: cardSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: context.theme.dividerColor.withValues(alpha: 0.45),
-            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: hairline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -431,7 +615,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                     child: Text(
                       rule.title(strings),
                       style: TextStyle(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w800,
                         fontSize: 15,
                         color: primary,
                       ),
@@ -448,7 +632,7 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                       rule.category(strings),
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                         color: primary,
                       ),
                     ),
@@ -459,9 +643,9 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
               Text(
                 rule.explanation(strings),
                 style: TextStyle(
-                  fontSize: 14,
-                  height: 1.6,
-                  color: context.themeColors.onBackground.withValues(alpha: 0.88),
+                  fontSize: 13.8,
+                  height: 1.65,
+                  color: context.theme.colorScheme.onSurface.withValues(alpha: 0.86),
                 ),
               ),
               if (rule.examples.isNotEmpty) ...[
@@ -471,13 +655,13 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                   runSpacing: 8,
                   children: rule.examples.map((ex) {
                     return InkWell(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                       onTap: () => _openPageInMushaf(context, ex.pageNumber),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
                         decoration: BoxDecoration(
                           color: primary.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: primary.withValues(alpha: 0.22)),
                         ),
                         child: Row(
@@ -486,20 +670,21 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                             Text(
                               ex.hafsWord,
                               textDirection: TextDirection.rtl,
-                              style: const TextStyle(
-                                fontFamily: RiwayahCatalog.hafsFontFamily,
-                                fontSize: 19,
-                              ),
+                              style: TextStyle(fontFamily: fontA, fontSize: 19),
                             ),
                             Padding(
                               padding: const EdgeInsets.symmetric(horizontal: 6),
-                              child: Icon(Icons.arrow_forward_rounded, size: 14, color: diffAccent),
+                              child: Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 14,
+                                color: diffAccent,
+                              ),
                             ),
                             Text(
                               ex.shubahWord,
                               textDirection: TextDirection.rtl,
                               style: TextStyle(
-                                fontFamily: RiwayahCatalog.shubahFontFamily,
+                                fontFamily: fontB,
                                 fontSize: 19,
                                 color: diffAccent,
                               ),
@@ -509,7 +694,8 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                               '(${ex.surahRef(strings, isArabic: isAr)})',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: context.themeColors.onBackground.withValues(alpha: 0.65),
+                                color: context.theme.colorScheme.onSurface
+                                    .withValues(alpha: 0.65),
                               ),
                             ),
                           ],
@@ -520,6 +706,184 @@ class _QiraatGuidePageState extends State<QiraatGuidePage>
                 ),
               ],
             ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GuidePairPickerSheet extends StatelessWidget {
+  const _GuidePairPickerSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final isDark = context.isDark;
+    final primary = context.theme.colorScheme.primary;
+    final diffAccent = isDark ? const Color(0xFFE08B8B) : const Color(0xFF9E2A2B);
+    final sheetBg = AppThemes.cardSurface(context.theme.brightness);
+    final hairline = AppThemes.hairlineBorder(context.theme.brightness);
+
+    return BlocBuilder<QiraatGuideCubit, QiraatGuideState>(
+      builder: (context, state) {
+        final cubit = context.read<QiraatGuideCubit>();
+        return Container(
+          decoration: BoxDecoration(
+            color: sheetBg,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: context.theme.colorScheme.onSurface.withValues(alpha: 0.22),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    s.qiraatPresetImamPairsTitle,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: primary),
+                  ),
+                  const SizedBox(height: 10),
+                  ...state.qariPairs.where((q) => q.isAvailable).map((pair) {
+                    final active = pair.primaryRiwayah == state.primaryRiwayah &&
+                        pair.secondaryRiwayah == state.secondaryRiwayah;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          cubit.selectQariPair(pair.id);
+                          Navigator.of(context).pop();
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                          decoration: BoxDecoration(
+                            color: active
+                                ? primary.withValues(alpha: isDark ? 0.2 : 0.1)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: active ? primary : hairline,
+                              width: active ? 1.6 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      pair.imamName(s),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: active
+                                            ? primary
+                                            : context.theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${pair.firstRawi(s)}  ⇄  ${pair.secondRawi(s)}',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: context.theme.colorScheme.onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                active
+                                    ? Icons.check_circle_rounded
+                                    : Icons.arrow_forward_ios_rounded,
+                                size: active ? 20 : 14,
+                                color: active ? primary : hairline,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                  const SizedBox(height: 12),
+                  Text(
+                    s.qiraatCustomPairTitle,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: diffAccent,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: RiwayahCatalog.all.map((p) {
+                      final sel = p.riwayah == state.primaryRiwayah;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: ChoiceChip(
+                            selected: sel,
+                            selectedColor: primary.withValues(alpha: 0.18),
+                            label: Text(
+                              p.localizedShortLabel(s),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                            onSelected: (_) => cubit.selectCustomPair(
+                              p.riwayah,
+                              state.secondaryRiwayah == p.riwayah
+                                  ? state.primaryRiwayah
+                                  : state.secondaryRiwayah,
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: RiwayahCatalog.all
+                        .where((p) => p.riwayah != state.primaryRiwayah)
+                        .map((p) {
+                      final sel = p.riwayah == state.secondaryRiwayah;
+                      return Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3),
+                          child: ChoiceChip(
+                            selected: sel,
+                            selectedColor: diffAccent.withValues(alpha: 0.18),
+                            label: Text(
+                              p.localizedShortLabel(s),
+                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                            onSelected: (_) {
+                              cubit.selectCustomPair(state.primaryRiwayah, p.riwayah);
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },

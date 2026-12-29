@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/helpers/dialogs_helper.dart';
 import 'package:zad_almumin/core/helpers/toats_helper.dart';
+import 'package:zad_almumin/core/services/app_review_service.dart';
 import 'package:zad_almumin/core/utils/resources/app_constants.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
@@ -28,6 +29,8 @@ class QuranCubit extends Cubit<QuranState> {
   PageController? _pageController;
   Timer? _savePageDebounce;
   int _currentPageIndex = 0;
+  final Set<int> _sessionReadPages = <int>{};
+  bool _readingMilestoneRecorded = false;
 
   int get totalPages => defaultTotalPages;
   PageController get pageController => _pageController ??= PageController(initialPage: _currentPageIndex);
@@ -73,6 +76,16 @@ class QuranCubit extends Cubit<QuranState> {
   void onPageChanged(int index) {
     _currentPageIndex = index;
     _updateCurrentPageInfo(index);
+    if (!_readingMilestoneRecorded) {
+      _sessionReadPages.add(index);
+      if (_sessionReadPages.length >= 5) {
+        _readingMilestoneRecorded = true;
+        unawaited(
+          GetItManager.instance.appReviewService
+              .recordMilestone(ReviewMilestone.mushafReadingSession),
+        );
+      }
+    }
   }
 
   void goToPage(int page) {

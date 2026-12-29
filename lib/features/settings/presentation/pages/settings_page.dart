@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../../../config/local/l10n.dart';
 import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
+import '../../../../core/helpers/navigator_helper.dart';
+import '../../../../core/utils/app_router.dart';
 import '../../../../core/widget/animations/app_motion.dart';
 import '../../../../core/widget/app_scaffold.dart';
 import '../../../locale/widgets/locale_list_tile.dart';
@@ -50,6 +52,17 @@ class SettingsPage extends StatelessWidget {
                   const ThemeListTile(),
                   Divider(height: 1, indent: 16, endIndent: 16, color: border),
                   const LocaleListTile(),
+                  Divider(height: 1, indent: 16, endIndent: 16, color: border),
+                  ListTile(
+                    leading: Icon(
+                      Icons.explore_outlined,
+                      color: context.themeColors.primary,
+                    ),
+                    title: Text(strings.settingsReplayOnboardingTitle),
+                    subtitle: Text(strings.settingsReplayOnboardingSubtitle),
+                    trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+                    onTap: () => NavigatorHelper.pushNamed(AppRoutes.onboarding),
+                  ),
                 ],
               ),
             ),

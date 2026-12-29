@@ -96,13 +96,12 @@ class QuranAudioButtonCubit extends Cubit<QuranAudioButtonState> {
 
   Future<void> stop() async {
     activeAyah = null;
-    var result = await _stopAudioUseCase.call(NoParams());
-    result.fold(
-      (l) {
-        emit(QuranAudioButtonFieldState(l.message));
-      },
-      (r) => emit(QuranAudioButtonStopedState()),
-    );
+    emit(QuranAudioButtonStopedState());
+    try {
+      await _stopAudioUseCase.call(NoParams());
+    } catch (_) {
+      // Keep UI cleanly dismissed even if underlying audio player was already stopped.
+    }
   }
 
   void onComplated({required Function onCmplated, required bool partEnded}) async {

@@ -1,7 +1,10 @@
 import 'dart:math';
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import 'package:zad_almumin/core/services/app_review_service.dart';
 import 'package:zad_almumin/core/utils/params/params.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 import '../../../../core/utils/enums/enums.dart';
@@ -366,6 +369,12 @@ class QuranQuestionsCubit extends Cubit<QuranQuestionsState> {
             isPageCorrect ? state.wrongAnwersCounter : increaseWrongAnswerCounter(),
       ),
     );
+    if (isPageCorrect && state.trueAnswersCounter > 0 && state.trueAnswersCounter % 3 == 0) {
+      unawaited(
+        GetItManager.instance.appReviewService
+            .recordMilestone(ReviewMilestone.quranQuizMilestone),
+      );
+    }
   }
 
   /// Called when tapping one of the 4 quick-choice buttons in Step 1 or Step 2.

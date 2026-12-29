@@ -2,11 +2,14 @@ import 'package:get_it/get_it.dart';
 import 'package:zad_almumin/core/database/database_manager.dart';
 import 'package:zad_almumin/core/database/i_database_manager.dart';
 import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
+import 'package:zad_almumin/core/services/app_review_service.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
 import 'package:zad_almumin/core/services/json_service.dart';
 import 'package:zad_almumin/core/services/notification_scheduler.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/cubit/favorite_cubit.dart';
+import 'package:zad_almumin/features/khatmah/data/datasources/khatmah_local_data_source.dart';
+import 'package:zad_almumin/features/khatmah/presentation/cubit/khatmah_cubit.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/quran_questions.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
@@ -67,6 +70,8 @@ class GetItManager {
   AppDeveloperCubit get appDeveloperCubit => _sl<AppDeveloperCubit>();
   FavoriteCubit get favoriteCubit => _sl<FavoriteCubit>();
   FavoriteButtonCubit get favoriteButtonCubit => _sl<FavoriteButtonCubit>();
+  KhatmahCubit get khatmahCubit => _sl<KhatmahCubit>();
+  AppReviewService get appReviewService => _sl<AppReviewService>();
   ILocationDetector get locationDetector => _sl<ILocationDetector>();
   ILocalStorage get localStorage => _sl<ILocalStorage>();
   IAudioPlayer get audioPlayer => _sl<IAudioPlayer>();
@@ -90,6 +95,7 @@ class GetItManager {
     _initAppDeveloper();
     _initFavorite();
     _initFavoriteButton();
+    _initKhatmahAndReview();
   }
 
   /// Warms up heavy JSON/DB/notification data in background isolates after first frame.
@@ -585,6 +591,21 @@ class GetItManager {
         favoriteButtonAddItemUseCase: _sl(),
         favoriteButtonCheckContentIfFavoriteUseCase: _sl(),
         favoriteButtonRemoveItemUseCase: _sl(),
+      ),
+    );
+  }
+
+  void _initKhatmahAndReview() {
+    _sl.registerLazySingleton<AppReviewService>(
+      () => AppReviewService(localStorage: _sl()),
+    );
+    _sl.registerLazySingleton<IKhatmahLocalDataSource>(
+      () => KhatmahLocalDataSource(localStorage: _sl()),
+    );
+    _sl.registerLazySingleton<KhatmahCubit>(
+      () => KhatmahCubit(
+        dataSource: _sl(),
+        reviewService: _sl(),
       ),
     );
   }

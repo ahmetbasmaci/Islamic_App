@@ -8,6 +8,7 @@ import '../../../../core/helpers/navigator_helper.dart';
 import '../../../../core/utils/app_router.dart';
 import '../../../../core/widget/animations/app_motion.dart';
 import '../../../../core/widget/app_scaffold.dart';
+import '../../../../src/injection_container.dart';
 import '../../../theme/theme.dart';
 
 class MorePage extends StatelessWidget {
@@ -43,6 +44,13 @@ class MorePage extends StatelessWidget {
             child: _MoreSectionGroup(
               title: strings.appMoreSectionQuran,
               items: [
+                _MoreMenuItem(
+                  title: strings.khatmahPageTitle,
+                  subtitle: strings.khatmahHomeCtaSubtitle,
+                  icon: Icons.auto_stories_rounded,
+                  accent: context.themeColors.secondary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.khatmah),
+                ),
                 _MoreMenuItem(
                   title: strings.qiraatGuideTitle,
                   subtitle: strings.appMoreQiraatSubtitle,
@@ -137,6 +145,13 @@ class MorePage extends StatelessWidget {
                   icon: Icons.verified_outlined,
                   accent: context.themeColors.secondary,
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.sources),
+                ),
+                _MoreMenuItem(
+                  title: strings.rateAppTitle,
+                  subtitle: strings.rateAppSubtitle,
+                  icon: Icons.star_rate_rounded,
+                  accent: context.themeColors.secondary,
+                  onTap: () => GetItManager.instance.appReviewService.openStoreListing(),
                 ),
                 _MoreMenuItem(
                   title: strings.appSupportTitle,

@@ -32,87 +32,94 @@ class MessageLookup extends MessageLookupByLibrary {
   static String m12(remaining, total) => "المتبقي ${remaining} من ${total}";
   static String m13(remaining) => "اضغط للعد • متبقي ${remaining}";
   static String m14(count) => "${count} تسبيحة";
-  static String m15(time) => "وقت الأذان اليوم: ${time}";
-  static String m16(voice) => "تم اختيار ${voice} وتحديث جدول الأذان";
-  static String m17(repeat) => "التكرار: ${repeat}";
-  static String m18(time) => "الوقت: ${time}";
-  static String m19(count) => "${count} د";
-  static String m20(time) => "سيُعاد الصوت تلقائياً الساعة ${time}";
-  static String m21(delay, duration) => "بعد الأذان بـ ${delay} د • لمدة ${duration} دقيقة";
-  static String m22(duration) => "يبدأ بعد الأذان مباشرة • لمدة ${duration} دقيقة";
-  static String m23(time) => "تلقائي مع أذان العصر (${time})";
-  static String m24(time) => "تلقائي مع أذان الفجر (${time})";
-  static String m25(voice) => "الأذان • ${voice}";
-  static String m26(day, month, year) => "الموافق ${day} ${month} ${year} م";
-  static String m27(day, month) => "${day} ${month}";
-  static String m28(day, month, year) => "${day} ${month} ${year} هـ";
-  static String m29(month, year) => "${month} ${year} هـ";
-  static String m30(minutes) => "-${minutes} د";
-  static String m31(minutes) => "+${minutes} د";
-  static String m32(prayer) => "الصلاة القادمة • ${prayer}";
-  static String m33(angle) => "زاوية القبلة من الشمال: ${angle}°";
-  static String m34(lat, lng) => "الإحداثيات: ${lat}, ${lng}";
-  static String m35(degrees) => "أدر الهاتف نحو اليسار ${degrees}°";
-  static String m36(degrees) => "أدر الهاتف نحو اليمين ${degrees}°";
-  static String m37(done, total) => "تم ${done} من ${total}";
-  static String m38(done, total) => "أنجزت ${done} من ${total}";
-  static String m39(voice) => "اختبار الأذان المجدول • ${voice}";
-  static String m40(voice) => "تجربة الأذان • ${voice}";
-  static String m41(month) => "الأيام البيض لشهر ${month}";
-  static String m42(start, end) => "١٣–١٥ هجري (الموافق ${start} إلى ${end})";
-  static String m43(day, virtue) => "غداً (${day}) من الأيام البيض • ${virtue}";
-  static String m44(count) => "${count} كلمة مختلفة";
-  static String m45(surah, ayah) => "${surah} ${ayah}";
-  static String m46(page) => "ص ${page}";
-  static String m47(surah, ayah) => "سورة ${surah} • آية ${ayah}";
-  static String m48(percent) => "${percent}٪";
-  static String m49(juz, page) => "الإجابة الصحيحة: الجزء ${juz} • الصفحة ${page}";
-  static String m50(juz) => "الإجابة الصحيحة: الجزء ${juz}";
-  static String m51(juz) => "في الجزء ${juz}";
-  static String m52(juz) => "الجزء ${juz}";
-  static String m53(page) => "صفحة ${page}";
-  static String m54(juz) => "اختر رقم الصفحة في الجزء ${juz}";
-  static String m55(juz) => "الخطوة ٢ من ٢ • الجزء ${juz} صحيح! اختر الصفحة";
-  static String m56(title) => "جميع سور ${title} محمّلة مسبقاً لهذا القارئ";
-  static String m57(count) => "${count} آية";
-  static String m58(number) => "آية ${number}";
-  static String m59(count, title) => "تم تحميل ${count} سورة من ${title}";
-  static String m60(title, done, total) => "جارٍ تحميل ${title} (${done} / ${total})";
-  static String m61(reader, size) => "سيتم حذف جميع السور المحمّلة للقارئ «${reader}» (${size}). يمكنك إعادة تحميلها في أي وقت.";
-  static String m62(count) => "${count} فرق";
-  static String m63(other, current) => "فروقات رواية ${other} عن ${current}";
-  static String m64(count) => "${count} / ١١٤ سورة";
-  static String m65(count) => "محمّلة مع توقيت الآيات • ${count} آية";
-  static String m66(count, reader) => "سيتم تحميل ${count} سورة متبقية للقارئ «${reader}» مع ملفات التوقيت الدقيق للآيات. يُفضّل الاتصال بشبكة Wi-Fi، ويمكنك إيقاف التحميل واستكماله لاحقاً في أي وقت.";
-  static String m67(surah, reader) => "جارٍ تحميل ${surah} بصوت ${reader}";
-  static String m68(code) => "خطأ أثناء تحميل الملف من الخادم (رمز الحالة: ${code})";
-  static String m69(error) => "تعذر تحميل السورة: ${error}";
-  static String m70(riwayah, counterpartWord, activeWord) => "في ${riwayah}: «${counterpartWord}» بدل «${activeWord}»";
-  static String m71(juz) => "الجزء ${juz}";
-  static String m72(imam) => "الراوي الآخر عن ${imam}";
-  static String m73(count) => "${count} فروقات بالصفحة";
-  static String m74(page, count) => "ص ${page} • ${count} فرق";
-  static String m75(page) => "صفحة ${page}";
-  static String m76(page) => "ص ${page}";
-  static String m77(riwayah) => "قراء ${riwayah}";
-  static String m78(riwayah) => "رواية ${riwayah}";
-  static String m79(riwayah) => "فروقات ${riwayah}";
-  static String m80(count) => "القرآن الكريم (بحث فوري • ${count} نتيجة)";
-  static String m81(count) => "الصفحات (${count} نتيجة)";
-  static String m82(count) => "السور (${count} نتيجة)";
-  static String m83(count) => "تفسير الجلالين (بحث فوري • ${count} نتيجة)";
-  static String m84(size) => "${size} ك.ب";
-  static String m85(size) => "${size} م.ب";
-  static String m86(surah, ayah, juz) => "${surah} • آية ${ayah} • ج ${juz}";
-  static String m87(surah, ayah) => "${surah} • آية ${ayah}";
-  static String m88(surah) => "تم حذف ملفات ${surah}";
-  static String m89(number) => "سورة ${number}";
-  static String m90(surah, page) => "${surah} • ص ${page}";
-  static String m91(name) => "سورة ${name}";
-  static String m92(surah, count) => "${surah} • ${count} آية";
-  static String m93(code) => "فشل تحميل التفسير (رمز الحالة: ${code})";
-  static String m94(author) => "${author} • افتراضي (مدمج أوفلاين)";
-  static String m95(page) => "هذه الصفحة (${page})";
+  static String m15(page) => "أكمل من ص ${page}";
+  static String m16(pages) => "${pages} صفحة / يوم";
+  static String m17(percent) => "${percent}% مكتمل";
+  static String m18(page) => "تم تسجيل تقدمك حتى الصفحة ${page}";
+  static String m19(pages) => "متبقٍ لليوم: ${pages} صفحة";
+  static String m20(page) => "البدء من الصفحة: ${page}";
+  static String m21(days) => "${days} يوم";
+  static String m22(time) => "وقت الأذان اليوم: ${time}";
+  static String m23(voice) => "تم اختيار ${voice} وتحديث جدول الأذان";
+  static String m24(repeat) => "التكرار: ${repeat}";
+  static String m25(time) => "الوقت: ${time}";
+  static String m26(count) => "${count} د";
+  static String m27(time) => "سيُعاد الصوت تلقائياً الساعة ${time}";
+  static String m28(delay, duration) => "بعد الأذان بـ ${delay} د • لمدة ${duration} دقيقة";
+  static String m29(duration) => "يبدأ بعد الأذان مباشرة • لمدة ${duration} دقيقة";
+  static String m30(time) => "تلقائي مع أذان العصر (${time})";
+  static String m31(time) => "تلقائي مع أذان الفجر (${time})";
+  static String m32(voice) => "الأذان • ${voice}";
+  static String m33(day, month, year) => "الموافق ${day} ${month} ${year} م";
+  static String m34(day, month) => "${day} ${month}";
+  static String m35(day, month, year) => "${day} ${month} ${year} هـ";
+  static String m36(month, year) => "${month} ${year} هـ";
+  static String m37(minutes) => "-${minutes} د";
+  static String m38(minutes) => "+${minutes} د";
+  static String m39(prayer) => "الصلاة القادمة • ${prayer}";
+  static String m40(angle) => "زاوية القبلة من الشمال: ${angle}°";
+  static String m41(lat, lng) => "الإحداثيات: ${lat}, ${lng}";
+  static String m42(degrees) => "أدر الهاتف نحو اليسار ${degrees}°";
+  static String m43(degrees) => "أدر الهاتف نحو اليمين ${degrees}°";
+  static String m44(done, total) => "تم ${done} من ${total}";
+  static String m45(done, total) => "أنجزت ${done} من ${total}";
+  static String m46(voice) => "اختبار الأذان المجدول • ${voice}";
+  static String m47(voice) => "تجربة الأذان • ${voice}";
+  static String m48(month) => "الأيام البيض لشهر ${month}";
+  static String m49(start, end) => "١٣–١٥ هجري (الموافق ${start} إلى ${end})";
+  static String m50(day, virtue) => "غداً (${day}) من الأيام البيض • ${virtue}";
+  static String m51(count) => "${count} كلمة مختلفة";
+  static String m52(surah, ayah) => "${surah} ${ayah}";
+  static String m53(page) => "ص ${page}";
+  static String m54(surah, ayah) => "سورة ${surah} • آية ${ayah}";
+  static String m55(percent) => "${percent}٪";
+  static String m56(juz, page) => "الإجابة الصحيحة: الجزء ${juz} • الصفحة ${page}";
+  static String m57(juz) => "الإجابة الصحيحة: الجزء ${juz}";
+  static String m58(juz) => "في الجزء ${juz}";
+  static String m59(juz) => "الجزء ${juz}";
+  static String m60(page) => "صفحة ${page}";
+  static String m61(juz) => "اختر رقم الصفحة في الجزء ${juz}";
+  static String m62(juz) => "الخطوة ٢ من ٢ • الجزء ${juz} صحيح! اختر الصفحة";
+  static String m63(title) => "جميع سور ${title} محمّلة مسبقاً لهذا القارئ";
+  static String m64(count) => "${count} آية";
+  static String m65(number) => "آية ${number}";
+  static String m66(count, title) => "تم تحميل ${count} سورة من ${title}";
+  static String m67(title, done, total) => "جارٍ تحميل ${title} (${done} / ${total})";
+  static String m68(reader, size) => "سيتم حذف جميع السور المحمّلة للقارئ «${reader}» (${size}). يمكنك إعادة تحميلها في أي وقت.";
+  static String m69(count) => "${count} فرق";
+  static String m70(other, current) => "فروقات رواية ${other} عن ${current}";
+  static String m71(count) => "${count} / ١١٤ سورة";
+  static String m72(count) => "محمّلة مع توقيت الآيات • ${count} آية";
+  static String m73(count, reader) => "سيتم تحميل ${count} سورة متبقية للقارئ «${reader}» مع ملفات التوقيت الدقيق للآيات. يُفضّل الاتصال بشبكة Wi-Fi، ويمكنك إيقاف التحميل واستكماله لاحقاً في أي وقت.";
+  static String m74(surah, reader) => "جارٍ تحميل ${surah} بصوت ${reader}";
+  static String m75(code) => "خطأ أثناء تحميل الملف من الخادم (رمز الحالة: ${code})";
+  static String m76(error) => "تعذر تحميل السورة: ${error}";
+  static String m77(riwayah, counterpartWord, activeWord) => "في ${riwayah}: «${counterpartWord}» بدل «${activeWord}»";
+  static String m78(juz) => "الجزء ${juz}";
+  static String m79(imam) => "الراوي الآخر عن ${imam}";
+  static String m80(count) => "${count} فروقات بالصفحة";
+  static String m81(page, count) => "ص ${page} • ${count} فرق";
+  static String m82(page) => "صفحة ${page}";
+  static String m83(page) => "ص ${page}";
+  static String m84(riwayah) => "قراء ${riwayah}";
+  static String m85(riwayah) => "رواية ${riwayah}";
+  static String m86(riwayah) => "فروقات ${riwayah}";
+  static String m87(count) => "القرآن الكريم (بحث فوري • ${count} نتيجة)";
+  static String m88(count) => "الصفحات (${count} نتيجة)";
+  static String m89(count) => "السور (${count} نتيجة)";
+  static String m90(count) => "تفسير الجلالين (بحث فوري • ${count} نتيجة)";
+  static String m91(size) => "${size} ك.ب";
+  static String m92(size) => "${size} م.ب";
+  static String m93(surah, ayah, juz) => "${surah} • آية ${ayah} • ج ${juz}";
+  static String m94(surah, ayah) => "${surah} • آية ${ayah}";
+  static String m95(surah) => "تم حذف ملفات ${surah}";
+  static String m96(number) => "سورة ${number}";
+  static String m97(surah, page) => "${surah} • ص ${page}";
+  static String m98(name) => "سورة ${name}";
+  static String m99(surah, count) => "${surah} • ${count} آية";
+  static String m100(code) => "فشل تحميل التفسير (رمز الحالة: ${code})";
+  static String m101(author) => "${author} • افتراضي (مدمج أوفلاين)";
+  static String m102(page) => "هذه الصفحة (${page})";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -352,6 +359,39 @@ class MessageLookup extends MessageLookupByLibrary {
         "isha": MessageLookupByLibrary.simpleMessage("العشاء"),
         "ishaPray": MessageLookupByLibrary.simpleMessage("صلاة العشاء"),
         "juz": MessageLookupByLibrary.simpleMessage("الجُزْءُ"),
+        "khatmahCardTitle": MessageLookupByLibrary.simpleMessage("ختمتي الجارية"),
+        "khatmahChoosePresetTitle": MessageLookupByLibrary.simpleMessage("اختر خطة جاهزة"),
+        "khatmahContinueFromPage": m15,
+        "khatmahCustomPlanTitle": MessageLookupByLibrary.simpleMessage("تخصيص الخطة يدوياً"),
+        "khatmahDailyCompletedToast": MessageLookupByLibrary.simpleMessage("بارك الله فيك! أتممت ورد اليوم"),
+        "khatmahFullCompletedToast": MessageLookupByLibrary.simpleMessage("مبارك! أتممت ختمة القرآن الكريم كاملة"),
+        "khatmahHomeCtaSubtitle": MessageLookupByLibrary.simpleMessage("حدد وردك اليومي وتابع إنجازك وأيام المواظبة"),
+        "khatmahHomeCtaTitle": MessageLookupByLibrary.simpleMessage("ابدأ خطة ختمتك اليوم"),
+        "khatmahLogHereShort": MessageLookupByLibrary.simpleMessage("سجّل وقوفي هنا"),
+        "khatmahMarkTodayDone": MessageLookupByLibrary.simpleMessage("أتممت وردي"),
+        "khatmahPageLoggedShort": MessageLookupByLibrary.simpleMessage("مسجّلة في وردك"),
+        "khatmahPagesPerDay": m16,
+        "khatmahPageTitle": MessageLookupByLibrary.simpleMessage("خطة الختمة والورد اليومي"),
+        "khatmahPauseButton": MessageLookupByLibrary.simpleMessage("إيقاف مؤقت"),
+        "khatmahPlanStartedToast": MessageLookupByLibrary.simpleMessage("تم حفظ خطة الختمة بنجاح"),
+        "khatmahPreset15Days": MessageLookupByLibrary.simpleMessage("ختمة ١٥ يوماً (جزآن/يوم)"),
+        "khatmahPreset2Pages": MessageLookupByLibrary.simpleMessage("ورد صفحتين يومياً"),
+        "khatmahPreset30Days": MessageLookupByLibrary.simpleMessage("ختمة ٣٠ يوماً (جزء/يوم)"),
+        "khatmahPreset4Pages": MessageLookupByLibrary.simpleMessage("ورد ٤ صفحات يومياً"),
+        "khatmahPreset60Days": MessageLookupByLibrary.simpleMessage("ختمة ٦٠ يوماً (نصف جزء/يوم)"),
+        "khatmahProgressPercent": m17,
+        "khatmahProgressSavedToast": m18,
+        "khatmahRemainingToday": m19,
+        "khatmahResetButton": MessageLookupByLibrary.simpleMessage("إعادة من البداية"),
+        "khatmahStartPageLabel": m20,
+        "khatmahStartPlanButton": MessageLookupByLibrary.simpleMessage("ابدأ الخطة"),
+        "khatmahStatCompleted": MessageLookupByLibrary.simpleMessage("الختمات المكتملة"),
+        "khatmahStatDailyGoal": MessageLookupByLibrary.simpleMessage("الورد اليومي"),
+        "khatmahStatExpectedFinish": MessageLookupByLibrary.simpleMessage("موعد الختم المتوقع"),
+        "khatmahStatStreak": MessageLookupByLibrary.simpleMessage("أيام المواظبة"),
+        "khatmahStreakDays": m21,
+        "khatmahTodayDoneBadge": MessageLookupByLibrary.simpleMessage("تم ورد اليوم!"),
+        "khatmahUpdatePlanButton": MessageLookupByLibrary.simpleMessage("تحديث الخطة"),
         "language": MessageLookupByLibrary.simpleMessage("اللغة"),
         "light": MessageLookupByLibrary.simpleMessage("فاتح"),
         "linkNotAvailable": MessageLookupByLibrary.simpleMessage("الرابط غير متاح"),
@@ -372,19 +412,39 @@ class MessageLookup extends MessageLookupByLibrary {
         "next": MessageLookupByLibrary.simpleMessage("التالي"),
         "none": MessageLookupByLibrary.simpleMessage("لا شيء"),
         "ok": MessageLookupByLibrary.simpleMessage("موافق"),
+        "onboardingBenefitAutoMute": MessageLookupByLibrary.simpleMessage("كتم الهاتف تلقائياً وقت الصلاة وإعادته بعد الانتهاء"),
+        "onboardingBenefitOfflineAdhan": MessageLookupByLibrary.simpleMessage("مواقيت صلاة وأذان تعمل ٣٠ يوماً بدون إنترنت"),
+        "onboardingBenefitShakeSilence": MessageLookupByLibrary.simpleMessage("هزّ الهاتف لإسكات الأذان أو الإشعار فوراً"),
+        "onboardingEnablePermissions": MessageLookupByLibrary.simpleMessage("تفعيل الموقع والأذان الآن"),
+        "onboardingKhatmahLater": MessageLookupByLibrary.simpleMessage("سأحددها لاحقاً"),
+        "onboardingNext": MessageLookupByLibrary.simpleMessage("التالي"),
+        "onboardingPermissionsDone": MessageLookupByLibrary.simpleMessage("تم طلب الأذونات بنجاح"),
+        "onboardingSkip": MessageLookupByLibrary.simpleMessage("تخطي"),
+        "onboardingStartNow": MessageLookupByLibrary.simpleMessage("ابدأ القراءة الآن"),
+        "onboardingStep1Subtitle": MessageLookupByLibrary.simpleMessage("اختر روايتك المفضلة والرواية التي تريد مقارنتها معها في المصحف الشريف"),
+        "onboardingStep1Title": MessageLookupByLibrary.simpleMessage("أهلاً بك في زاد المؤمن"),
+        "onboardingStep2Subtitle": MessageLookupByLibrary.simpleMessage("فعّل الموقع والإشعارات لتصلك مواقيت الصلاة والأذان بدقة حتى بدون إنترنت"),
+        "onboardingStep2Title": MessageLookupByLibrary.simpleMessage("الأذان الذكي والكتم التلقائي"),
+        "onboardingStep3Subtitle": MessageLookupByLibrary.simpleMessage("خطة بسيطة تحافظ على صلتك اليومية بالقرآن الكريم"),
+        "onboardingStep3Title": MessageLookupByLibrary.simpleMessage("حدد وردك اليومي"),
         "page": MessageLookupByLibrary.simpleMessage("الصفحة"),
         "pages": MessageLookupByLibrary.simpleMessage("الصفحات"),
+        "paperThemeAmoled": MessageLookupByLibrary.simpleMessage("ليلي OLED"),
+        "paperThemeParchment": MessageLookupByLibrary.simpleMessage("كريمي"),
+        "paperThemePickerTitle": MessageLookupByLibrary.simpleMessage("لون ورق المصحف"),
+        "paperThemeSage": MessageLookupByLibrary.simpleMessage("أخضر هادئ"),
+        "paperThemeWhite": MessageLookupByLibrary.simpleMessage("أبيض"),
         "prayerAdhanAsrTitle": MessageLookupByLibrary.simpleMessage("أذان العصر"),
         "prayerAdhanDhuhrTitle": MessageLookupByLibrary.simpleMessage("أذان الظهر"),
         "prayerAdhanFajrTitle": MessageLookupByLibrary.simpleMessage("أذان الفجر"),
         "prayerAdhanIshaTitle": MessageLookupByLibrary.simpleMessage("أذان العشاء"),
         "prayerAdhanMaghribTitle": MessageLookupByLibrary.simpleMessage("أذان المغرب"),
-        "prayerAdhanTimeToday": m15,
-        "prayerAdhanVoiceSelectedToast": m16,
+        "prayerAdhanTimeToday": m22,
+        "prayerAdhanVoiceSelectedToast": m23,
         "prayerAdjustMinutesSubtitle": MessageLookupByLibrary.simpleMessage("اضبط الفجر والظهر والعصر والمغرب والعشاء يدوياً حسب منطقتك"),
         "prayerAdjustMinutesTitle": MessageLookupByLibrary.simpleMessage("تقديم وتأخير وقت الأذان (±٥ دقائق)"),
-        "prayerAlarmRepeatLabel": m17,
-        "prayerAlarmTimeLabel": m18,
+        "prayerAlarmRepeatLabel": m24,
+        "prayerAlarmTimeLabel": m25,
         "prayerAutoMuteActiveNowBanner": MessageLookupByLibrary.simpleMessage("الهاتف مكتوم حالياً وقت الصلاة"),
         "prayerAutoMuteCustomizeBtn": MessageLookupByLibrary.simpleMessage("تخصيص الأوقات"),
         "prayerAutoMuteDelayLabel": MessageLookupByLibrary.simpleMessage("وقت بدء الكتم بعد الأذان (زمن الإقامة)"),
@@ -395,8 +455,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerAutoMuteDurationShort": MessageLookupByLibrary.simpleMessage("مدة الكتم"),
         "prayerAutoMuteGrantDndBtn": MessageLookupByLibrary.simpleMessage("منح الإذن"),
         "prayerAutoMuteImmediateChip": MessageLookupByLibrary.simpleMessage("مباشرة (٠ د)"),
-        "prayerAutoMuteMinutesShort": m19,
-        "prayerAutoMuteNotifBody": m20,
+        "prayerAutoMuteMinutesShort": m26,
+        "prayerAutoMuteNotifBody": m27,
         "prayerAutoMuteNotifTitle": MessageLookupByLibrary.simpleMessage("الهاتف مكتوم وقت الصلاة"),
         "prayerAutoMutePerPrayerSub": MessageLookupByLibrary.simpleMessage("مناسب إذا كان وقت الإقامة يختلف بين الفجر والمغرب وبقية الصلوات"),
         "prayerAutoMutePerPrayerToggle": MessageLookupByLibrary.simpleMessage("تخصيص وقت الإقامة ومدة الكتم لكل صلاة"),
@@ -407,8 +467,8 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerAutoMuteSheetTitle": MessageLookupByLibrary.simpleMessage("إعدادات كتم الهاتف وقت الصلاة"),
         "prayerAutoMuteSubtitleOff": MessageLookupByLibrary.simpleMessage("كتم الهاتف تلقائياً بعد الأذان وفكّه بعد انتهاء الصلاة"),
         "prayerAutoMuteSummaryCustom": MessageLookupByLibrary.simpleMessage("إعدادات إقامة ومدة كتم مخصصة لكل صلاة"),
-        "prayerAutoMuteSummaryDelayed": m21,
-        "prayerAutoMuteSummaryImmediate": m22,
+        "prayerAutoMuteSummaryDelayed": m28,
+        "prayerAutoMuteSummaryImmediate": m29,
         "prayerAutoMuteTitle": MessageLookupByLibrary.simpleMessage("كتم الهاتف تلقائياً وقت الصلاة"),
         "prayerAutoMuteUnmutedToast": MessageLookupByLibrary.simpleMessage("تم فك كتم الهاتف وإعادة الصوت"),
         "prayerAutoMuteUnmuteNow": MessageLookupByLibrary.simpleMessage("فك الكتم الآن"),
@@ -416,9 +476,9 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerAutostartDialogBody": MessageLookupByLibrary.simpleMessage("هل قمت بتفعيل خيار «التشغيل التلقائي» لتطبيق زاد المؤمن في إعدادات شاومي؟"),
         "prayerAutostartDialogTitle": MessageLookupByLibrary.simpleMessage("تأكيد تفعيل التشغيل التلقائي"),
         "prayerAutoWithAsr": MessageLookupByLibrary.simpleMessage("تلقائي مع أذان العصر"),
-        "prayerAutoWithAsrTime": m23,
+        "prayerAutoWithAsrTime": m30,
         "prayerAutoWithFajr": MessageLookupByLibrary.simpleMessage("تلقائي مع أذان الفجر"),
-        "prayerAutoWithFajrTime": m24,
+        "prayerAutoWithFajrTime": m31,
         "prayerBannerBothMissing": MessageLookupByLibrary.simpleMessage("يرجى تفعيل الموقع والإشعارات لحساب مواقيت مدينتك وتشغيل الأذان في وقته."),
         "prayerBannerLocationMissing": MessageLookupByLibrary.simpleMessage("يرجى تفعيل صلاحية الموقع لحساب مواقيت الصلاة بدقة لمنطقتك."),
         "prayerBannerNotifMissing": MessageLookupByLibrary.simpleMessage("يرجى تفعيل صلاحية الإشعارات والمنبهات الدقيقة لتشغيل الأذان."),
@@ -436,16 +496,16 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerCardinalWest": MessageLookupByLibrary.simpleMessage("غ"),
         "prayerChangeTimeTooltip": MessageLookupByLibrary.simpleMessage("تغيير الوقت"),
         "prayerChannelAdhanDesc": MessageLookupByLibrary.simpleMessage("إشعارات مواقيت الصلاة بصوت الأذان المختار"),
-        "prayerChannelAdhanName": m25,
+        "prayerChannelAdhanName": m32,
         "prayerChannelAzkarDesc": MessageLookupByLibrary.simpleMessage("تنبيهات الأذكار المتنوعة والتسبيح"),
         "prayerChannelHadithDesc": MessageLookupByLibrary.simpleMessage("إشعارات الأحاديث النبوية الشريفة بصوت التنبيه الخاص"),
         "prayerChannelHadithName": MessageLookupByLibrary.simpleMessage("أحاديث الرسول ﷺ"),
         "prayerChannelReminderDesc": MessageLookupByLibrary.simpleMessage("تنبيهات الأذكار والورد اليومي وسورة الكهف والصيام"),
         "prayerChannelReminderName": MessageLookupByLibrary.simpleMessage("أذكار وتنبيهات زاد المؤمن"),
         "prayerChooseAdhanVoice": MessageLookupByLibrary.simpleMessage("اختر صوت الأذان"),
-        "prayerCorrespondingGregorian": m26,
+        "prayerCorrespondingGregorian": m33,
         "prayerDailyQuranWirdTitle": MessageLookupByLibrary.simpleMessage("الورد القرآني اليومي"),
-        "prayerDayMonthShort": m27,
+        "prayerDayMonthShort": m34,
         "prayerEnableAction": MessageLookupByLibrary.simpleMessage("تفعيل"),
         "prayerEnabledStatus": MessageLookupByLibrary.simpleMessage("مفعّل"),
         "prayerEnableNow": MessageLookupByLibrary.simpleMessage("تفعيل الآن"),
@@ -466,7 +526,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerHijriCalendarTitle": MessageLookupByLibrary.simpleMessage("التقويم الهجري"),
         "prayerHijriCalendarTooltip": MessageLookupByLibrary.simpleMessage("التقويم الهجري والأيام البيض"),
         "prayerHijriEra": MessageLookupByLibrary.simpleMessage("هـ"),
-        "prayerHijriFullDate": m28,
+        "prayerHijriFullDate": m35,
         "prayerHijriMonth1": MessageLookupByLibrary.simpleMessage("محرّم"),
         "prayerHijriMonth10": MessageLookupByLibrary.simpleMessage("شوّال"),
         "prayerHijriMonth11": MessageLookupByLibrary.simpleMessage("ذو القعدة"),
@@ -479,7 +539,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerHijriMonth7": MessageLookupByLibrary.simpleMessage("رجب"),
         "prayerHijriMonth8": MessageLookupByLibrary.simpleMessage("شعبان"),
         "prayerHijriMonth9": MessageLookupByLibrary.simpleMessage("رمضان"),
-        "prayerHijriMonthYear": m29,
+        "prayerHijriMonthYear": m36,
         "prayerKahfFridayTitle": MessageLookupByLibrary.simpleMessage("سورة الكهف • يوم الجمعة"),
         "prayerLater": MessageLookupByLibrary.simpleMessage("لاحقاً"),
         "prayerListen": MessageLookupByLibrary.simpleMessage("استماع"),
@@ -494,15 +554,15 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerMethodNorthAmerica": MessageLookupByLibrary.simpleMessage("أمريكا الشمالية (ISNA)"),
         "prayerMethodTurkey": MessageLookupByLibrary.simpleMessage("رئاسة الشؤون الدينية التركية (ديانت)"),
         "prayerMethodUmmAlQura": MessageLookupByLibrary.simpleMessage("أم القرى (مكة المكرمة)"),
-        "prayerMinutesMinus": m30,
-        "prayerMinutesPlus": m31,
+        "prayerMinutesMinus": m37,
+        "prayerMinutesPlus": m38,
         "prayerMinutesZero": MessageLookupByLibrary.simpleMessage("٠ د"),
         "prayerMondayFastingReminderTitle": MessageLookupByLibrary.simpleMessage("تذكير صيام يوم الإثنين"),
         "prayerMuezzinVoiceSubtitle": MessageLookupByLibrary.simpleMessage("اختر من بين ٥ أصوات أذان مختلفة"),
         "prayerMuezzinVoiceTitle": MessageLookupByLibrary.simpleMessage("صوت المؤذّن"),
         "prayerNextDayTooltip": MessageLookupByLibrary.simpleMessage("اليوم التالي"),
         "prayerNextMonthTooltip": MessageLookupByLibrary.simpleMessage("الشهر التالي"),
-        "prayerNextPrayerBadge": m32,
+        "prayerNextPrayerBadge": m39,
         "prayerNextTag": MessageLookupByLibrary.simpleMessage("القادمة"),
         "prayerNotificationsDeniedDesc": MessageLookupByLibrary.simpleMessage("صلاحية الإشعارات مرفوضة حالياً، ولن يتم تشغيل صوت الأذان أو المنبهات بدون تفعيلها."),
         "prayerNotificationSettingsBtn": MessageLookupByLibrary.simpleMessage("إعدادات إشعارات التطبيق والصوت"),
@@ -533,20 +593,20 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerPrevDayTooltip": MessageLookupByLibrary.simpleMessage("اليوم السابق"),
         "prayerPrevMonthTooltip": MessageLookupByLibrary.simpleMessage("الشهر السابق"),
         "prayerQiblaAligned": MessageLookupByLibrary.simpleMessage("أنت متجه نحو القبلة تماماً ✓"),
-        "prayerQiblaAngleFromNorth": m33,
+        "prayerQiblaAngleFromNorth": m40,
         "prayerQiblaCalibrationTip": MessageLookupByLibrary.simpleMessage("لأعلى دقة: ضع الهاتف بشكل مسطّح وبعيداً عن المعادن، أو حرّكه بشكل رقم ٨ لمعايرة البوصلة."),
         "prayerQiblaCompass": MessageLookupByLibrary.simpleMessage("بوصلة القبلة"),
-        "prayerQiblaCoordinates": m34,
+        "prayerQiblaCoordinates": m41,
         "prayerQiblaLocationWarning": MessageLookupByLibrary.simpleMessage("يرجى تفعيل صلاحية الموقع لحساب اتجاه القبلة لمدينتك بدقة."),
         "prayerQiblaNoSensor": MessageLookupByLibrary.simpleMessage("حساس البوصلة غير متاح على هذا الجهاز"),
-        "prayerQiblaTurnLeft": m35,
-        "prayerQiblaTurnRight": m36,
+        "prayerQiblaTurnLeft": m42,
+        "prayerQiblaTurnRight": m43,
         "prayerReadinessCompleteSubtitle": MessageLookupByLibrary.simpleMessage("جميع الإذونات اللازمة مفعّلة بنجاح"),
         "prayerReadinessCompleteTitle": MessageLookupByLibrary.simpleMessage("جاهزية الأذان مكتملة"),
-        "prayerReadinessDoneCount": m37,
+        "prayerReadinessDoneCount": m44,
         "prayerReadinessIncompleteSubtitle": MessageLookupByLibrary.simpleMessage("أكمل الخطوات التالية لضمان عمل الأذان في وقته بدقة"),
         "prayerReadinessIncompleteTitle": MessageLookupByLibrary.simpleMessage("إعدادات موثوقية الأذان"),
-        "prayerReadinessProgressCount": m38,
+        "prayerReadinessProgressCount": m45,
         "prayerReasonExactAlarmDenied": MessageLookupByLibrary.simpleMessage("• صلاحية المنبهات الدقيقة مطلوبة ليعمل الأذان في وقته."),
         "prayerReasonGpsOff": MessageLookupByLibrary.simpleMessage("• خدمة الموقع (GPS) مغلقة لحساب مواقيت مدينتك بدقة."),
         "prayerReasonLocationDenied": MessageLookupByLibrary.simpleMessage("• صلاحية الموقع مرفوضة لحساب مواقيت الصلاة لمنطقتك."),
@@ -558,7 +618,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerSaveAdjustments": MessageLookupByLibrary.simpleMessage("حفظ التعديلات"),
         "prayerSaveAndUpdateTimes": MessageLookupByLibrary.simpleMessage("حفظ وتحديث المواقيت"),
         "prayerScheduledTestAdhanBody": MessageLookupByLibrary.simpleMessage("نجحت جدولة الأذان في الخلفية بدقة على جهازك"),
-        "prayerScheduledTestAdhanTitle": m39,
+        "prayerScheduledTestAdhanTitle": m46,
         "prayerShakeSilenceOffToast": MessageLookupByLibrary.simpleMessage("تم إيقاف ميزة الهزّ لإيقاف الإشعارات"),
         "prayerShakeSilenceOnToast": MessageLookupByLibrary.simpleMessage("تم تفعيل إيقاف الأذان والإشعارات بهزّ الهاتف"),
         "prayerShakeSilenceSubtitle": MessageLookupByLibrary.simpleMessage("بمجرد هزّ الهاتف أثناء الأذان أو أي إشعار، ينطفئ الصوت والإشعار فوراً"),
@@ -575,7 +635,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerStopAdhanAction": MessageLookupByLibrary.simpleMessage("إيقاف الأذان"),
         "prayerTestAdhanBody": MessageLookupByLibrary.simpleMessage("الإشعارات وصوت الأذان يعملان بنجاح على جهازك"),
         "prayerTestAdhanSentToast": MessageLookupByLibrary.simpleMessage("تم إرسال تجربة الأذان الفورية وسيصل اختبار مجدول بعد ٥ ثوانٍ"),
-        "prayerTestAdhanTitle": m40,
+        "prayerTestAdhanTitle": m47,
         "prayerTestAdhanTooltip": MessageLookupByLibrary.simpleMessage("تجربة تنبيه الأذان"),
         "prayerThursdayFastingReminderTitle": MessageLookupByLibrary.simpleMessage("تذكير صيام يوم الخميس"),
         "prayerTimeRemainingLabel": MessageLookupByLibrary.simpleMessage("المتبقي حتى الأذان"),
@@ -601,10 +661,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "prayerWeekdayShortWed": MessageLookupByLibrary.simpleMessage("أربعاء"),
         "prayerWhiteDaysFastingTitle": MessageLookupByLibrary.simpleMessage("صيام الأيام البيض (١٣-١٤-١٥ هجري)"),
         "prayerWhiteDaysLegend": MessageLookupByLibrary.simpleMessage("الأيام البيض (١٣-١٤-١٥)"),
-        "prayerWhiteDaysOfMonth": m41,
-        "prayerWhiteDaysRange": m42,
+        "prayerWhiteDaysOfMonth": m48,
+        "prayerWhiteDaysRange": m49,
         "prayerWhiteDaysReminderTitle": MessageLookupByLibrary.simpleMessage("تذكير صيام الأيام البيض"),
-        "prayerWhiteDaysTomorrowPrefix": m43,
+        "prayerWhiteDaysTomorrowPrefix": m50,
         "prayerYesEnabled": MessageLookupByLibrary.simpleMessage("نعم، تم التفعيل"),
         "prayTimes": MessageLookupByLibrary.simpleMessage("أوقات الصلاة"),
         "prayTimesDesc": MessageLookupByLibrary.simpleMessage("يمكنك معرفة اوقات الصلاة والاذان عبر مشاركة موقعك الجغرافي مع التطبيق"),
@@ -612,6 +672,11 @@ class MessageLookup extends MessageLookupByLibrary {
         "prev": MessageLookupByLibrary.simpleMessage("السابق"),
         "programSections": MessageLookupByLibrary.simpleMessage("أقسام التطبيق"),
         "provetMuhammedHadith": MessageLookupByLibrary.simpleMessage("حديث الرسول صلى الله عليه وسلم"),
+        "qalunAhmadDeeban": MessageLookupByLibrary.simpleMessage("أحمد ديبان (قالون)"),
+        "qalunAlDokali": MessageLookupByLibrary.simpleMessage("الدوكالي محمد العالم (قالون)"),
+        "qalunAlHudhaifi": MessageLookupByLibrary.simpleMessage("علي الحذيفي (قالون)"),
+        "qalunAlHusary": MessageLookupByLibrary.simpleMessage("الحصري (قالون)"),
+        "qalunAlTarabulsi": MessageLookupByLibrary.simpleMessage("أحمد الطرابلسي (قالون)"),
         "qiraatAllSurahsLabel": MessageLookupByLibrary.simpleMessage("جميع السور (٦٨٣ كلمة)"),
         "qiraatCategoryConsistentWords": MessageLookupByLibrary.simpleMessage("الكلمات المطّردة"),
         "qiraatCategoryHamz": MessageLookupByLibrary.simpleMessage("الهمز"),
@@ -620,20 +685,23 @@ class MessageLookup extends MessageLookupByLibrary {
         "qiraatCategorySakt": MessageLookupByLibrary.simpleMessage("السكت"),
         "qiraatCategorySpecialFarsh": MessageLookupByLibrary.simpleMessage("الفرش المخصوص"),
         "qiraatCategoryYaIdafah": MessageLookupByLibrary.simpleMessage("ياءات الإضافة"),
+        "qiraatChangePairShort": MessageLookupByLibrary.simpleMessage("تغيير"),
         "qiraatCityBasra": MessageLookupByLibrary.simpleMessage("البصرة"),
         "qiraatCityKufa": MessageLookupByLibrary.simpleMessage("الكوفة"),
         "qiraatCityMadinah": MessageLookupByLibrary.simpleMessage("المدينة المنورة"),
         "qiraatCityMakkah": MessageLookupByLibrary.simpleMessage("مكة المكرمة"),
         "qiraatComingSoon": MessageLookupByLibrary.simpleMessage("قريباً"),
-        "qiraatDiffWordsCount": m44,
-        "qiraatExampleRef": m45,
+        "qiraatCustomPairTitle": MessageLookupByLibrary.simpleMessage("أو قارن بحرية بين أي روايتين"),
+        "qiraatDiffWordsCount": m51,
+        "qiraatExampleRef": m52,
         "qiraatGuideTitle": MessageLookupByLibrary.simpleMessage("أصول وفروقات القراءات"),
         "qiraatImamAbuAmr": MessageLookupByLibrary.simpleMessage("الإمام أبو عمرو البصري"),
         "qiraatImamAsim": MessageLookupByLibrary.simpleMessage("الإمام عاصم الكوفي"),
         "qiraatImamIbnKathir": MessageLookupByLibrary.simpleMessage("الإمام ابن كثير المكي"),
         "qiraatImamNafi": MessageLookupByLibrary.simpleMessage("الإمام نافع المدني"),
         "qiraatNoMatchingWords": MessageLookupByLibrary.simpleMessage("لا توجد كلمات مطابقة للبحث."),
-        "qiraatPageShort": m46,
+        "qiraatPageShort": m53,
+        "qiraatPresetImamPairsTitle": MessageLookupByLibrary.simpleMessage("القراءات المعتمدة (الإمام وراوياه)"),
         "qiraatRawiBazzi": MessageLookupByLibrary.simpleMessage("البزي عن ابن كثير"),
         "qiraatRawiDuriAbuAmr": MessageLookupByLibrary.simpleMessage("الدوري عن أبي عمرو"),
         "qiraatRawiHafs": MessageLookupByLibrary.simpleMessage("حفص عن عاصم"),
@@ -652,6 +720,16 @@ class MessageLookup extends MessageLookupByLibrary {
         "qiraatRuleKasrBuyutUyunTitle": MessageLookupByLibrary.simpleMessage("كسر المضموم في (بِيُوت، عِيُون، غِيُوب، شِيُوخ، جِيُوب)"),
         "qiraatRuleLadunhuExplanation": MessageLookupByLibrary.simpleMessage("يقرأ شعبة (لَدْنِه) في سورة الكهف بإسكان الدال مع إشمامها الضم وكسر النون والهاء وصلتها بياء، بينما يقرؤها حفص (لَدُنْهُ) بضم الدال والنون."),
         "qiraatRuleLadunhuTitle": MessageLookupByLibrary.simpleMessage("الإشمام في (مِن لَّدْنِه)"),
+        "qiraatRuleNafiBadalExp": MessageLookupByLibrary.simpleMessage("يمدّ ورش مدّ البدل من طريق الأزرق بثلاثة أوجه (القصر حركتين، والتوسط أربعاً، والإشباع ستاً)، بينما يقتصر قالون على القصر حركتين."),
+        "qiraatRuleNafiBadalTitle": MessageLookupByLibrary.simpleMessage("مدّ البدل (ثلاثة أوجه عند ورش)"),
+        "qiraatRuleNafiIbdalExp": MessageLookupByLibrary.simpleMessage("يُبدل ورش الهمزة الساكنة الفاء (مثل: يُومِنُونَ، بِمُومِنِينَ) حرفَ مدّ من جنس حركة ما قبلها، بينما يحقّقها قالون."),
+        "qiraatRuleNafiIbdalTitle": MessageLookupByLibrary.simpleMessage("إبدال الهمز المفرد الساكن"),
+        "qiraatRuleNafiMeemExp": MessageLookupByLibrary.simpleMessage("يصل ورش ميم الجمع بواو مدّية ستّ حركات إذا وقع بعدها همزة قطع (مثل: عَلَيْهِمُۥٓ)، ولِقالون الإسكان أو الصلة في غير ذلك."),
+        "qiraatRuleNafiMeemTitle": MessageLookupByLibrary.simpleMessage("صلة ميم الجمع"),
+        "qiraatRuleNafiNaqlExp": MessageLookupByLibrary.simpleMessage("ينقل ورش حركة همزة القطع إلى الحرف الساكن الصحيح قبلها مع حذف الهمزة (مثل: ٱلَاخِرِ، ٱلَارْضِ)، بينما يحقق قالون الهمزة."),
+        "qiraatRuleNafiNaqlTitle": MessageLookupByLibrary.simpleMessage("النقل (نقل حركة الهمزة للساكن قبلها)"),
+        "qiraatRuleNafiTaqleelExp": MessageLookupByLibrary.simpleMessage("يُقلّل ورش ذوات الياء وبعض الألفات بين الفتح والإمالة الكبرى (تُميّز بنقطة تحت الحرف)، بينما يقرؤها قالون بالفتح الخالص."),
+        "qiraatRuleNafiTaqleelTitle": MessageLookupByLibrary.simpleMessage("التقليل (الإمالة الصغرى)"),
         "qiraatRuleRudwanKhutwatExplanation": MessageLookupByLibrary.simpleMessage("يقرأ شعبة (رُضْوَان) بضم الراء في كل القرآن (إلا موضع المائدة ١٦)، ويقرأ (خُطْوَات) بإسكان الطاء حيثما وردت."),
         "qiraatRuleRudwanKhutwatTitle": MessageLookupByLibrary.simpleMessage("ضم الراء في (رُضْوَان) وإسكان الطاء في (خُطْوَات)"),
         "qiraatRuleSaktExplanation": MessageLookupByLibrary.simpleMessage("لا يسكت شعبة في السكتات الأربع الواجبة عند حفص (عوجاً، مرقدنا، من راق، بل ران)، بل يصلها مع مراعاة الإدغام في (من راق) و(بل ران)."),
@@ -669,29 +747,29 @@ class MessageLookup extends MessageLookupByLibrary {
         "qiraatSurahAlKahf": MessageLookupByLibrary.simpleMessage("الكهف"),
         "qiraatSurahAlMutaffifin": MessageLookupByLibrary.simpleMessage("المطففين"),
         "qiraatSurahAtTawbah": MessageLookupByLibrary.simpleMessage("التوبة"),
-        "qiraatSurahAyahHeader": m47,
+        "qiraatSurahAyahHeader": m54,
         "qiraatTabPrinciplesBook": MessageLookupByLibrary.simpleMessage("كتاب أصول الرواية"),
         "qiraatTabWordDiffs": MessageLookupByLibrary.simpleMessage("كلمات الفروقات بالسورة"),
         "questinosAboutQuranDesc": MessageLookupByLibrary.simpleMessage("يمكنك اختبار مدى قوة حفظك للقرآن الكريم عبر اجابة على الاسئلة المتعلقة بالقرآن الكريم"),
         "questinosAboutQuranTitle": MessageLookupByLibrary.simpleMessage("اسئلة عن القرآن الكريم"),
-        "quizAccuracyPercent": m48,
+        "quizAccuracyPercent": m55,
         "quizAnswerCompletedCorrect": MessageLookupByLibrary.simpleMessage("إجابة مكتملة وصحيحة"),
         "quizAnswerMethod": MessageLookupByLibrary.simpleMessage("طريقة الإجابة"),
         "quizApplyAndRefresh": MessageLookupByLibrary.simpleMessage("تطبيق وتحديث السؤال"),
         "quizChangeQuestion": MessageLookupByLibrary.simpleMessage("تغيير السؤال"),
         "quizChooseAnswerMethod": MessageLookupByLibrary.simpleMessage("اختر طريقة الإجابة:"),
-        "quizCorrectAnswerJuzAndPage": m49,
-        "quizCorrectAnswerJuzOnly": m50,
+        "quizCorrectAnswerJuzAndPage": m56,
+        "quizCorrectAnswerJuzOnly": m57,
         "quizCorrectAnswersLabel": MessageLookupByLibrary.simpleMessage("الإجابات الصحيحة:"),
         "quizCorrectLabel": MessageLookupByLibrary.simpleMessage("صحيح"),
         "quizFromJuz": MessageLookupByLibrary.simpleMessage("من الجزء"),
         "quizFromPage": MessageLookupByLibrary.simpleMessage("من الصفحة"),
-        "quizInJuz": m51,
-        "quizJuzNumber": m52,
+        "quizInJuz": m58,
+        "quizJuzNumber": m59,
         "quizModeFourChoices": MessageLookupByLibrary.simpleMessage("٤ خيارات سريعة"),
         "quizModeFree": MessageLookupByLibrary.simpleMessage("اختيار حر (الجزء ثم الصفحة)"),
         "quizNextQuestion": MessageLookupByLibrary.simpleMessage("السؤال التالي"),
-        "quizPageNumber": m53,
+        "quizPageNumber": m60,
         "quizPraise1": MessageLookupByLibrary.simpleMessage("أحسنت! إجابة صحيحة وموفّقة"),
         "quizPraise2": MessageLookupByLibrary.simpleMessage("بارك الله في حفظك! إجابة صحيحة"),
         "quizPraise3": MessageLookupByLibrary.simpleMessage("ما شاء الله! إجابة دقيقة"),
@@ -700,10 +778,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "quizQuestionLabel": MessageLookupByLibrary.simpleMessage("السؤال"),
         "quizQuestionResult": MessageLookupByLibrary.simpleMessage("نتيجة السؤال"),
         "quizSelectJuzNumber": MessageLookupByLibrary.simpleMessage("اختر رقم الجزء"),
-        "quizSelectPageInJuz": m54,
+        "quizSelectPageInJuz": m61,
         "quizSettingsTitle": MessageLookupByLibrary.simpleMessage("إعدادات الاختبار"),
         "quizStep1SelectJuz": MessageLookupByLibrary.simpleMessage("الخطوة ١ من ٢ • حدّد الجزء"),
-        "quizStep2SelectPage": m55,
+        "quizStep2SelectPage": m62,
         "quizTestType": MessageLookupByLibrary.simpleMessage("نوع الاختبار"),
         "quizTestTypeColon": MessageLookupByLibrary.simpleMessage("نوع الاختبار:"),
         "quizTitle": MessageLookupByLibrary.simpleMessage("اختبار القرآن"),
@@ -715,19 +793,19 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranAddPageBookmarkConfirm": MessageLookupByLibrary.simpleMessage("هل تود وضع علامة على هذه الصفحة؟"),
         "quranAddPageBookmarkTitle": MessageLookupByLibrary.simpleMessage("إضافة علامة قراءة"),
         "quranAddPageBookmarkTooltip": MessageLookupByLibrary.simpleMessage("إضافة الصفحة إلى المفضلة"),
-        "quranAllBatchSurahsAlreadyDownloaded": m56,
+        "quranAllBatchSurahsAlreadyDownloaded": m63,
         "quranAllDifferentWordsInAyah": MessageLookupByLibrary.simpleMessage("جميع الكلمات المختلفة في هذه الآية:"),
         "quranAllowLocationTitle": MessageLookupByLibrary.simpleMessage("طلب الإذن بالوصول للموقع الحالي"),
         "quranAnotherSurahDownloading": MessageLookupByLibrary.simpleMessage("جارٍ تحميل سورة أخرى"),
         "quranAudioDownloadsTitle": MessageLookupByLibrary.simpleMessage("إدارة القراء وتحميل التلاوات"),
-        "quranAyahCountLabel": m57,
-        "quranAyahNumberShort": m58,
+        "quranAyahCountLabel": m64,
+        "quranAyahNumberShort": m65,
         "quranAyahRemovedFromBookmarks": MessageLookupByLibrary.simpleMessage("تمت إزالة الآية من الإشارات المرجعية"),
         "quranAyahsCountTitle": MessageLookupByLibrary.simpleMessage("عدد الآيات"),
         "quranBackToMushaf": MessageLookupByLibrary.simpleMessage("العودة إلى المصحف"),
         "quranBackToMushafView": MessageLookupByLibrary.simpleMessage("العودة لعرض المصحف"),
-        "quranBatchDownloadedResult": m59,
-        "quranBatchDownloadingProgress": m60,
+        "quranBatchDownloadedResult": m66,
+        "quranBatchDownloadingProgress": m67,
         "quranBigTitle": MessageLookupByLibrary.simpleMessage("القرآن الكريم"),
         "quranBookmarkAdded": MessageLookupByLibrary.simpleMessage("تمت إضافة العلامة"),
         "quranBookmarkRemoved": MessageLookupByLibrary.simpleMessage("تمت إزالة العلامة"),
@@ -735,7 +813,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranBookmarksTitle": MessageLookupByLibrary.simpleMessage("الإشارات المرجعية"),
         "quranChangeTafseer": MessageLookupByLibrary.simpleMessage("تغيير التفسير"),
         "quranClearAction": MessageLookupByLibrary.simpleMessage("تفريغ"),
-        "quranClearReaderCacheConfirm": m61,
+        "quranClearReaderCacheConfirm": m68,
         "quranClearReaderCacheTitle": MessageLookupByLibrary.simpleMessage("مسح ذاكرة القارئ"),
         "quranClearSearch": MessageLookupByLibrary.simpleMessage("مسح البحث"),
         "quranClose": MessageLookupByLibrary.simpleMessage("إغلاق"),
@@ -747,22 +825,23 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranDiffCategoryHarakat": MessageLookupByLibrary.simpleMessage("اختلاف حركة / إدغام"),
         "quranDiffCategoryImalah": MessageLookupByLibrary.simpleMessage("إمالة / همز / علامة قراءة"),
         "quranDiffCategoryLetters": MessageLookupByLibrary.simpleMessage("اختلاف حروف / فرش"),
-        "quranDiffCountShort": m62,
-        "quranDiffsBetweenRiwayahsTitle": m63,
+        "quranDiffCountShort": m69,
+        "quranDiffsBetweenRiwayahsTitle": m70,
         "quranDirectAyahJump": MessageLookupByLibrary.simpleMessage("انتقال مباشر للآية"),
         "quranDownloadedFilter": MessageLookupByLibrary.simpleMessage("المحمّلة"),
-        "quranDownloadedSurahsCount": m64,
-        "quranDownloadedWithTimingsAyahCount": m65,
+        "quranDownloadedSurahsCount": m71,
+        "quranDownloadedWithTimingsAyahCount": m72,
         "quranDownloadFullJuz": MessageLookupByLibrary.simpleMessage("تحميل الجزء كاملاً"),
         "quranDownloadFullQuranButton": MessageLookupByLibrary.simpleMessage("تحميل القرآن الكريم كاملاً (١١٤ سورة)"),
-        "quranDownloadFullQuranConfirm": m66,
+        "quranDownloadFullQuranConfirm": m73,
         "quranDownloadFullQuranTitle": MessageLookupByLibrary.simpleMessage("تحميل القرآن الكريم كاملاً"),
-        "quranDownloadingSurahForReader": m67,
+        "quranDownloadingSurahForReader": m74,
         "quranDownloadInterrupted": MessageLookupByLibrary.simpleMessage("انقطع التحميل — تأكد من الاتصال بالإنترنت"),
-        "quranDownloadServerError": m68,
-        "quranDownloadSurahFailed": m69,
+        "quranDownloadServerError": m75,
+        "quranDownloadSurahFailed": m76,
         "quranDownloadSurahTooltip": MessageLookupByLibrary.simpleMessage("تحميل السورة"),
         "quranEnableLocationTitle": MessageLookupByLibrary.simpleMessage("تشغيل خدمات الموقع الجغرافي"),
+        "quranExpandAudioPlayer": MessageLookupByLibrary.simpleMessage("توسيع المشغل"),
         "quranFileNotFound": MessageLookupByLibrary.simpleMessage("الملف غير موجود"),
         "quranForward10s": MessageLookupByLibrary.simpleMessage("تقديم ١٠ ثوانٍ"),
         "quranFromAyah": MessageLookupByLibrary.simpleMessage("من الآية"),
@@ -785,11 +864,13 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranHifzTooltipSwitchAlternateWords": MessageLookupByLibrary.simpleMessage("التبديل لإخفاء كلمات متبادلة"),
         "quranHifzTooltipSwitchHideAllWords": MessageLookupByLibrary.simpleMessage("التبديل لإخفاء جميع الكلمات"),
         "quranImamAsim": MessageLookupByLibrary.simpleMessage("عاصم الكوفي"),
-        "quranInCounterpartInsteadOf": m70,
-        "quranJuzNumber": m71,
+        "quranInCounterpartInsteadOf": m77,
+        "quranJuzNumber": m78,
         "quranKufiCounting": MessageLookupByLibrary.simpleMessage("العدّ الكوفي (٦٢٣٦ آية)"),
         "quranLocationPermissionContent": MessageLookupByLibrary.simpleMessage("يجمع زاد المؤمن بيانات الموقع الجغرافي لتحديد مواقيت الصلاة الخاصة بك حتى إذا كان التطبيق مغلقًا أو لم يكن قيد الاستخدام"),
+        "quranMadaniCounting": MessageLookupByLibrary.simpleMessage("العدّ المدني الأخير (٦٢١٤ آية)"),
         "quranMemorizationRepeatTitle": MessageLookupByLibrary.simpleMessage("تكرار التلاوة للتحفيظ"),
+        "quranMinimizeAudioPlayer": MessageLookupByLibrary.simpleMessage("تصغير المشغل"),
         "quranMushafShort": MessageLookupByLibrary.simpleMessage("المصحف"),
         "quranNextAyah": MessageLookupByLibrary.simpleMessage("الآية التالية"),
         "quranNoAudioForReader": MessageLookupByLibrary.simpleMessage("لا توجد ملفات صوتية محمّلة لهذا القارئ"),
@@ -808,13 +889,13 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranNoTafseerSearchResults": MessageLookupByLibrary.simpleMessage("لا توجد نتائج مطابقة في تفسير الجلالين"),
         "quranNoTafseersForLocale": MessageLookupByLibrary.simpleMessage("لا توجد تفاسير للغة المحددة حالياً، ستتم إضافة المزيد قريباً إن شاء الله"),
         "quranOfflineJalalaynLabel": MessageLookupByLibrary.simpleMessage("تفسير الجلالين (أوفلاين)"),
-        "quranOtherNarratorFromImam": m72,
-        "quranPageDiffsCount": m73,
+        "quranOtherNarratorFromImam": m79,
+        "quranPageDiffsCount": m80,
         "quranPageDiffsLabel": MessageLookupByLibrary.simpleMessage("فروقات الصفحة"),
-        "quranPageDiffSummary": m74,
-        "quranPageNumberLabel": m75,
+        "quranPageDiffSummary": m81,
+        "quranPageNumberLabel": m82,
         "quranPageRemovedFromBookmarks": MessageLookupByLibrary.simpleMessage("تمت إزالة الصفحة من الإشارات المرجعية"),
-        "quranPageShortBadge": m76,
+        "quranPageShortBadge": m83,
         "quranPageTafseerTooltip": MessageLookupByLibrary.simpleMessage("تفسير الصفحة"),
         "quranPlaybackSpeedTitle": MessageLookupByLibrary.simpleMessage("سرعة التلاوة"),
         "quranPlaybackSpeedTooltip": MessageLookupByLibrary.simpleMessage("تغيير سرعة التلاوة (١× – ١.٥×)"),
@@ -825,7 +906,7 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranRecitationSettingsShort": MessageLookupByLibrary.simpleMessage("إعدادات التلاوة"),
         "quranRecitationSettingsTitle": MessageLookupByLibrary.simpleMessage("إعدادات القراءة والتلاوة"),
         "quranReciterLabel": MessageLookupByLibrary.simpleMessage("القارئ:"),
-        "quranRecitersOfRiwayah": m77,
+        "quranRecitersOfRiwayah": m84,
         "quranRemove": MessageLookupByLibrary.simpleMessage("إزالة"),
         "quranRemovePageBookmarkConfirm": MessageLookupByLibrary.simpleMessage("هل تود إزالة علامة القراءة من هذه الصفحة؟"),
         "quranRemovePageBookmarkTitle": MessageLookupByLibrary.simpleMessage("إزالة علامة قراءة"),
@@ -834,27 +915,31 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranRepeatRange": MessageLookupByLibrary.simpleMessage("تكرار المقطع"),
         "quranRevidion": MessageLookupByLibrary.simpleMessage("مراجعة القرآن"),
         "quranRewind10s": MessageLookupByLibrary.simpleMessage("تراجع ١٠ ثوانٍ"),
-        "quranRiwayahAlbumLabel": m78,
-        "quranRiwayahDiffsChip": m79,
+        "quranRiwayahAlbumLabel": m85,
+        "quranRiwayahDiffsChip": m86,
         "quranRiwayahHafs": MessageLookupByLibrary.simpleMessage("حفص عن عاصم"),
         "quranRiwayahHafsShort": MessageLookupByLibrary.simpleMessage("حفص"),
+        "quranRiwayahQalun": MessageLookupByLibrary.simpleMessage("قالون عن نافع"),
+        "quranRiwayahQalunShort": MessageLookupByLibrary.simpleMessage("قالون"),
         "quranRiwayahShubah": MessageLookupByLibrary.simpleMessage("شعبة عن عاصم"),
         "quranRiwayahShubahShort": MessageLookupByLibrary.simpleMessage("شعبة"),
+        "quranRiwayahWarsh": MessageLookupByLibrary.simpleMessage("ورش عن نافع"),
+        "quranRiwayahWarshShort": MessageLookupByLibrary.simpleMessage("ورش"),
         "quranSearchAyahHint": MessageLookupByLibrary.simpleMessage("ابحث برقم أو نص الآية..."),
-        "quranSearchAyahsHeader": m80,
+        "quranSearchAyahsHeader": m87,
         "quranSearchEmptyHintQuran": MessageLookupByLibrary.simpleMessage("اكتب كلمة من آية، أو اسم سورة، أو رقم صفحة لتظهر جميع النتائج تلقائياً."),
         "quranSearchEmptyHintTafseer": MessageLookupByLibrary.simpleMessage("اكتب أي موضوع أو معنى أو كلمة للبحث الفوري في تفسير الجلالين أوفلاين."),
         "quranSearchEmptyTitleQuran": MessageLookupByLibrary.simpleMessage("البحث السريع في القرآن الكريم"),
         "quranSearchEmptyTitleTafseer": MessageLookupByLibrary.simpleMessage("البحث الفوري في تفسير الجلالين"),
         "quranSearchFieldHint": MessageLookupByLibrary.simpleMessage("ابحث في القرآن وتفسير الجلالين والسور..."),
-        "quranSearchPagesHeader": m81,
+        "quranSearchPagesHeader": m88,
         "quranSearchPlaceholder": MessageLookupByLibrary.simpleMessage("بحث..."),
         "quranSearchSurahDownloadHint": MessageLookupByLibrary.simpleMessage("ابحث عن سورة لتحميلها..."),
         "quranSearchSurahHint": MessageLookupByLibrary.simpleMessage("ابحث عن سورة..."),
-        "quranSearchSurahsHeader": m82,
+        "quranSearchSurahsHeader": m89,
         "quranSearchTabQuran": MessageLookupByLibrary.simpleMessage("بحث في القرآن"),
         "quranSearchTabTafseer": MessageLookupByLibrary.simpleMessage("بحث في التفسير"),
-        "quranSearchTafseerHeader": m83,
+        "quranSearchTafseerHeader": m90,
         "quranSearchTafseerMinChars": MessageLookupByLibrary.simpleMessage("اكتب حرفين على الأقل للبحث في تفسير الجلالين"),
         "quranSelectedTafseerTitle": MessageLookupByLibrary.simpleMessage("التفسير المختار"),
         "quranSelectJuz": MessageLookupByLibrary.simpleMessage("اختر الجزء"),
@@ -863,36 +948,67 @@ class MessageLookup extends MessageLookupByLibrary {
         "quranStartDownload": MessageLookupByLibrary.simpleMessage("بدء التحميل"),
         "quranStopAction": MessageLookupByLibrary.simpleMessage("إيقاف"),
         "quranStopRecitation": MessageLookupByLibrary.simpleMessage("إيقاف التلاوة"),
-        "quranStorageSizeKb": m84,
-        "quranStorageSizeMb": m85,
+        "quranStorageSizeKb": m91,
+        "quranStorageSizeMb": m92,
         "quranStorageSizeZeroMb": MessageLookupByLibrary.simpleMessage("٠ م.ب"),
-        "quranSurahAyahJuzLabel": m86,
-        "quranSurahAyahLabel": m87,
-        "quranSurahFilesDeleted": m88,
-        "quranSurahNumberLabel": m89,
-        "quranSurahPageHeader": m90,
-        "quranSurahPrefix": m91,
-        "quranSurahWithAyahCount": m92,
-        "quranTafseerDownloadFailed": m93,
-        "quranTafseerEmbeddedDefault": m94,
+        "quranSurahAyahJuzLabel": m93,
+        "quranSurahAyahLabel": m94,
+        "quranSurahFilesDeleted": m95,
+        "quranSurahNumberLabel": m96,
+        "quranSurahPageHeader": m97,
+        "quranSurahPrefix": m98,
+        "quranSurahWithAyahCount": m99,
+        "quranTafseerDownloadFailed": m100,
+        "quranTafseerEmbeddedDefault": m101,
         "quranTafseerShort": MessageLookupByLibrary.simpleMessage("التفسير"),
         "quranTafseersPageTitle": MessageLookupByLibrary.simpleMessage("تفاسير القرآن"),
         "quranTefsirDesc": MessageLookupByLibrary.simpleMessage("يمكنك قراءة تفسير القرآن الكريم للعديد من العلماء والمفسرين الكبار "),
         "quranTefsirTitle": MessageLookupByLibrary.simpleMessage("تفسير القرآن الكريم"),
-        "quranThisPageChip": m95,
+        "quranThisPageChip": m102,
         "quranTitle": MessageLookupByLibrary.simpleMessage("بسم الله الرحمن الرحيم"),
         "quranTitleAlarm": MessageLookupByLibrary.simpleMessage("القرآن الكريم"),
         "quranToAyah": MessageLookupByLibrary.simpleMessage("إلى الآية"),
         "quranUnlimited": MessageLookupByLibrary.simpleMessage("لا محدود"),
         "quranWholeMushafDiffsChip": MessageLookupByLibrary.simpleMessage("كل المصحف (٥٨٤ آية)"),
         "rare": MessageLookupByLibrary.simpleMessage("نادر"),
+        "rateAppSubtitle": MessageLookupByLibrary.simpleMessage("تقييمك يساعد على انتشار التطبيق صدقةً جارية"),
+        "rateAppTitle": MessageLookupByLibrary.simpleMessage("قيّم التطبيق"),
         "readKahfSura": MessageLookupByLibrary.simpleMessage("قراءة سورة الكهف"),
         "readQueanPageEveryday": MessageLookupByLibrary.simpleMessage("قراءة صفحة من القرآن الكريم يومياً"),
+        "riwayahHighlightDiffsToggle": MessageLookupByLibrary.simpleMessage("تلوين الفروق بين الروايتين في الصفحة"),
+        "riwayahPairCrossImamBadge": MessageLookupByLibrary.simpleMessage("مقارنة بين إمامين"),
+        "riwayahPairSameImamBadge": MessageLookupByLibrary.simpleMessage("نفس الإمام"),
+        "riwayahPickerActiveLabel": MessageLookupByLibrary.simpleMessage("الرواية الأساسية للقراءة"),
+        "riwayahPickerCompareLabel": MessageLookupByLibrary.simpleMessage("المقارنة مع رواية"),
+        "riwayahPickerTabPaper": MessageLookupByLibrary.simpleMessage("ورق المصحف"),
+        "riwayahPickerTabRiwayat": MessageLookupByLibrary.simpleMessage("الروايات والمقارنة"),
+        "riwayahPickerTitle": MessageLookupByLibrary.simpleMessage("اختيار الروايتين والمقارنة"),
+        "riwayahSwapTooltip": MessageLookupByLibrary.simpleMessage("تبديل الروايتين"),
+        "riwayahSystemInfoBody": MessageLookupByLibrary.simpleMessage("لكل إمام قارئ راويان معتمدان: الإمام عاصم الكوفي (حفص وشعبة)، والإمام نافع المدني (قالون وورش). يمكنك هنا القراءة والمقارنة داخل الإمام نفسه أو اختيار أي روايتين معاً حتى بين إمامين مختلفين (مثل ورش وحفص أو قالون وشعبة) لإظهار الفروق مباشرة."),
+        "riwayahSystemInfoTitle": MessageLookupByLibrary.simpleMessage("نظام القراءات في جامع القراءات"),
         "s": MessageLookupByLibrary.simpleMessage("s"),
         "saoodAlShuraym": MessageLookupByLibrary.simpleMessage("سعود الشريم"),
         "saturday": MessageLookupByLibrary.simpleMessage("السبت"),
         "searchForAyahOrSureOrPage": MessageLookupByLibrary.simpleMessage("البحث عن سورة أو آية أو صفحة"),
         "settings": MessageLookupByLibrary.simpleMessage("الاعدادات"),
+        "settingsReplayOnboardingSubtitle": MessageLookupByLibrary.simpleMessage("إعادة اختيار الرواية والأذونات والورد اليومي"),
+        "settingsReplayOnboardingTitle": MessageLookupByLibrary.simpleMessage("جولة الترحيب والإعداد السريع"),
+        "shareCardError": MessageLookupByLibrary.simpleMessage("تعذّر إنشاء الصورة، يرجى المحاولة مرة أخرى"),
+        "shareCardFooterTagline": MessageLookupByLibrary.simpleMessage("صدقة جارية • بلا إعلانات"),
+        "shareCardFormatSquare": MessageLookupByLibrary.simpleMessage("مربع 1:1"),
+        "shareCardFormatStory": MessageLookupByLibrary.simpleMessage("ستوري 9:16"),
+        "shareCardIncludeExplanation": MessageLookupByLibrary.simpleMessage("تضمين التفسير / الشرح"),
+        "shareCardPaletteEmerald": MessageLookupByLibrary.simpleMessage("زمردي ذهبي"),
+        "shareCardPaletteMidnight": MessageLookupByLibrary.simpleMessage("ليلي فاخر"),
+        "shareCardPaletteMinimal": MessageLookupByLibrary.simpleMessage("أبيض نقي"),
+        "shareCardPaletteParchment": MessageLookupByLibrary.simpleMessage("ورق مدني"),
+        "shareCardPaletteTeal": MessageLookupByLibrary.simpleMessage("فيروزي ملكي"),
+        "shareCardShareImage": MessageLookupByLibrary.simpleMessage("مشاركة كصورة"),
+        "shareCardShareText": MessageLookupByLibrary.simpleMessage("نص فقط"),
+        "shareCardSheetTitle": MessageLookupByLibrary.simpleMessage("مشاركة كصورة مصممة"),
+        "shareCardTypeAyah": MessageLookupByLibrary.simpleMessage("آية من القرآن الكريم"),
+        "shareCardTypeHadith": MessageLookupByLibrary.simpleMessage("حديث نبوي شريف"),
+        "shareCardTypeZikr": MessageLookupByLibrary.simpleMessage("ذكر ودعاء"),
         "shubahAbdulhakimAbdullatif": MessageLookupByLibrary.simpleMessage("عبد الحكيم عبد اللطيف (شعبة)"),
         "shubahAbdulRashidSufi": MessageLookupByLibrary.simpleMessage("عبد الرشيد صوفي (شعبة)"),
         "shubahAdelAlkalbani": MessageLookupByLibrary.simpleMessage("عادل الكلباني (شعبة)"),
@@ -922,6 +1038,10 @@ class MessageLookup extends MessageLookupByLibrary {
         "updatePrayTimes": MessageLookupByLibrary.simpleMessage("تحديث أوقات الصلاة"),
         "wakeUpZikr": MessageLookupByLibrary.simpleMessage("أذكار الاستيقاظ"),
         "warshAbdulBasit": MessageLookupByLibrary.simpleMessage("ورش عبد الباسط"),
+        "warshAhmadDeeban": MessageLookupByLibrary.simpleMessage("أحمد ديبان (ورش)"),
+        "warshAlHusary": MessageLookupByLibrary.simpleMessage("الحصري (ورش)"),
+        "warshAlOyoonAlKoushi": MessageLookupByLibrary.simpleMessage("العيون الكوشي (ورش)"),
+        "warshOmarAlQazabri": MessageLookupByLibrary.simpleMessage("عمر القزابري (ورش)"),
         "wednesday": MessageLookupByLibrary.simpleMessage("الأربعاء"),
         "welcomeToApp": MessageLookupByLibrary.simpleMessage("اهلا بك في تطبيق زاد المؤمن"),
         "yaserAldosary": MessageLookupByLibrary.simpleMessage("ياسر الدوسري"),

@@ -30,11 +30,29 @@ class OfflineTafseerSearchHit {
 abstract class IMushafQiraatDataSource {
   MushafPageLayout? getCachedPageLayout(int pageNumber);
   Future<MushafPageLayout> getPageLayout(int pageNumber);
-  Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber);
-  Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber});
-  Future<List<SurahDiffGroup>> getSurahsWithDiffs();
-  Future<List<WordDiffEntry>> getWordDiffsForSurah(int surahNumber);
-  Future<List<WordDiffEntry>> getAllWordDiffs();
+  Future<List<AyahDiffSummary>> getPageDiffs(
+    int pageNumber, {
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  });
+  Future<List<AyahDiffSummary>> getAllDiffs({
+    int? surahNumber,
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  });
+  Future<List<SurahDiffGroup>> getSurahsWithDiffs({
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  });
+  Future<List<WordDiffEntry>> getWordDiffsForSurah(
+    int surahNumber, {
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  });
+  Future<List<WordDiffEntry>> getAllWordDiffs({
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  });
   Future<String?> getOfflineMuyassarTafseer(int surahNumber, int ayahNumber);
   Future<List<OfflineTafseerSearchHit>> searchQuranAndTafseerFts(
     String query, {
@@ -44,16 +62,21 @@ abstract class IMushafQiraatDataSource {
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber);
   QiraahRiwayah getSavedRiwayah();
   Future<void> saveRiwayah(QiraahRiwayah riwayah);
+  QiraahRiwayah getSavedCompareRiwayah(QiraahRiwayah activeRiwayah);
+  Future<void> saveCompareRiwayah(QiraahRiwayah riwayah);
   bool getSavedShowQiraatDiffs();
   Future<void> saveShowQiraatDiffs(bool showDiffs);
+  MushafPaperTheme getSavedPaperTheme();
+  Future<void> savePaperTheme(MushafPaperTheme theme);
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v5.db';
+  static const String _dbFileName = 'mushaf_qiraat_v6.db';
   static const List<String> _legacyDbFileNames = [
     'mushaf_qiraat_v2.db',
     'mushaf_qiraat_v3.db',
     'mushaf_qiraat_v4.db',
+    'mushaf_qiraat_v5.db',
   ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(
@@ -89,7 +112,6 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
         final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
         await file.writeAsBytes(bytes, flush: true);
 
-        // Clean up older DB version files to save device storage
         for (final legacyName in _legacyDbFileNames) {
           final legacyFile = File(p.join(databasesDir, legacyName));
           if (await legacyFile.exists()) {
@@ -203,97 +225,254 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
       if (neighbor >= 1 && neighbor <= 604) {
         try {
           loaded[neighbor] = await getPageLayout(neighbor);
-        } catch (_) {
-          // Best-effort prefetch
-        }
+        } catch (_) {}
       }
     }
     return loaded;
   }
 
-  @override
-  Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber) async {
-    final db = await _getDatabase();
-    final rows = await db.rawQuery(
-      '''
-      SELECT d.surah_number, s.name_ar, d.ayah_number, d.page, d.juz,
-             d.hafs_ayah, d.shubah_ayah, d.diff_count
-      FROM ayah_diffs d
-      LEFT JOIN surahs s ON s.surah_number = d.surah_number
-      WHERE d.page = ?
-      ORDER BY d.surah_number ASC, d.ayah_number ASC
-      ''',
-      [pageNumber],
-    );
-    return rows.map(AyahDiffSummary.fromMap).toList();
+  String _noteColumnForPair(QiraahRiwayah a, QiraahRiwayah b) {
+    final bit = RiwayahCatalog.diffBitFor(a, b);
+    if (bit == RiwayahCatalog.diffBitHafsShubah) return 'w.pronunciation_note';
+    if (bit == RiwayahCatalog.diffBitWarshQalun) return 'w.warsh_qalun_note';
+    return 'NULL';
   }
 
   @override
-  Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber}) async {
+  Future<List<AyahDiffSummary>> getPageDiffs(
+    int pageNumber, {
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async {
+    final bit = RiwayahCatalog.diffBitFor(primary, secondary);
+    if (bit == 0) return const [];
     final db = await _getDatabase();
-    final whereClause = surahNumber != null ? 'WHERE d.surah_number = ?' : '';
-    final args = surahNumber != null ? [surahNumber] : <Object?>[];
-    final rows = await db.rawQuery(
+
+    if (bit == RiwayahCatalog.diffBitHafsShubah) {
+      final rows = await db.rawQuery(
+        '''
+        SELECT d.surah_number, s.name_ar, d.ayah_number, d.page, d.juz,
+               d.hafs_ayah AS primary_ayah, d.shubah_ayah AS secondary_ayah, d.diff_count
+        FROM ayah_diffs d
+        LEFT JOIN surahs s ON s.surah_number = d.surah_number
+        WHERE d.page = ?
+        ORDER BY d.surah_number ASC, d.ayah_number ASC
+        ''',
+        [pageNumber],
+      );
+      return rows
+          .map((r) => AyahDiffSummary.fromMap(r, primaryRiwayah: primary, secondaryRiwayah: secondary))
+          .toList();
+    }
+
+    return _queryPairAyahDiffs(
+      db: db,
+      primary: primary,
+      secondary: secondary,
+      bit: bit,
+      pageNumber: pageNumber,
+    );
+  }
+
+  @override
+  Future<List<AyahDiffSummary>> getAllDiffs({
+    int? surahNumber,
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async {
+    final bit = RiwayahCatalog.diffBitFor(primary, secondary);
+    if (bit == 0) return const [];
+    final db = await _getDatabase();
+
+    if (bit == RiwayahCatalog.diffBitHafsShubah) {
+      final whereClause = surahNumber != null ? 'WHERE d.surah_number = ?' : '';
+      final args = surahNumber != null ? [surahNumber] : <Object?>[];
+      final rows = await db.rawQuery(
+        '''
+        SELECT d.surah_number, s.name_ar, d.ayah_number, d.page, d.juz,
+               d.hafs_ayah AS primary_ayah, d.shubah_ayah AS secondary_ayah, d.diff_count
+        FROM ayah_diffs d
+        LEFT JOIN surahs s ON s.surah_number = d.surah_number
+        $whereClause
+        ORDER BY d.surah_number ASC, d.ayah_number ASC
+        ''',
+        args,
+      );
+      return rows
+          .map((r) => AyahDiffSummary.fromMap(r, primaryRiwayah: primary, secondaryRiwayah: secondary))
+          .toList();
+    }
+
+    return _queryPairAyahDiffs(
+      db: db,
+      primary: primary,
+      secondary: secondary,
+      bit: bit,
+      surahNumber: surahNumber,
+      limit: surahNumber == null ? 250 : null,
+    );
+  }
+
+  Future<List<AyahDiffSummary>> _queryPairAyahDiffs({
+    required Database db,
+    required QiraahRiwayah primary,
+    required QiraahRiwayah secondary,
+    required int bit,
+    int? pageNumber,
+    int? surahNumber,
+    int? limit,
+  }) async {
+    final pCol = RiwayahCatalog.dbColumnFor(primary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+    final sCol = RiwayahCatalog.dbColumnFor(secondary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+
+    final filters = <String>['w.is_ayah_end = 0', '(w.diff_mask & ?) != 0'];
+    final args = <Object?>[bit];
+    if (pageNumber != null) {
+      filters.add('w.page = ?');
+      args.add(pageNumber);
+    }
+    if (surahNumber != null) {
+      filters.add('w.surah_number = ?');
+      args.add(surahNumber);
+    }
+    final limitSql = limit != null ? 'LIMIT $limit' : '';
+
+    final diffAyahRows = await db.rawQuery(
       '''
-      SELECT d.surah_number, s.name_ar, d.ayah_number, d.page, d.juz,
-             d.hafs_ayah, d.shubah_ayah, d.diff_count
-      FROM ayah_diffs d
-      LEFT JOIN surahs s ON s.surah_number = d.surah_number
-      $whereClause
-      ORDER BY d.surah_number ASC, d.ayah_number ASC
+      SELECT w.surah_number, w.ayah_number, MIN(w.page) AS page, COUNT(*) AS diff_count
+      FROM mushaf_words w
+      WHERE ${filters.join(' AND ')}
+      GROUP BY w.surah_number, w.ayah_number
+      ORDER BY w.surah_number ASC, w.ayah_number ASC
+      $limitSql
       ''',
       args,
     );
-    return rows.map(AyahDiffSummary.fromMap).toList();
+    if (diffAyahRows.isEmpty) return const [];
+
+    final surahNames = await _getSurahNames(db);
+    final results = <AyahDiffSummary>[];
+    for (final row in diffAyahRows) {
+      final sn = row['surah_number'] as int;
+      final an = row['ayah_number'] as int;
+      final pg = row['page'] as int;
+      final cnt = row['diff_count'] as int;
+      final wordRows = await db.rawQuery(
+        '''
+        SELECT $pCol AS p_tok, $sCol AS s_tok
+        FROM mushaf_words w
+        WHERE w.surah_number = ? AND w.ayah_number = ? AND w.is_ayah_end = 0
+        ORDER BY w.word_index_in_ayah ASC
+        ''',
+        [sn, an],
+      );
+      final pText = wordRows
+          .map((e) => (e['p_tok'] as String?) ?? '')
+          .where((e) => e.isNotEmpty)
+          .join(' ');
+      final sText = wordRows
+          .map((e) => (e['s_tok'] as String?) ?? '')
+          .where((e) => e.isNotEmpty)
+          .join(' ');
+
+      results.add(
+        AyahDiffSummary.pair(
+          surahNumber: sn,
+          surahNameAr: surahNames[sn] ?? '',
+          ayahNumber: an,
+          page: pg,
+          juz: _fallbackJuzForPage(pg),
+          primaryAyah: pText,
+          secondaryAyah: sText,
+          primaryRiwayah: primary,
+          secondaryRiwayah: secondary,
+          diffCount: cnt,
+        ),
+      );
+    }
+    return results;
   }
 
   @override
-  Future<List<SurahDiffGroup>> getSurahsWithDiffs() async {
+  Future<List<SurahDiffGroup>> getSurahsWithDiffs({
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async {
+    final bit = RiwayahCatalog.diffBitFor(primary, secondary);
+    if (bit == 0) return const [];
     final db = await _getDatabase();
     final rows = await db.rawQuery(
       '''
       SELECT w.surah_number, s.name_ar, s.start_page, COUNT(*) AS diff_words_count
       FROM mushaf_words w
       LEFT JOIN surahs s ON s.surah_number = w.surah_number
-      WHERE w.shubah_text IS NOT NULL AND w.is_ayah_end = 0
+      WHERE (w.diff_mask & ?) != 0 AND w.is_ayah_end = 0
       GROUP BY w.surah_number
       ORDER BY w.surah_number ASC
       ''',
+      [bit],
     );
     return rows.map(SurahDiffGroup.fromMap).toList();
   }
 
   @override
-  Future<List<WordDiffEntry>> getWordDiffsForSurah(int surahNumber) async {
+  Future<List<WordDiffEntry>> getWordDiffsForSurah(
+    int surahNumber, {
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async {
+    final bit = RiwayahCatalog.diffBitFor(primary, secondary);
+    if (bit == 0) return const [];
     final db = await _getDatabase();
+    final pCol = RiwayahCatalog.dbColumnFor(primary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+    final sCol = RiwayahCatalog.dbColumnFor(secondary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+    final noteCol = _noteColumnForPair(primary, secondary);
+
     final rows = await db.rawQuery(
       '''
       SELECT w.id, w.surah_number, s.name_ar, w.ayah_number, w.page,
-             w.hafs_text, w.shubah_text, w.diff_category, w.pronunciation_note
+             $pCol AS primary_word, $sCol AS secondary_word,
+             w.diff_category, $noteCol AS pair_note
       FROM mushaf_words w
       LEFT JOIN surahs s ON s.surah_number = w.surah_number
-      WHERE w.surah_number = ? AND w.shubah_text IS NOT NULL AND w.is_ayah_end = 0
+      WHERE w.surah_number = ? AND (w.diff_mask & ?) != 0 AND w.is_ayah_end = 0
       ORDER BY w.ayah_number ASC, w.word_index_in_ayah ASC
       ''',
-      [surahNumber],
+      [surahNumber, bit],
     );
-    return rows.map(WordDiffEntry.fromMap).toList();
+    return rows
+        .map((r) => WordDiffEntry.fromMap(r, primaryRiwayah: primary, secondaryRiwayah: secondary))
+        .toList();
   }
 
   @override
-  Future<List<WordDiffEntry>> getAllWordDiffs() async {
+  Future<List<WordDiffEntry>> getAllWordDiffs({
+    QiraahRiwayah primary = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondary = QiraahRiwayah.shubahAsim,
+  }) async {
+    final bit = RiwayahCatalog.diffBitFor(primary, secondary);
+    if (bit == 0) return const [];
     final db = await _getDatabase();
+    final pCol = RiwayahCatalog.dbColumnFor(primary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+    final sCol = RiwayahCatalog.dbColumnFor(secondary).replaceAll('hafs_text', 'w.hafs_text').replaceAll('shubah_text', 'w.shubah_text').replaceAll('warsh_text', 'w.warsh_text').replaceAll('qalun_text', 'w.qalun_text');
+    final noteCol = _noteColumnForPair(primary, secondary);
+
     final rows = await db.rawQuery(
       '''
       SELECT w.id, w.surah_number, s.name_ar, w.ayah_number, w.page,
-             w.hafs_text, w.shubah_text, w.diff_category, w.pronunciation_note
+             $pCol AS primary_word, $sCol AS secondary_word,
+             w.diff_category, $noteCol AS pair_note
       FROM mushaf_words w
       LEFT JOIN surahs s ON s.surah_number = w.surah_number
-      WHERE w.shubah_text IS NOT NULL AND w.is_ayah_end = 0
+      WHERE (w.diff_mask & ?) != 0 AND w.is_ayah_end = 0
       ORDER BY w.surah_number ASC, w.ayah_number ASC, w.word_index_in_ayah ASC
+      LIMIT 400
       ''',
+      [bit],
     );
-    return rows.map(WordDiffEntry.fromMap).toList();
+    return rows
+        .map((r) => WordDiffEntry.fromMap(r, primaryRiwayah: primary, secondaryRiwayah: secondary))
+        .toList();
   }
 
   @override
@@ -403,6 +582,22 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   }
 
   @override
+  QiraahRiwayah getSavedCompareRiwayah(QiraahRiwayah activeRiwayah) {
+    final raw = _localStorage.read<String>(AppStorageKeys.compareRiwayah);
+    if (raw != null && raw.isNotEmpty) {
+      final parsed = RiwayahCatalog.fromStorageKey(raw);
+      if (parsed != activeRiwayah) return parsed;
+    }
+    return RiwayahCatalog.byType(activeRiwayah).counterpart;
+  }
+
+  @override
+  Future<void> saveCompareRiwayah(QiraahRiwayah riwayah) async {
+    final profile = RiwayahCatalog.byType(riwayah);
+    await _localStorage.write(AppStorageKeys.compareRiwayah, profile.storageKey);
+  }
+
+  @override
   bool getSavedShowQiraatDiffs() {
     return _localStorage.read<bool>(AppStorageKeys.showQiraatDiffs) ?? true;
   }
@@ -410,6 +605,17 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   @override
   Future<void> saveShowQiraatDiffs(bool showDiffs) async {
     await _localStorage.write(AppStorageKeys.showQiraatDiffs, showDiffs);
+  }
+
+  @override
+  MushafPaperTheme getSavedPaperTheme() {
+    final raw = _localStorage.read<String>(AppStorageKeys.mushafPaperTheme);
+    return MushafPaperTheme.fromStorageKey(raw);
+  }
+
+  @override
+  Future<void> savePaperTheme(MushafPaperTheme theme) async {
+    await _localStorage.write(AppStorageKeys.mushafPaperTheme, theme.name);
   }
 
   MushafLineType _parseLineType(String raw) {
@@ -424,7 +630,6 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   }
 
   int _fallbackJuzForPage(int page) {
-    // Standard Madinah 604-page Juz boundaries
     const juzStartPages = [
       1, 22, 42, 62, 82, 102, 121, 142, 162, 182,
       201, 222, 242, 262, 282, 302, 322, 342, 362, 382,

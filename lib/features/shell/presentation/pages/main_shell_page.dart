@@ -13,6 +13,7 @@ import '../../../../core/services/device_power_helper.dart';
 import '../../../../core/services/native_adhan_engine.dart';
 import '../../../../core/services/prayer_bar_helper.dart';
 import '../../../../core/utils/app_router.dart';
+import '../../../../core/utils/resources/app_storage_keys.dart';
 import '../../../../src/injection_container.dart';
 import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../quran/presentation/widgets/mini_audio_player_bar.dart';
@@ -35,6 +36,7 @@ class MainShellPage extends StatefulWidget {
 
 class _MainShellPageState extends State<MainShellPage> {
   static bool _batteryDialogShownThisSession = false;
+  static bool _onboardingShownThisSession = false;
   int _lastBranchIndex = MainShellPage.quranTabIndex;
 
   @override
@@ -46,7 +48,16 @@ class _MainShellPageState extends State<MainShellPage> {
         context.read<QuranCubit>().hideTopFooterPart();
       }
       unawaited(_bootstrapPrayerBarOnStartup());
-      unawaited(_checkBatteryOptimizationOnStartup());
+      final onboardingDone = GetItManager.instance.localStorage
+              .read<bool>(AppStorageKeys.onboardingV2Completed) ??
+          false;
+      if (!onboardingDone && !_onboardingShownThisSession) {
+        _onboardingShownThisSession = true;
+        _batteryDialogShownThisSession = true;
+        NavigatorHelper.pushNamed(AppRoutes.onboarding);
+      } else {
+        unawaited(_checkBatteryOptimizationOnStartup());
+      }
     });
   }
 
@@ -302,20 +313,20 @@ class _MainShellPageState extends State<MainShellPage> {
                 Positioned.fill(
                   child: Padding(
                     padding: EdgeInsets.only(
-                      bottom: isQuranTab ? 0 : (MainShellPage.navBarHeight + bottomInset),
+                      bottom: isQuranTab
+                          ? 0
+                          : (MainShellPage.navBarHeight + bottomInset),
                     ),
                     child: widget.navigationShell,
                   ),
                 ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: showNavBar ? (MainShellPage.navBarHeight + bottomInset) : bottomInset + 6,
-                  child: MiniQuranAudioBar(
-                    isQuranTab: isQuranTab,
-                    isQuranFooterOpen: quranState.showTopFooterPart,
+                if (!isQuranTab)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: MainShellPage.navBarHeight + bottomInset,
+                    child: const MiniQuranAudioBar(isQuranTab: false),
                   ),
-                ),
                 Positioned(
                   left: 0,
                   right: 0,

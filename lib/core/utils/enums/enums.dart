@@ -93,6 +93,15 @@ enum QuranReader {
   shubahAlHudhaifi,
   shubahAhmadDeeban,
   shubahMuftahAlSaltani,
+  warshAlHusary,
+  warshOmarAlQazabri,
+  warshAlOyoonAlKoushi,
+  warshAhmadDeeban,
+  qalunAlHusary,
+  qalunAlHudhaifi,
+  qalunAlTarabulsi,
+  qalunAlDokali,
+  qalunAhmadDeeban,
 }
 
 enum SearchFilter { surahs, ayahs, pages }

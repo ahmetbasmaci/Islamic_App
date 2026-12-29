@@ -1,11 +1,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:zad_almumin/core/extentions/enum_extentions.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
+import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
 
 class AyahTimingSegment {
   final int ayahNumber;
@@ -59,6 +62,9 @@ class Mp3QuranTimingService {
 
   static final Map<String, List<AyahTimingSegment>> _memoryCache = {};
   static final Map<String, Map<int, List<AyahTimingSegment>>> _bundledCache = {};
+  static Map<int, List<List<num>>>? _kufiToMadaniMap;
+  static const String _kufiMadaniAssetPath =
+      'assets/database/quran/kufi_to_madani_ayah_map.json';
 
   static const Map<QuranReader, Mp3QuranReciterSource> _sources = {
     // --- Shu'bah 'an 'Asim (exact millisecond ayah-aligned reciters only) ---
@@ -90,8 +96,8 @@ class Mp3QuranTimingService {
       bundledAssetPath: 'assets/database/quran/yasser_salama_hadr_timings.json',
     ),
     QuranReader.ibrahimAldosary: Mp3QuranReciterSource(
-      timingReadId: 232,
-      folderUrl: 'https://cdn.mp3quran.net/audio/ibrahim-dosari/r2/',
+      timingReadId: 178,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ibrahim-dosari/r1/',
     ),
     QuranReader.aymanSwaid: Mp3QuranReciterSource(
       timingReadId: 10925,
@@ -173,6 +179,44 @@ class Mp3QuranTimingService {
       timingReadId: 52,
       folderUrl: 'https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r2/',
     ),
+    // --- Warsh 'an Nafi' (verified MP3Quran timed reads) ---
+    QuranReader.warshAlHusary: Mp3QuranReciterSource(
+      timingReadId: 120,
+      folderUrl: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r3/',
+    ),
+    QuranReader.warshOmarAlQazabri: Mp3QuranReciterSource(
+      timingReadId: 80,
+      folderUrl: 'https://cdn.mp3quran.net/audio/omar-kazabri/r1/',
+    ),
+    QuranReader.warshAlOyoonAlKoushi: Mp3QuranReciterSource(
+      timingReadId: 16,
+      folderUrl: 'https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/',
+    ),
+    QuranReader.warshAhmadDeeban: Mp3QuranReciterSource(
+      timingReadId: 301,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r7/',
+    ),
+    // --- Qalun 'an Nafi' (verified MP3Quran timed reads) ---
+    QuranReader.qalunAlHusary: Mp3QuranReciterSource(
+      timingReadId: 270,
+      folderUrl: 'https://cdn.mp3quran.net/audio/mahmoud-husary/r5/',
+    ),
+    QuranReader.qalunAlHudhaifi: Mp3QuranReciterSource(
+      timingReadId: 75,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r2/',
+    ),
+    QuranReader.qalunAlTarabulsi: Mp3QuranReciterSource(
+      timingReadId: 199,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-tarabulsi/r1/',
+    ),
+    QuranReader.qalunAlDokali: Mp3QuranReciterSource(
+      timingReadId: 208,
+      folderUrl: 'https://cdn.mp3quran.net/audio/dokali-alim/r1/',
+    ),
+    QuranReader.qalunAhmadDeeban: Mp3QuranReciterSource(
+      timingReadId: 280,
+      folderUrl: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r5/',
+    ),
   };
 
   static bool supportsFullSurahStream(QuranReader reader) => _sources.containsKey(reader);
@@ -205,9 +249,14 @@ class Mp3QuranTimingService {
     final readId = timingReadId(reader);
     if (readId == null) return const [];
 
+    final riwayah = reader.supportedRiwayah;
+    final isMadani =
+        riwayah == QiraahRiwayah.warshNafi || riwayah == QiraahRiwayah.qalunNafi;
     final cacheKey = '${readId}_$surahNumber';
     final cachedMem = _memoryCache[cacheKey];
-    if (cachedMem != null) return cachedMem;
+    if (cachedMem != null) {
+      return isMadani ? await _remapToKufiIfNeeded(surahNumber, cachedMem) : cachedMem;
+    }
 
     File? diskFile;
     try {
@@ -221,7 +270,7 @@ class Mp3QuranTimingService {
             .toList(growable: false);
         if (list.isNotEmpty) {
           _memoryCache[cacheKey] = list;
-          return list;
+          return isMadani ? await _remapToKufiIfNeeded(surahNumber, list) : list;
         }
       }
     } catch (_) {}
@@ -250,13 +299,105 @@ class Mp3QuranTimingService {
                 );
               } catch (_) {}
             }
-            return segments;
+            return isMadani ? await _remapToKufiIfNeeded(surahNumber, segments) : segments;
           }
         }
       }
     } catch (_) {}
 
     return const [];
+  }
+
+  static Future<List<AyahTimingSegment>> _remapToKufiIfNeeded(
+    int surahNumber,
+    List<AyahTimingSegment> rawMadani,
+  ) async {
+    final map = await _loadKufiToMadaniMap();
+    final entries = map[surahNumber];
+    if (entries == null || entries.isEmpty) return rawMadani;
+    return remapMadaniTimingsToKufi(rawMadani, entries);
+  }
+
+  static Future<Map<int, List<List<num>>>> _loadKufiToMadaniMap() async {
+    if (_kufiToMadaniMap != null) return _kufiToMadaniMap!;
+    try {
+      final raw = await rootBundle.loadString(_kufiMadaniAssetPath);
+      final decoded = json.decode(raw) as Map<String, dynamic>;
+      final parsed = <int, List<List<num>>>{};
+      for (final e in decoded.entries) {
+        final sNum = int.tryParse(e.key);
+        if (sNum == null || e.value is! List) continue;
+        parsed[sNum] = (e.value as List<dynamic>)
+            .whereType<List<dynamic>>()
+            .where((row) => row.length >= 3)
+            .map((row) => <num>[row[0] as num, row[1] as num, row[2] as num])
+            .toList(growable: false);
+      }
+      _kufiToMadaniMap = parsed;
+      return parsed;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  /// Remaps Madani Akhir (Warsh/Qalun, 6,214 ayahs) timing segments onto exact
+  /// Kufi Mushaf ayah numbers (6,236 ayahs) so tapping/highlighting matches 100%.
+  @visibleForTesting
+  static List<AyahTimingSegment> remapMadaniTimingsToKufi(
+    List<AyahTimingSegment> rawMadani,
+    List<List<num>> kufiEntries,
+  ) {
+    if (rawMadani.isEmpty || kufiEntries.isEmpty) return rawMadani;
+    final byMadani = <int, AyahTimingSegment>{
+      for (final s in rawMadani) s.ayahNumber: s,
+    };
+    final remapped = <AyahTimingSegment>[];
+    for (int i = 0; i < kufiEntries.length; i++) {
+      final kufiAyah = i + 1;
+      final mStart = kufiEntries[i][0].toInt();
+      final mEnd = kufiEntries[i][1].toInt();
+      final startFrac = kufiEntries[i][2].toDouble().clamp(0.0, 0.92);
+
+      if (mStart == 0) {
+        final firstMadani = byMadani[1] ?? rawMadani.first;
+        remapped.add(
+          AyahTimingSegment(
+            ayahNumber: kufiAyah,
+            startMs: 0,
+            endMs: firstMadani.startMs > 0 ? firstMadani.startMs : firstMadani.endMs,
+          ),
+        );
+        continue;
+      }
+
+      final segStart = byMadani[mStart];
+      final segEnd = byMadani[mEnd] ?? segStart;
+      if (segStart == null || segEnd == null) continue;
+
+      final startSpan = segStart.endMs > segStart.startMs ? segStart.endMs - segStart.startMs : 0;
+      final startMs = segStart.startMs + (startSpan * startFrac).round();
+
+      int endMs = segEnd.endMs;
+      if (i + 1 < kufiEntries.length) {
+        final nextMStart = kufiEntries[i + 1][0].toInt();
+        final nextFrac = kufiEntries[i + 1][2].toDouble().clamp(0.0, 0.95);
+        if (nextMStart == mEnd && nextFrac > startFrac) {
+          final endSpan = segEnd.endMs > segEnd.startMs ? segEnd.endMs - segEnd.startMs : 0;
+          endMs = segEnd.startMs + (endSpan * nextFrac).round();
+        }
+      }
+      if (endMs <= startMs) {
+        endMs = startMs + 500;
+      }
+      remapped.add(
+        AyahTimingSegment(
+          ayahNumber: kufiAyah,
+          startMs: startMs,
+          endMs: endMs,
+        ),
+      );
+    }
+    return remapped.isNotEmpty ? remapped : rawMadani;
   }
 
   static Future<Map<int, List<AyahTimingSegment>>> _loadBundledAsset(String assetPath) async {

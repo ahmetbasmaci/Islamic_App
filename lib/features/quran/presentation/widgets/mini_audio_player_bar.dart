@@ -12,15 +12,18 @@ import 'package:zad_almumin/src/injection_container.dart';
 
 /// Persistent floating mini audio player visible across app tabs whenever
 /// Quran recitation is playing, paused, or loading.
+/// On the Quran tab it is docked inside [QuranPageFooter] directly above the
+/// footer card so all bottom controls appear and hide together without
+/// resizing the 15-line Mushaf page.
 class MiniQuranAudioBar extends StatelessWidget {
   const MiniQuranAudioBar({
     super.key,
     required this.isQuranTab,
-    required this.isQuranFooterOpen,
+    this.embeddedInQuranFooter = false,
   });
 
   final bool isQuranTab;
-  final bool isQuranFooterOpen;
+  final bool embeddedInQuranFooter;
 
   @override
   Widget build(BuildContext context) {
@@ -30,8 +33,7 @@ class MiniQuranAudioBar extends StatelessWidget {
             audioState is QuranAudioButtonPausingState ||
             audioState is QuranAudioButtonLoadingState;
 
-        // Avoid overlapping the full Quran footer while it's expanded on the Quran tab.
-        final visible = isActive && !(isQuranTab && isQuranFooterOpen);
+        final visible = isActive && (embeddedInQuranFooter || !isQuranTab);
         if (!visible) return const SizedBox.shrink();
 
         final cubit = context.read<QuranAudioButtonCubit>();
@@ -46,8 +48,8 @@ class MiniQuranAudioBar extends StatelessWidget {
         final border = AppThemes.hairlineBorder(context.theme.brightness);
         final primary = context.themeColors.primary;
         final onSurface = context.themeColors.onBackground;
-
         final s = AppStrings.of(context);
+
         final rawSurahName = activeAyah != null
             ? activeAyah.surahName.removeTashkil.trim()
             : '';
@@ -67,182 +69,175 @@ class MiniQuranAudioBar extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
           child: Material(
-            color: Colors.transparent,
-            child: Container(
-              decoration: BoxDecoration(
-                color: surface.withValues(alpha: isDark ? 0.96 : 0.98),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: primary.withValues(alpha: isDark ? 0.32 : 0.22),
-                  width: 1.1,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+              color: Colors.transparent,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: surface.withValues(alpha: isDark ? 0.96 : 0.98),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: primary.withValues(alpha: isDark ? 0.32 : 0.22),
+                    width: 1.1,
                   ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(17),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 8, 12, 7),
-                      child: Row(
-                        children: [
-                          // Jump to active ayah & Mushaf page
-                          Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(12),
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                if (!isQuranTab) {
-                                  context.go(AppRoutes.quran.path);
-                                }
-                                if (activeAyah != null && activeAyah.page > 0) {
-                                  final quranCubit = context.read<QuranCubit>();
-                                  quranCubit.updateSelectedAyah(activeAyah);
-                                  quranCubit.goToPage(activeAyah.page - 1);
-                                }
-                              },
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    decoration: BoxDecoration(
-                                      color: primary.withValues(alpha: isDark ? 0.22 : 0.12),
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                    child: Icon(
-                                      isPlaying
-                                          ? Icons.graphic_eq_rounded
-                                          : Icons.menu_book_rounded,
-                                      size: 20,
-                                      color: primary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          surahTitle,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 13.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: onSurface,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 1),
-                                        Text(
-                                          readerLabel,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            fontSize: 11.5,
-                                            color: onSurface.withValues(alpha: 0.65),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          // Recitation speed cycle pill (1x – 1.5x)
-                          _MiniSpeedPill(
-                            primary: primary,
-                            onSurface: onSurface,
-                            tooltip: s.quranPlaybackSpeedTooltip,
-                          ),
-                          const SizedBox(width: 2),
-                          // Previous ayah / -10s
-                          _MiniIconButton(
-                            icon: hasAyahSkip
-                                ? Icons.skip_next_rounded
-                                : Icons.replay_10_rounded,
-                            tooltip: hasAyahSkip ? s.quranPreviousAyah : s.quranRewind10s,
-                            color: onSurface.withValues(alpha: 0.78),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              cubit.skipPrevious();
-                            },
-                          ),
-                          // Play / Pause
-                          Container(
-                            width: 38,
-                            height: 38,
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            decoration: BoxDecoration(
-                              color: primary,
-                              shape: BoxShape.circle,
-                            ),
-                            child: isLoading
-                                ? const Padding(
-                                    padding: EdgeInsets.all(9),
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                    ),
-                                  )
-                                : IconButton(
-                                    padding: EdgeInsets.zero,
-                                    iconSize: 22,
-                                    color: Colors.white,
-                                    icon: Icon(
-                                      isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                                    ),
-                                    onPressed: () {
-                                      HapticFeedback.lightImpact();
-                                      cubit.toggleCurrentPlayback();
-                                    },
-                                  ),
-                          ),
-                          // Next ayah / +10s
-                          _MiniIconButton(
-                            icon: hasAyahSkip
-                                ? Icons.skip_previous_rounded
-                                : Icons.forward_10_rounded,
-                            tooltip: hasAyahSkip ? s.quranNextAyah : s.quranForward10s,
-                            color: onSurface.withValues(alpha: 0.78),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              cubit.skipNext();
-                            },
-                          ),
-                          // Stop & close
-                          _MiniIconButton(
-                            icon: Icons.close_rounded,
-                            tooltip: s.quranStopRecitation,
-                            color: onSurface.withValues(alpha: 0.58),
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              cubit.stop();
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Live progress bar
-                    _LiveAudioProgressStrip(
-                      primary: primary,
-                      trackColor: border,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.12),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
                     ),
                   ],
                 ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(17),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 7, 8, 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  if (!isQuranTab) {
+                                    context.go(AppRoutes.quran.path);
+                                  }
+                                  if (activeAyah != null && activeAyah.page > 0) {
+                                    final quranCubit = context.read<QuranCubit>();
+                                    quranCubit.updateSelectedAyah(activeAyah);
+                                    quranCubit.goToPage(activeAyah.page - 1);
+                                  }
+                                },
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: primary.withValues(alpha: isDark ? 0.22 : 0.12),
+                                        borderRadius: BorderRadius.circular(11),
+                                      ),
+                                      child: Icon(
+                                        isPlaying
+                                            ? Icons.graphic_eq_rounded
+                                            : Icons.menu_book_rounded,
+                                        size: 19,
+                                        color: primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            surahTitle,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: onSurface,
+                                            ),
+                                          ),
+                                          Text(
+                                            readerLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: onSurface.withValues(alpha: 0.65),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 2),
+                            _MiniSpeedPill(
+                              primary: primary,
+                              onSurface: onSurface,
+                              tooltip: s.quranPlaybackSpeedTooltip,
+                            ),
+                            _MiniIconButton(
+                              icon: hasAyahSkip
+                                  ? Icons.skip_next_rounded
+                                  : Icons.replay_10_rounded,
+                              tooltip: hasAyahSkip ? s.quranPreviousAyah : s.quranRewind10s,
+                              color: onSurface.withValues(alpha: 0.78),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                cubit.skipPrevious();
+                              },
+                            ),
+                            Container(
+                              width: 38,
+                              height: 38,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: primary,
+                                shape: BoxShape.circle,
+                              ),
+                              child: isLoading
+                                  ? const Padding(
+                                      padding: EdgeInsets.all(9),
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      ),
+                                    )
+                                  : IconButton(
+                                      padding: EdgeInsets.zero,
+                                      iconSize: 22,
+                                      color: Colors.white,
+                                      icon: Icon(
+                                        isPlaying
+                                            ? Icons.pause_rounded
+                                            : Icons.play_arrow_rounded,
+                                      ),
+                                      onPressed: () {
+                                        HapticFeedback.lightImpact();
+                                        cubit.toggleCurrentPlayback();
+                                      },
+                                    ),
+                            ),
+                            _MiniIconButton(
+                              icon: hasAyahSkip
+                                  ? Icons.skip_previous_rounded
+                                  : Icons.forward_10_rounded,
+                              tooltip: hasAyahSkip ? s.quranNextAyah : s.quranForward10s,
+                              color: onSurface.withValues(alpha: 0.78),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                cubit.skipNext();
+                              },
+                            ),
+                            _MiniIconButton(
+                              icon: Icons.close_rounded,
+                              tooltip: s.quranStopRecitation,
+                              color: onSurface.withValues(alpha: 0.65),
+                              onTap: () {
+                                HapticFeedback.lightImpact();
+                                cubit.stop();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      _LiveAudioProgressStrip(
+                        primary: primary,
+                        trackColor: border,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
         );
       },
     );
@@ -285,7 +280,7 @@ class _MiniSpeedPill extends StatelessWidget {
             },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
                 color: isFast
                     ? primary.withValues(alpha: 0.16)
@@ -300,7 +295,7 @@ class _MiniSpeedPill extends StatelessWidget {
               child: Text(
                 formatSpeed(speed),
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w800,
                   color: isFast ? primary : onSurface.withValues(alpha: 0.78),
                 ),
@@ -329,8 +324,8 @@ class _MiniIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 34,
-      height: 34,
+      width: 32,
+      height: 36,
       child: IconButton(
         padding: EdgeInsets.zero,
         iconSize: 20,

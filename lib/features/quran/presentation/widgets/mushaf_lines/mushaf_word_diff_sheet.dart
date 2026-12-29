@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/buttons/buttons.dart';
+import 'package:zad_almumin/core/widget/share_card/share_card_models.dart';
+import 'package:zad_almumin/core/widget/share_card/share_card_sheet.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 
 import '../../../quran.dart';
@@ -11,12 +13,14 @@ class MushafAyahActionSheet extends StatelessWidget {
   final Ayah ayah;
   final MushafWord? tappedWord;
   final QiraahRiwayah activeRiwayah;
+  final QiraahRiwayah? compareRiwayah;
   final List<MushafWord> ayahDiffWords;
 
   const MushafAyahActionSheet({
     super.key,
     required this.ayah,
     required this.activeRiwayah,
+    this.compareRiwayah,
     required this.ayahDiffWords,
     this.tappedWord,
   });
@@ -25,6 +29,7 @@ class MushafAyahActionSheet extends StatelessWidget {
     required BuildContext context,
     required Ayah ayah,
     required QiraahRiwayah activeRiwayah,
+    QiraahRiwayah? compareRiwayah,
     required List<MushafWord> ayahDiffWords,
     MushafWord? tappedWord,
   }) {
@@ -50,6 +55,7 @@ class MushafAyahActionSheet extends StatelessWidget {
         child: MushafAyahActionSheet(
           ayah: ayah,
           activeRiwayah: activeRiwayah,
+          compareRiwayah: compareRiwayah ?? mushafQiraatCubit.state.compareRiwayah,
           ayahDiffWords: ayahDiffWords,
           tappedWord: tappedWord,
         ),
@@ -63,7 +69,10 @@ class MushafAyahActionSheet extends StatelessWidget {
     final isDark = context.isDark;
     final sheetBg = isDark ? const Color(0xFF1F2428) : const Color(0xFFFFFCF5);
     final primary = context.themeColors.primary;
-    final focusedDiffWord = (tappedWord != null && tappedWord!.hasDiffBetweenHafsAndShubah)
+    final resolvedCompare =
+        compareRiwayah ?? RiwayahCatalog.byType(activeRiwayah).counterpart;
+    final focusedDiffWord = (tappedWord != null &&
+            tappedWord!.hasDiffBetween(activeRiwayah, resolvedCompare))
         ? tappedWord
         : (ayahDiffWords.isNotEmpty ? ayahDiffWords.first : null);
     final tafseerText = _resolveTafseerText(context);
@@ -179,6 +188,45 @@ class MushafAyahActionSheet extends StatelessWidget {
           content: ayah.text,
           onDone: () => Navigator.of(context).pop(),
         ),
+        IconButton(
+          tooltip: AppStrings.of(context).shareCardSheetTitle,
+          icon: Icon(Icons.image_outlined, color: context.themeColors.primary),
+          onPressed: () {
+            final s = AppStrings.of(context);
+            final activeProfile = RiwayahCatalog.byType(activeRiwayah);
+            final ayahNumStr =
+                context.isArabicLang ? ayah.number.arabicNumber : '${ayah.number}';
+            final tafseer = _resolveTafseerText(context);
+            final pageLayout =
+                context.read<MushafQiraatCubit>().getCachedPageSync(ayah.page);
+            final riwayahWords = pageLayout == null
+                ? const <String>[]
+                : pageLayout.lines
+                    .expand((l) => l.words)
+                    .where((w) =>
+                        !w.isAyahEnd &&
+                        w.surahNumber == ayah.surahNumber &&
+                        w.ayahNumber == ayah.number)
+                    .map((w) => w.textFor(activeRiwayah))
+                    .where((t) => t.isNotEmpty)
+                    .toList();
+            final resolvedAyahText =
+                riwayahWords.isNotEmpty ? riwayahWords.join(' ') : ayah.text;
+
+            ShareCardSheet.show(
+              context,
+              ShareCardPayload(
+                type: ShareCardType.ayah,
+                mainText: resolvedAyahText,
+                sourceLabel: s.quranSurahAyahLabel(ayah.surahName, ayahNumStr),
+                badgeLabel: activeProfile.localizedName(s),
+                secondaryText: tafseer.isNotEmpty ? tafseer : null,
+                fontFamily: activeProfile.fontFamily,
+                plainTextFallback: '$resolvedAyahText\n[${ayah.surahName}: ${ayah.number}]',
+              ),
+            );
+          },
+        ),
         ShareButton(
           content: '${ayah.text}\n[${ayah.surahName}: ${ayah.number}]',
           onDone: () => Navigator.of(context).pop(),
@@ -191,10 +239,13 @@ class MushafAyahActionSheet extends StatelessWidget {
     final s = AppStrings.of(context);
     final isDark = context.isDark;
     final activeProfile = RiwayahCatalog.byType(activeRiwayah);
-    final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
+    final resolvedCompare = compareRiwayah ?? activeProfile.counterpart;
+    final counterpartProfile = RiwayahCatalog.byType(resolvedCompare);
+    final sameImam = RiwayahCatalog.isSameImamPair(activeRiwayah, resolvedCompare);
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
     final activeWord = diffWord.textFor(activeRiwayah);
     final counterpartWord = diffWord.textFor(counterpartProfile.riwayah);
+    final pairNote = diffWord.noteForPair(activeRiwayah, resolvedCompare);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -260,7 +311,9 @@ class MushafAyahActionSheet extends StatelessWidget {
                 child: _riwayahWordTile(
                   context: context,
                   title: counterpartProfile.localizedName(s),
-                  badge: s.quranOtherNarratorFromImam(activeProfile.localizedImam(s)),
+                  badge: sameImam
+                      ? s.quranOtherNarratorFromImam(activeProfile.localizedImam(s))
+                      : s.riwayahPairCrossImamBadge,
                   word: counterpartWord,
                   fontFamily: counterpartProfile.fontFamily,
                   highlightColor: diffAccent,
@@ -268,7 +321,7 @@ class MushafAyahActionSheet extends StatelessWidget {
               ),
             ],
           ),
-          if (diffWord.pronunciationNote != null && diffWord.pronunciationNote!.isNotEmpty) ...[
+          if (pairNote != null && pairNote.isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -290,7 +343,7 @@ class MushafAyahActionSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      diffWord.pronunciationNote!,
+                      pairNote,
                       style: TextStyle(
                         fontSize: 13.5,
                         height: 1.55,

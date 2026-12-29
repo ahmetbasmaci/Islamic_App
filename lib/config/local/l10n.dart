@@ -2406,6 +2406,336 @@ class AppStrings {
     );
   }
 
+  /// `Active Khatmah`
+  String get khatmahCardTitle {
+    return Intl.message(
+      "Active Khatmah",
+      name: 'khatmahCardTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quick Presets`
+  String get khatmahChoosePresetTitle {
+    return Intl.message(
+      "Quick Presets",
+      name: 'khatmahChoosePresetTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Continue (p. {page})`
+  String khatmahContinueFromPage(Object page) {
+    return Intl.message(
+      "Continue (p. ${page})",
+      name: 'khatmahContinueFromPage',
+      desc: '',
+      args: [page],
+    );
+  }
+
+  /// `Custom Plan`
+  String get khatmahCustomPlanTitle {
+    return Intl.message(
+      "Custom Plan",
+      name: 'khatmahCustomPlanTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Well done! Daily wird completed`
+  String get khatmahDailyCompletedToast {
+    return Intl.message(
+      "Well done! Daily wird completed",
+      name: 'khatmahDailyCompletedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mubarak! You completed a full Khatmah`
+  String get khatmahFullCompletedToast {
+    return Intl.message(
+      "Mubarak! You completed a full Khatmah",
+      name: 'khatmahFullCompletedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Set a daily reading goal and build your streak`
+  String get khatmahHomeCtaSubtitle {
+    return Intl.message(
+      "Set a daily reading goal and build your streak",
+      name: 'khatmahHomeCtaSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start Your Khatmah Plan`
+  String get khatmahHomeCtaTitle {
+    return Intl.message(
+      "Start Your Khatmah Plan",
+      name: 'khatmahHomeCtaTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Log Progress`
+  String get khatmahLogHereShort {
+    return Intl.message(
+      "Log Progress",
+      name: 'khatmahLogHereShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mark Done`
+  String get khatmahMarkTodayDone {
+    return Intl.message(
+      "Mark Done",
+      name: 'khatmahMarkTodayDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Logged`
+  String get khatmahPageLoggedShort {
+    return Intl.message(
+      "Logged",
+      name: 'khatmahPageLoggedShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{pages} pages / day`
+  String khatmahPagesPerDay(Object pages) {
+    return Intl.message(
+      "${pages} pages / day",
+      name: 'khatmahPagesPerDay',
+      desc: '',
+      args: [pages],
+    );
+  }
+
+  /// `Khatmah & Daily Wird`
+  String get khatmahPageTitle {
+    return Intl.message(
+      "Khatmah & Daily Wird",
+      name: 'khatmahPageTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pause Plan`
+  String get khatmahPauseButton {
+    return Intl.message(
+      "Pause Plan",
+      name: 'khatmahPauseButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Khatmah plan saved`
+  String get khatmahPlanStartedToast {
+    return Intl.message(
+      "Khatmah plan saved",
+      name: 'khatmahPlanStartedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `15-day Khatmah (2 juz/day)`
+  String get khatmahPreset15Days {
+    return Intl.message(
+      "15-day Khatmah (2 juz/day)",
+      name: 'khatmahPreset15Days',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `2 pages daily`
+  String get khatmahPreset2Pages {
+    return Intl.message(
+      "2 pages daily",
+      name: 'khatmahPreset2Pages',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `30-day Khatmah (1 juz/day)`
+  String get khatmahPreset30Days {
+    return Intl.message(
+      "30-day Khatmah (1 juz/day)",
+      name: 'khatmahPreset30Days',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `4 pages daily`
+  String get khatmahPreset4Pages {
+    return Intl.message(
+      "4 pages daily",
+      name: 'khatmahPreset4Pages',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `60-day Khatmah (half juz/day)`
+  String get khatmahPreset60Days {
+    return Intl.message(
+      "60-day Khatmah (half juz/day)",
+      name: 'khatmahPreset60Days',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{percent}% Complete`
+  String khatmahProgressPercent(Object percent) {
+    return Intl.message(
+      "${percent}% Complete",
+      name: 'khatmahProgressPercent',
+      desc: '',
+      args: [percent],
+    );
+  }
+
+  /// `Progress saved up to page {page}`
+  String khatmahProgressSavedToast(Object page) {
+    return Intl.message(
+      "Progress saved up to page ${page}",
+      name: 'khatmahProgressSavedToast',
+      desc: '',
+      args: [page],
+    );
+  }
+
+  /// `Left today: {pages} pages`
+  String khatmahRemainingToday(Object pages) {
+    return Intl.message(
+      "Left today: ${pages} pages",
+      name: 'khatmahRemainingToday',
+      desc: '',
+      args: [pages],
+    );
+  }
+
+  /// `Restart`
+  String get khatmahResetButton {
+    return Intl.message(
+      "Restart",
+      name: 'khatmahResetButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start from page: {page}`
+  String khatmahStartPageLabel(Object page) {
+    return Intl.message(
+      "Start from page: ${page}",
+      name: 'khatmahStartPageLabel',
+      desc: '',
+      args: [page],
+    );
+  }
+
+  /// `Start Plan`
+  String get khatmahStartPlanButton {
+    return Intl.message(
+      "Start Plan",
+      name: 'khatmahStartPlanButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Completed`
+  String get khatmahStatCompleted {
+    return Intl.message(
+      "Completed",
+      name: 'khatmahStatCompleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Daily Goal`
+  String get khatmahStatDailyGoal {
+    return Intl.message(
+      "Daily Goal",
+      name: 'khatmahStatDailyGoal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Expected Finish`
+  String get khatmahStatExpectedFinish {
+    return Intl.message(
+      "Expected Finish",
+      name: 'khatmahStatExpectedFinish',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Daily Streak`
+  String get khatmahStatStreak {
+    return Intl.message(
+      "Daily Streak",
+      name: 'khatmahStatStreak',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{days}d streak`
+  String khatmahStreakDays(Object days) {
+    return Intl.message(
+      "${days}d streak",
+      name: 'khatmahStreakDays',
+      desc: '',
+      args: [days],
+    );
+  }
+
+  /// `Today's wird done!`
+  String get khatmahTodayDoneBadge {
+    return Intl.message(
+      "Today's wird done!",
+      name: 'khatmahTodayDoneBadge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Update Plan`
+  String get khatmahUpdatePlanButton {
+    return Intl.message(
+      "Update Plan",
+      name: 'khatmahUpdatePlanButton',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Language`
   String get language {
     return Intl.message(
@@ -2606,6 +2936,156 @@ class AppStrings {
     );
   }
 
+  /// `Automatically mutes phone during prayer`
+  String get onboardingBenefitAutoMute {
+    return Intl.message(
+      "Automatically mutes phone during prayer",
+      name: 'onboardingBenefitAutoMute',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `30-day offline prayer times & Adhan schedule`
+  String get onboardingBenefitOfflineAdhan {
+    return Intl.message(
+      "30-day offline prayer times & Adhan schedule",
+      name: 'onboardingBenefitOfflineAdhan',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Shake phone to silence Adhan instantly`
+  String get onboardingBenefitShakeSilence {
+    return Intl.message(
+      "Shake phone to silence Adhan instantly",
+      name: 'onboardingBenefitShakeSilence',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable Location & Adhan`
+  String get onboardingEnablePermissions {
+    return Intl.message(
+      "Enable Location & Adhan",
+      name: 'onboardingEnablePermissions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `I'll set this later`
+  String get onboardingKhatmahLater {
+    return Intl.message(
+      "I'll set this later",
+      name: 'onboardingKhatmahLater',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Next`
+  String get onboardingNext {
+    return Intl.message(
+      "Next",
+      name: 'onboardingNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Permissions Requested`
+  String get onboardingPermissionsDone {
+    return Intl.message(
+      "Permissions Requested",
+      name: 'onboardingPermissionsDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Skip`
+  String get onboardingSkip {
+    return Intl.message(
+      "Skip",
+      name: 'onboardingSkip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Start Reading`
+  String get onboardingStartNow {
+    return Intl.message(
+      "Start Reading",
+      name: 'onboardingStartNow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Pick your primary Quran narration and a second narration to compare side-by-side`
+  String get onboardingStep1Subtitle {
+    return Intl.message(
+      "Pick your primary Quran narration and a second narration to compare side-by-side",
+      name: 'onboardingStep1Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Welcome to Zad Al-Mumin`
+  String get onboardingStep1Title {
+    return Intl.message(
+      "Welcome to Zad Al-Mumin",
+      name: 'onboardingStep1Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Enable location and notifications for accurate offline prayer times and Adhan`
+  String get onboardingStep2Subtitle {
+    return Intl.message(
+      "Enable location and notifications for accurate offline prayer times and Adhan",
+      name: 'onboardingStep2Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Smart Adhan & Auto-Mute`
+  String get onboardingStep2Title {
+    return Intl.message(
+      "Smart Adhan & Auto-Mute",
+      name: 'onboardingStep2Title',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `A simple daily plan to stay connected with the Quran`
+  String get onboardingStep3Subtitle {
+    return Intl.message(
+      "A simple daily plan to stay connected with the Quran",
+      name: 'onboardingStep3Subtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Choose Your Daily Wird`
+  String get onboardingStep3Title {
+    return Intl.message(
+      "Choose Your Daily Wird",
+      name: 'onboardingStep3Title',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Page`
   String get page {
     return Intl.message(
@@ -2621,6 +3101,56 @@ class AppStrings {
     return Intl.message(
       "Pages",
       name: 'pages',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `OLED Dark`
+  String get paperThemeAmoled {
+    return Intl.message(
+      "OLED Dark",
+      name: 'paperThemeAmoled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Parchment`
+  String get paperThemeParchment {
+    return Intl.message(
+      "Parchment",
+      name: 'paperThemeParchment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Mushaf Paper Theme`
+  String get paperThemePickerTitle {
+    return Intl.message(
+      "Mushaf Paper Theme",
+      name: 'paperThemePickerTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Soft Sage`
+  String get paperThemeSage {
+    return Intl.message(
+      "Soft Sage",
+      name: 'paperThemeSage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `White`
+  String get paperThemeWhite {
+    return Intl.message(
+      "White",
+      name: 'paperThemeWhite',
       desc: '',
       args: [],
     );
@@ -5006,6 +5536,56 @@ class AppStrings {
     );
   }
 
+  /// `Ahmad Deeban (Qalun)`
+  String get qalunAhmadDeeban {
+    return Intl.message(
+      "Ahmad Deeban (Qalun)",
+      name: 'qalunAhmadDeeban',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Al-Dokali Al-Alim (Qalun)`
+  String get qalunAlDokali {
+    return Intl.message(
+      "Al-Dokali Al-Alim (Qalun)",
+      name: 'qalunAlDokali',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ali Al-Hudhaifi (Qalun)`
+  String get qalunAlHudhaifi {
+    return Intl.message(
+      "Ali Al-Hudhaifi (Qalun)",
+      name: 'qalunAlHudhaifi',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Al-Husary (Qalun)`
+  String get qalunAlHusary {
+    return Intl.message(
+      "Al-Husary (Qalun)",
+      name: 'qalunAlHusary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ahmad Al-Tarabulsi (Qalun)`
+  String get qalunAlTarabulsi {
+    return Intl.message(
+      "Ahmad Al-Tarabulsi (Qalun)",
+      name: 'qalunAlTarabulsi',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `All surahs (683 words)`
   String get qiraatAllSurahsLabel {
     return Intl.message(
@@ -5086,6 +5666,16 @@ class AppStrings {
     );
   }
 
+  /// `Change`
+  String get qiraatChangePairShort {
+    return Intl.message(
+      "Change",
+      name: 'qiraatChangePairShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Basra`
   String get qiraatCityBasra {
     return Intl.message(
@@ -5131,6 +5721,16 @@ class AppStrings {
     return Intl.message(
       "Coming soon",
       name: 'qiraatComingSoon',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Or compare any two narrations`
+  String get qiraatCustomPairTitle {
+    return Intl.message(
+      "Or compare any two narrations",
+      name: 'qiraatCustomPairTitle',
       desc: '',
       args: [],
     );
@@ -5223,6 +5823,16 @@ class AppStrings {
       name: 'qiraatPageShort',
       desc: '',
       args: [page],
+    );
+  }
+
+  /// `Canonical Imam Pairs`
+  String get qiraatPresetImamPairsTitle {
+    return Intl.message(
+      "Canonical Imam Pairs",
+      name: 'qiraatPresetImamPairsTitle',
+      desc: '',
+      args: [],
     );
   }
 
@@ -5401,6 +6011,106 @@ class AppStrings {
     return Intl.message(
       "Ishmam in (مِن لَّدْنِه)",
       name: 'qiraatRuleLadunhuTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh (Azraq) lengthens Madd al-Badal by 2, 4, or 6 counts, whereas Qalun reads it with 2 counts only.`
+  String get qiraatRuleNafiBadalExp {
+    return Intl.message(
+      "Warsh (Azraq) lengthens Madd al-Badal by 2, 4, or 6 counts, whereas Qalun reads it with 2 counts only.",
+      name: 'qiraatRuleNafiBadalExp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Madd al-Badal (Warsh vs Qalun)`
+  String get qiraatRuleNafiBadalTitle {
+    return Intl.message(
+      "Madd al-Badal (Warsh vs Qalun)",
+      name: 'qiraatRuleNafiBadalTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh replaces a vowelless hamzah (as in yu'minoon -> yoominoon) with a lengthening letter matching the preceding vowel, while Qalun pronounces it.`
+  String get qiraatRuleNafiIbdalExp {
+    return Intl.message(
+      "Warsh replaces a vowelless hamzah (as in yu'minoon -> yoominoon) with a lengthening letter matching the preceding vowel, while Qalun pronounces it.",
+      name: 'qiraatRuleNafiIbdalExp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ibdal (Hamzah Substitution)`
+  String get qiraatRuleNafiIbdalTitle {
+    return Intl.message(
+      "Ibdal (Hamzah Substitution)",
+      name: 'qiraatRuleNafiIbdalTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh connects plural meem with a prolonged waw (6 counts) before a hamzat al-qat', while Qalun allows sukoon or connection.`
+  String get qiraatRuleNafiMeemExp {
+    return Intl.message(
+      "Warsh connects plural meem with a prolonged waw (6 counts) before a hamzat al-qat', while Qalun allows sukoon or connection.",
+      name: 'qiraatRuleNafiMeemExp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Silat Meem al-Jam'`
+  String get qiraatRuleNafiMeemTitle {
+    return Intl.message(
+      "Silat Meem al-Jam'",
+      name: 'qiraatRuleNafiMeemTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh transfers the vowel of a hamzah to the preceding vowelless consonant and drops the hamzah (e.g., al-akhiro, al-ardi), while Qalun retains the hamzah.`
+  String get qiraatRuleNafiNaqlExp {
+    return Intl.message(
+      "Warsh transfers the vowel of a hamzah to the preceding vowelless consonant and drops the hamzah (e.g., al-akhiro, al-ardi), while Qalun retains the hamzah.",
+      name: 'qiraatRuleNafiNaqlExp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Naql (Vowel Transfer in Warsh)`
+  String get qiraatRuleNafiNaqlTitle {
+    return Intl.message(
+      "Naql (Vowel Transfer in Warsh)",
+      name: 'qiraatRuleNafiNaqlTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh reads certain alifs with Taqleel (between open fatha and full imalah, marked by a dot below), while Qalun reads them open.`
+  String get qiraatRuleNafiTaqleelExp {
+    return Intl.message(
+      "Warsh reads certain alifs with Taqleel (between open fatha and full imalah, marked by a dot below), while Qalun reads them open.",
+      name: 'qiraatRuleNafiTaqleelExp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Taqleel (Minor Inclination)`
+  String get qiraatRuleNafiTaqleelTitle {
+    return Intl.message(
+      "Taqleel (Minor Inclination)",
+      name: 'qiraatRuleNafiTaqleelTitle',
       desc: '',
       args: [],
     );
@@ -6516,6 +7226,16 @@ class AppStrings {
     );
   }
 
+  /// `Expand Player`
+  String get quranExpandAudioPlayer {
+    return Intl.message(
+      "Expand Player",
+      name: 'quranExpandAudioPlayer',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `File not found`
   String get quranFileNotFound {
     return Intl.message(
@@ -6776,11 +7496,31 @@ class AppStrings {
     );
   }
 
+  /// `Madani Counting (6,214 ayahs)`
+  String get quranMadaniCounting {
+    return Intl.message(
+      "Madani Counting (6,214 ayahs)",
+      name: 'quranMadaniCounting',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Memorization repeat`
   String get quranMemorizationRepeatTitle {
     return Intl.message(
       "Memorization repeat",
       name: 'quranMemorizationRepeatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimize Player`
+  String get quranMinimizeAudioPlayer {
+    return Intl.message(
+      "Minimize Player",
+      name: 'quranMinimizeAudioPlayer',
       desc: '',
       args: [],
     );
@@ -7266,6 +8006,26 @@ class AppStrings {
     );
   }
 
+  /// `Qalun 'an Nafi'`
+  String get quranRiwayahQalun {
+    return Intl.message(
+      "Qalun 'an Nafi'",
+      name: 'quranRiwayahQalun',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Qalun`
+  String get quranRiwayahQalunShort {
+    return Intl.message(
+      "Qalun",
+      name: 'quranRiwayahQalunShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Shu'bah 'an 'Asim`
   String get quranRiwayahShubah {
     return Intl.message(
@@ -7281,6 +8041,26 @@ class AppStrings {
     return Intl.message(
       "Shu'bah",
       name: 'quranRiwayahShubahShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh 'an Nafi'`
+  String get quranRiwayahWarsh {
+    return Intl.message(
+      "Warsh 'an Nafi'",
+      name: 'quranRiwayahWarsh',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Warsh`
+  String get quranRiwayahWarshShort {
+    return Intl.message(
+      "Warsh",
+      name: 'quranRiwayahWarshShort',
       desc: '',
       args: [],
     );
@@ -7746,6 +8526,26 @@ class AppStrings {
     );
   }
 
+  /// `Your review helps more people discover this free app`
+  String get rateAppSubtitle {
+    return Intl.message(
+      "Your review helps more people discover this free app",
+      name: 'rateAppSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Rate the App`
+  String get rateAppTitle {
+    return Intl.message(
+      "Rate the App",
+      name: 'rateAppTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Read Kahf Sura`
   String get readKahfSura {
     return Intl.message(
@@ -7761,6 +8561,116 @@ class AppStrings {
     return Intl.message(
       "Read a Quran page every day",
       name: 'readQueanPageEveryday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Highlight word differences on page`
+  String get riwayahHighlightDiffsToggle {
+    return Intl.message(
+      "Highlight word differences on page",
+      name: 'riwayahHighlightDiffsToggle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Cross-Imam Compare`
+  String get riwayahPairCrossImamBadge {
+    return Intl.message(
+      "Cross-Imam Compare",
+      name: 'riwayahPairCrossImamBadge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Same Imam`
+  String get riwayahPairSameImamBadge {
+    return Intl.message(
+      "Same Imam",
+      name: 'riwayahPairSameImamBadge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Primary Reading Narration`
+  String get riwayahPickerActiveLabel {
+    return Intl.message(
+      "Primary Reading Narration",
+      name: 'riwayahPickerActiveLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compare With`
+  String get riwayahPickerCompareLabel {
+    return Intl.message(
+      "Compare With",
+      name: 'riwayahPickerCompareLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Paper Color`
+  String get riwayahPickerTabPaper {
+    return Intl.message(
+      "Paper Color",
+      name: 'riwayahPickerTabPaper',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Narrations`
+  String get riwayahPickerTabRiwayat {
+    return Intl.message(
+      "Narrations",
+      name: 'riwayahPickerTabRiwayat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Select Riwayat & Comparison`
+  String get riwayahPickerTitle {
+    return Intl.message(
+      "Select Riwayat & Comparison",
+      name: 'riwayahPickerTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Swap Narrations`
+  String get riwayahSwapTooltip {
+    return Intl.message(
+      "Swap Narrations",
+      name: 'riwayahSwapTooltip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Each Imam transmits through two narrators: Imam 'Asim (Hafs & Shu'bah) and Imam Nafi' (Qalun & Warsh). You can compare within the same Imam or freely compare ANY two narrations across Imams (such as Warsh vs Hafs or Qalun vs Shu'bah) in real time.`
+  String get riwayahSystemInfoBody {
+    return Intl.message(
+      "Each Imam transmits through two narrators: Imam 'Asim (Hafs & Shu'bah) and Imam Nafi' (Qalun & Warsh). You can compare within the same Imam or freely compare ANY two narrations across Imams (such as Warsh vs Hafs or Qalun vs Shu'bah) in real time.",
+      name: 'riwayahSystemInfoBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `How Qira'at Work in This Mushaf`
+  String get riwayahSystemInfoTitle {
+    return Intl.message(
+      "How Qira'at Work in This Mushaf",
+      name: 'riwayahSystemInfoTitle',
       desc: '',
       args: [],
     );
@@ -7811,6 +8721,186 @@ class AppStrings {
     return Intl.message(
       "Settings",
       name: 'settings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Re-run narration, Adhan & daily wird setup`
+  String get settingsReplayOnboardingSubtitle {
+    return Intl.message(
+      "Re-run narration, Adhan & daily wird setup",
+      name: 'settingsReplayOnboardingSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quick Setup Guide`
+  String get settingsReplayOnboardingTitle {
+    return Intl.message(
+      "Quick Setup Guide",
+      name: 'settingsReplayOnboardingTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Could not create image. Please try again.`
+  String get shareCardError {
+    return Intl.message(
+      "Could not create image. Please try again.",
+      name: 'shareCardError',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ad-free • Ongoing Charity`
+  String get shareCardFooterTagline {
+    return Intl.message(
+      "Ad-free • Ongoing Charity",
+      name: 'shareCardFooterTagline',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Square 1:1`
+  String get shareCardFormatSquare {
+    return Intl.message(
+      "Square 1:1",
+      name: 'shareCardFormatSquare',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Story 9:16`
+  String get shareCardFormatStory {
+    return Intl.message(
+      "Story 9:16",
+      name: 'shareCardFormatStory',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Include tafseer / note`
+  String get shareCardIncludeExplanation {
+    return Intl.message(
+      "Include tafseer / note",
+      name: 'shareCardIncludeExplanation',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Emerald Gold`
+  String get shareCardPaletteEmerald {
+    return Intl.message(
+      "Emerald Gold",
+      name: 'shareCardPaletteEmerald',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Midnight`
+  String get shareCardPaletteMidnight {
+    return Intl.message(
+      "Midnight",
+      name: 'shareCardPaletteMidnight',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Minimal White`
+  String get shareCardPaletteMinimal {
+    return Intl.message(
+      "Minimal White",
+      name: 'shareCardPaletteMinimal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Madinah Cream`
+  String get shareCardPaletteParchment {
+    return Intl.message(
+      "Madinah Cream",
+      name: 'shareCardPaletteParchment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Royal Teal`
+  String get shareCardPaletteTeal {
+    return Intl.message(
+      "Royal Teal",
+      name: 'shareCardPaletteTeal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Share Image`
+  String get shareCardShareImage {
+    return Intl.message(
+      "Share Image",
+      name: 'shareCardShareImage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Text Only`
+  String get shareCardShareText {
+    return Intl.message(
+      "Text Only",
+      name: 'shareCardShareText',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Share as Image Card`
+  String get shareCardSheetTitle {
+    return Intl.message(
+      "Share as Image Card",
+      name: 'shareCardSheetTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Quranic Verse`
+  String get shareCardTypeAyah {
+    return Intl.message(
+      "Quranic Verse",
+      name: 'shareCardTypeAyah',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Prophetic Hadith`
+  String get shareCardTypeHadith {
+    return Intl.message(
+      "Prophetic Hadith",
+      name: 'shareCardTypeHadith',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Remembrance & Dua`
+  String get shareCardTypeZikr {
+    return Intl.message(
+      "Remembrance & Dua",
+      name: 'shareCardTypeZikr',
       desc: '',
       args: [],
     );
@@ -8101,6 +9191,46 @@ class AppStrings {
     return Intl.message(
       "Warsh AbdulBasit",
       name: 'warshAbdulBasit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ahmad Deeban (Warsh)`
+  String get warshAhmadDeeban {
+    return Intl.message(
+      "Ahmad Deeban (Warsh)",
+      name: 'warshAhmadDeeban',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Al-Husary (Warsh)`
+  String get warshAlHusary {
+    return Intl.message(
+      "Al-Husary (Warsh)",
+      name: 'warshAlHusary',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Al-Oyoon Al-Koushi (Warsh)`
+  String get warshAlOyoonAlKoushi {
+    return Intl.message(
+      "Al-Oyoon Al-Koushi (Warsh)",
+      name: 'warshAlOyoonAlKoushi',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Omar Al-Qazabri (Warsh)`
+  String get warshOmarAlQazabri {
+    return Intl.message(
+      "Omar Al-Qazabri (Warsh)",
+      name: 'warshOmarAlQazabri',
       desc: '',
       args: [],
     );

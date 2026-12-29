@@ -8,6 +8,7 @@ import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 
 import '../../../quran.dart';
+import 'mushaf_riwayah_picker_sheet.dart';
 
 /// Immutable typography metrics shared identically by every ayah line on a Mushaf page.
 class MushafUniformPageMetrics {
@@ -51,6 +52,7 @@ class Mushaf15LinePage extends StatefulWidget {
   static MushafUniformPageMetrics computeUniformPageMetrics({
     required MushafPageLayout layout,
     required QiraahRiwayah activeRiwayah,
+    QiraahRiwayah? compareRiwayah,
     required String activeFont,
     required bool showDiffs,
     required double lineMaxWidth,
@@ -61,8 +63,10 @@ class Mushaf15LinePage extends StatefulWidget {
       return const MushafUniformPageMetrics(fontSize: 19.0, scaleY: 1.0);
     }
 
+    final resolvedCompare =
+        compareRiwayah ?? RiwayahCatalog.byType(activeRiwayah).counterpart;
     final cacheKey =
-        '${layout.pageNumber}_${activeRiwayah.name}_${showDiffs ? 1 : 0}_${lineMaxWidth.round()}_${frameMaxHeight.round()}';
+        '${layout.pageNumber}_${activeRiwayah.name}_${resolvedCompare.name}_${showDiffs ? 1 : 0}_${lineMaxWidth.round()}_${frameMaxHeight.round()}';
     final cached = _uniformLayoutCache[cacheKey];
     if (cached != null) return cached;
 
@@ -86,21 +90,25 @@ class Mushaf15LinePage extends StatefulWidget {
 
       double sumWordsWidth = 0.0;
       int visibleDiffCount = 0;
+      int nonEmptyCount = 0;
       for (final word in line.words) {
+        final wText = word.textFor(activeRiwayah);
+        if (wText.isEmpty) continue;
+        nonEmptyCount++;
         painter.text = TextSpan(
-          text: word.textFor(activeRiwayah),
+          text: wText,
           style: refStyle,
         );
         painter.layout();
         sumWordsWidth += painter.width;
-        if (showDiffs && word.hasDiffBetweenHafsAndShubah) {
+        if (showDiffs && word.hasDiffBetween(activeRiwayah, resolvedCompare)) {
           visibleDiffCount++;
         }
       }
       if (sumWordsWidth <= 0) continue;
 
       final minGap = isShortLine ? 5.0 : 2.2;
-      final fixedOverhead = math.max(0, line.words.length - 1) * minGap +
+      final fixedOverhead = math.max(0, nonEmptyCount - 1) * minGap +
           (visibleDiffCount * 4.5) +
           2.0;
       final availableForWords = math.max(1.0, lineMaxWidth - fixedOverhead);
@@ -167,18 +175,22 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = context.isDark;
-    final pageBg = isDark ? const Color(0xFF111513) : const Color(0xFFFAF6EE);
-    final borderGold = isDark ? const Color(0xFF2C3530) : const Color(0xFFD8C7A0);
+    final systemIsDark = context.isDark;
 
     return BlocBuilder<MushafQiraatCubit, MushafQiraatState>(
       buildWhen: (prev, curr) =>
           prev.loadedPages[widget.page] != curr.loadedPages[widget.page] ||
           prev.activeRiwayah != curr.activeRiwayah ||
+          prev.compareRiwayah != curr.compareRiwayah ||
+          prev.paperTheme != curr.paperTheme ||
           prev.showDiffsWithCounterpart != curr.showDiffsWithCounterpart ||
           prev.memorizationMode != curr.memorizationMode ||
           prev.revealedMemorizationKeys != curr.revealedMemorizationKeys,
       builder: (context, qiraatState) {
+        final paper = qiraatState.paperTheme;
+        final isDark = paper.effectiveIsDark(systemIsDark: systemIsDark);
+        final pageBg = paper.backgroundColor(isDark: systemIsDark);
+        final borderGold = paper.borderGoldColor(isDark: systemIsDark);
         final layout = qiraatState.loadedPages[widget.page] ??
             context.read<MushafQiraatCubit>().getCachedPageSync(widget.page);
         if (layout == null) {
@@ -240,6 +252,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
                               quranState: quranState,
                               markedKeys: markedKeys,
                               isOpeningPage: isOpeningPage,
+                              effectiveIsDark: isDark,
                               lineMaxWidth: frameConstraints.maxWidth,
                               frameMaxHeight: frameConstraints.maxHeight,
                             );
@@ -264,14 +277,15 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     MushafQiraatState qiraatState,
   ) {
     final s = AppStrings.of(context);
-    final isDark = context.isDark;
-    final mutedText = isDark ? const Color(0xFFB8B2A3) : const Color(0xFF5D5340);
+    final paper = qiraatState.paperTheme;
+    final isDark = paper.effectiveIsDark(systemIsDark: context.isDark);
+    final mutedText = paper.mutedTextColor(isDark: context.isDark);
     final primary = context.themeColors.primary;
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
     final juzStr = context.isArabicLang ? layout.juz.arabicNumber : '${layout.juz}';
-    final diffStr = context.isArabicLang
-        ? layout.diffWordsCount.arabicNumber
-        : '${layout.diffWordsCount}';
+    final diffCount =
+        layout.diffCountForPair(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
+    final diffStr = context.isArabicLang ? diffCount.arabicNumber : '$diffCount';
 
     if (qiraatState.isMemorizationActive) {
       final hasRevealed = qiraatState.revealedMemorizationKeys.isNotEmpty;
@@ -378,18 +392,21 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: mutedText),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              qiraatState.activeProfile.localizedShortLabel(s),
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primary),
+          GestureDetector(
+            onTap: () => MushafRiwayahPickerSheet.show(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                qiraatState.activeProfile.localizedShortLabel(s),
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: primary),
+              ),
             ),
           ),
-          if (qiraatState.showDiffsWithCounterpart && layout.diffWordsCount > 0) ...[
+          if (qiraatState.showDiffsWithCounterpart && diffCount > 0) ...[
             const SizedBox(width: 6),
             GestureDetector(
               onTap: () => MushafPageDiffsSheet.show(context, widget.page),
@@ -424,23 +441,25 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     required QuranState quranState,
     required Set<String> markedKeys,
     required bool isOpeningPage,
+    required bool effectiveIsDark,
     required double lineMaxWidth,
     required double frameMaxHeight,
   }) {
-    final isDark = context.isDark;
+    final isDark = effectiveIsDark;
     final activeFont = qiraatState.activeProfile.fontFamily;
     final primary = context.themeColors.primary;
     final diffColor = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
     final metrics = Mushaf15LinePage.computeUniformPageMetrics(
       layout: layout,
       activeRiwayah: qiraatState.activeRiwayah,
+      compareRiwayah: qiraatState.compareRiwayah,
       activeFont: activeFont,
       showDiffs: qiraatState.showDiffsWithCounterpart,
       lineMaxWidth: lineMaxWidth,
       frameMaxHeight: frameMaxHeight,
       isOpeningPage: isOpeningPage,
     );
-    final inkColor = isDark ? const Color(0xFFF4F0E4) : const Color(0xFF080808);
+    final inkColor = qiraatState.paperTheme.inkColor(isDark: context.isDark);
     final ayahEndColor = isDark ? const Color(0xFFD9B86C) : primary;
     final inkShadow = Shadow(
       offset: const Offset(0.32, 0.16),
@@ -562,13 +581,15 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       final isSelectedAyah = hasSelectionOnPage &&
           selectedAyah.surahNumber == word.surahNumber &&
           selectedAyah.number == word.ayahNumber;
+      final displayText = word.textFor(qiraatState.activeRiwayah);
+      if (displayText.isEmpty) continue;
       final isMarkedAyah =
           hasMarked && markedKeys.contains('${word.surahNumber}:${word.ayahNumber}');
       final isMasked = qiraatState.isWordMasked(word);
-      final showDiffHighlight =
-          !isMasked && qiraatState.showDiffsWithCounterpart && word.hasDiffBetweenHafsAndShubah;
+      final showDiffHighlight = !isMasked &&
+          qiraatState.showDiffsWithCounterpart &&
+          word.hasDiffBetween(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
 
-      final displayText = word.textFor(qiraatState.activeRiwayah);
       final TextStyle style = word.isAyahEnd
           ? ayahEndStyle
           : (showDiffHighlight ? diffStyle : baseStyle);
@@ -705,8 +726,8 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           context.read<QuranCubit>().pagePressed();
           return;
         }
-        final isDiff =
-            qiraatState.showDiffsWithCounterpart && tappedWord.hasDiffBetweenHafsAndShubah;
+        final isDiff = qiraatState.showDiffsWithCounterpart &&
+            tappedWord.hasDiffBetween(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
         _handleWordTap(
           context: context,
           word: tappedWord,
@@ -813,13 +834,14 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
 
     quranCubit.updateSelectedAyah(ayah);
 
+    final compareRiwayah = context.read<MushafQiraatCubit>().state.compareRiwayah;
     final ayahDiffWords = layout.lines
         .expand((l) => l.words)
         .where(
           (w) =>
               w.surahNumber == word.surahNumber &&
               w.ayahNumber == word.ayahNumber &&
-              w.hasDiffBetweenHafsAndShubah,
+              w.hasDiffBetween(activeRiwayah, compareRiwayah),
         )
         .toList();
 
@@ -827,6 +849,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       context: context,
       ayah: ayah,
       activeRiwayah: activeRiwayah,
+      compareRiwayah: compareRiwayah,
       ayahDiffWords: ayahDiffWords,
       tappedWord: word,
     );

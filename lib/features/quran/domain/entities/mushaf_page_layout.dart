@@ -64,8 +64,12 @@ class MushafWord extends Equatable {
   final bool isAyahEnd;
   final String hafsText;
   final String? shubahText;
+  final String? warshText;
+  final String? qalunText;
+  final int diffMask;
   final WordDiffCategory? diffCategory;
   final String? pronunciationNote;
+  final String? warshQalunNote;
 
   const MushafWord({
     required this.id,
@@ -78,12 +82,30 @@ class MushafWord extends Equatable {
     required this.isAyahEnd,
     required this.hafsText,
     this.shubahText,
+    this.warshText,
+    this.qalunText,
+    this.diffMask = 0,
     this.diffCategory,
     this.pronunciationNote,
+    this.warshQalunNote,
   });
 
+  /// Checks whether this word differs between ANY two Riwayat in real time.
+  bool hasDiffBetween(QiraahRiwayah a, QiraahRiwayah b) {
+    if (isAyahEnd || a == b) return false;
+    final bit = RiwayahCatalog.diffBitFor(a, b);
+    if (diffMask > 0) {
+      return (diffMask & bit) != 0;
+    }
+    if (bit == RiwayahCatalog.diffBitHafsShubah) {
+      return shubahText != null && shubahText != hafsText;
+    }
+    return false;
+  }
+
+  /// Backward-compatible shorthand for Hafs vs Shu'bah comparison.
   bool get hasDiffBetweenHafsAndShubah =>
-      !isAyahEnd && shubahText != null && shubahText != hafsText;
+      hasDiffBetween(QiraahRiwayah.hafsAsim, QiraahRiwayah.shubahAsim);
 
   String textFor(QiraahRiwayah riwayah) {
     switch (riwayah) {
@@ -91,15 +113,37 @@ class MushafWord extends Equatable {
         return hafsText;
       case QiraahRiwayah.shubahAsim:
         return shubahText ?? hafsText;
+      case QiraahRiwayah.warshNafi:
+        return warshText ?? hafsText;
+      case QiraahRiwayah.qalunNafi:
+        return qalunText ?? warshText ?? hafsText;
     }
   }
 
-  String counterpartTextFor(QiraahRiwayah activeRiwayah) {
-    final counterpart = RiwayahCatalog.byType(activeRiwayah).counterpart;
-    return textFor(counterpart);
+  String counterpartTextFor(
+    QiraahRiwayah activeRiwayah, {
+    QiraahRiwayah? compareRiwayah,
+  }) {
+    final target = compareRiwayah ?? RiwayahCatalog.byType(activeRiwayah).counterpart;
+    return textFor(target);
+  }
+
+  String? noteForPair(QiraahRiwayah a, QiraahRiwayah b) {
+    final bit = RiwayahCatalog.diffBitFor(a, b);
+    if (bit == RiwayahCatalog.diffBitHafsShubah) {
+      return pronunciationNote;
+    }
+    if (bit == RiwayahCatalog.diffBitWarshQalun) {
+      return warshQalunNote;
+    }
+    return null;
   }
 
   factory MushafWord.fromMap(Map<String, dynamic> map) {
+    final shubah = map['shubah_text'] as String?;
+    final rawMask = map['diff_mask'] as int?;
+    final computedMask = rawMask ?? ((shubah != null && (map['is_ayah_end'] as int) != 1) ? 1 : 0);
+
     return MushafWord(
       id: map['id'] as int,
       page: map['page'] as int,
@@ -110,14 +154,26 @@ class MushafWord extends Equatable {
       wordIndexInAyah: map['word_index_in_ayah'] as int,
       isAyahEnd: (map['is_ayah_end'] as int) == 1,
       hafsText: map['hafs_text'] as String,
-      shubahText: map['shubah_text'] as String?,
+      shubahText: shubah,
+      warshText: map['warsh_text'] as String?,
+      qalunText: map['qalun_text'] as String?,
+      diffMask: computedMask,
       diffCategory: WordDiffCategory.fromDb(map['diff_category'] as String?),
       pronunciationNote: map['pronunciation_note'] as String?,
+      warshQalunNote: map['warsh_qalun_note'] as String?,
     );
   }
 
   @override
-  List<Object?> get props => [id, page, lineNumber, surahNumber, ayahNumber, wordIndexInAyah];
+  List<Object?> get props => [
+        id,
+        page,
+        lineNumber,
+        surahNumber,
+        ayahNumber,
+        wordIndexInAyah,
+        diffMask,
+      ];
 }
 
 class MushafLine extends Equatable {
@@ -160,10 +216,25 @@ class MushafPageLayout extends Equatable {
     required this.diffWordsCount,
   });
 
-  List<MushafWord> get diffWords => lines
-      .expand((line) => line.words)
-      .where((word) => word.hasDiffBetweenHafsAndShubah)
-      .toList();
+  int diffCountForPair(QiraahRiwayah a, QiraahRiwayah b) {
+    int count = 0;
+    for (final line in lines) {
+      for (final w in line.words) {
+        if (w.hasDiffBetween(a, b)) count++;
+      }
+    }
+    return count;
+  }
+
+  List<MushafWord> diffWordsForPair(QiraahRiwayah a, QiraahRiwayah b) {
+    return lines
+        .expand((line) => line.words)
+        .where((word) => word.hasDiffBetween(a, b))
+        .toList();
+  }
+
+  List<MushafWord> get diffWords =>
+      diffWordsForPair(QiraahRiwayah.hafsAsim, QiraahRiwayah.shubahAsim);
 
   @override
   List<Object?> get props => [pageNumber, juz, primarySurahNumber, lines, diffWordsCount];
@@ -175,8 +246,10 @@ class AyahDiffSummary extends Equatable {
   final int ayahNumber;
   final int page;
   final int juz;
-  final String hafsAyah;
-  final String shubahAyah;
+  final String primaryAyah;
+  final String secondaryAyah;
+  final QiraahRiwayah primaryRiwayah;
+  final QiraahRiwayah secondaryRiwayah;
   final int diffCount;
 
   const AyahDiffSummary({
@@ -185,26 +258,58 @@ class AyahDiffSummary extends Equatable {
     required this.ayahNumber,
     required this.page,
     required this.juz,
-    required this.hafsAyah,
-    required this.shubahAyah,
+    required String hafsAyah,
+    required String shubahAyah,
+    this.primaryRiwayah = QiraahRiwayah.hafsAsim,
+    this.secondaryRiwayah = QiraahRiwayah.shubahAsim,
+    required this.diffCount,
+  })  : primaryAyah = hafsAyah,
+        secondaryAyah = shubahAyah;
+
+  const AyahDiffSummary.pair({
+    required this.surahNumber,
+    required this.surahNameAr,
+    required this.ayahNumber,
+    required this.page,
+    required this.juz,
+    required this.primaryAyah,
+    required this.secondaryAyah,
+    required this.primaryRiwayah,
+    required this.secondaryRiwayah,
     required this.diffCount,
   });
 
-  factory AyahDiffSummary.fromMap(Map<String, dynamic> map) {
-    return AyahDiffSummary(
+  String get hafsAyah => primaryAyah;
+  String get shubahAyah => secondaryAyah;
+
+  factory AyahDiffSummary.fromMap(
+    Map<String, dynamic> map, {
+    QiraahRiwayah primaryRiwayah = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondaryRiwayah = QiraahRiwayah.shubahAsim,
+  }) {
+    return AyahDiffSummary.pair(
       surahNumber: map['surah_number'] as int,
       surahNameAr: (map['name_ar'] as String?) ?? '',
       ayahNumber: map['ayah_number'] as int,
       page: map['page'] as int,
       juz: map['juz'] as int,
-      hafsAyah: map['hafs_ayah'] as String,
-      shubahAyah: map['shubah_ayah'] as String,
+      primaryAyah: (map['primary_ayah'] ?? map['hafs_ayah'] ?? '') as String,
+      secondaryAyah: (map['secondary_ayah'] ?? map['shubah_ayah'] ?? '') as String,
+      primaryRiwayah: primaryRiwayah,
+      secondaryRiwayah: secondaryRiwayah,
       diffCount: map['diff_count'] as int,
     );
   }
 
   @override
-  List<Object?> get props => [surahNumber, ayahNumber, page, diffCount];
+  List<Object?> get props => [
+        surahNumber,
+        ayahNumber,
+        page,
+        diffCount,
+        primaryRiwayah,
+        secondaryRiwayah,
+      ];
 }
 
 class SurahDiffGroup extends Equatable {
@@ -239,8 +344,10 @@ class WordDiffEntry extends Equatable {
   final String surahNameAr;
   final int ayahNumber;
   final int page;
-  final String hafsWord;
-  final String shubahWord;
+  final String primaryWord;
+  final String secondaryWord;
+  final QiraahRiwayah primaryRiwayah;
+  final QiraahRiwayah secondaryRiwayah;
   final WordDiffCategory? diffCategory;
   final String pronunciationNote;
 
@@ -250,26 +357,63 @@ class WordDiffEntry extends Equatable {
     required this.surahNameAr,
     required this.ayahNumber,
     required this.page,
-    required this.hafsWord,
-    required this.shubahWord,
+    required String hafsWord,
+    required String shubahWord,
+    this.primaryRiwayah = QiraahRiwayah.hafsAsim,
+    this.secondaryRiwayah = QiraahRiwayah.shubahAsim,
+    this.diffCategory,
+    required this.pronunciationNote,
+  })  : primaryWord = hafsWord,
+        secondaryWord = shubahWord;
+
+  const WordDiffEntry.pair({
+    required this.id,
+    required this.surahNumber,
+    required this.surahNameAr,
+    required this.ayahNumber,
+    required this.page,
+    required this.primaryWord,
+    required this.secondaryWord,
+    required this.primaryRiwayah,
+    required this.secondaryRiwayah,
     this.diffCategory,
     required this.pronunciationNote,
   });
 
-  factory WordDiffEntry.fromMap(Map<String, dynamic> map) {
-    return WordDiffEntry(
+  String get hafsWord => primaryWord;
+  String get shubahWord => secondaryWord;
+
+  factory WordDiffEntry.fromMap(
+    Map<String, dynamic> map, {
+    QiraahRiwayah primaryRiwayah = QiraahRiwayah.hafsAsim,
+    QiraahRiwayah secondaryRiwayah = QiraahRiwayah.shubahAsim,
+  }) {
+    final pWord = (map['primary_word'] ?? map['hafs_text'] ?? '') as String;
+    final sWord = (map['secondary_word'] ?? map['shubah_text'] ?? pWord) as String;
+    final note = (map['pair_note'] ?? map['pronunciation_note'] ?? '') as String;
+    return WordDiffEntry.pair(
       id: map['id'] as int,
       surahNumber: map['surah_number'] as int,
       surahNameAr: (map['name_ar'] as String?) ?? '',
       ayahNumber: map['ayah_number'] as int,
       page: map['page'] as int,
-      hafsWord: map['hafs_text'] as String,
-      shubahWord: (map['shubah_text'] as String?) ?? (map['hafs_text'] as String),
+      primaryWord: pWord,
+      secondaryWord: sWord,
+      primaryRiwayah: primaryRiwayah,
+      secondaryRiwayah: secondaryRiwayah,
       diffCategory: WordDiffCategory.fromDb(map['diff_category'] as String?),
-      pronunciationNote: (map['pronunciation_note'] as String?) ?? '',
+      pronunciationNote: note,
     );
   }
 
   @override
-  List<Object?> get props => [id, surahNumber, ayahNumber, hafsWord, shubahWord];
+  List<Object?> get props => [
+        id,
+        surahNumber,
+        ayahNumber,
+        primaryWord,
+        secondaryWord,
+        primaryRiwayah,
+        secondaryRiwayah,
+      ];
 }

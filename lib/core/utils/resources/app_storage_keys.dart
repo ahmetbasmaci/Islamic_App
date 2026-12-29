@@ -24,7 +24,12 @@ class AppStorageKeys {
   static const String questionType = 'QuestionType';
   static const String answerType = 'AnswerType';
   static const String selectedRiwayah = 'selectedRiwayah';
+  static const String compareRiwayah = 'compareRiwayah';
   static const String showQiraatDiffs = 'showQiraatDiffs';
+  static const String mushafPaperTheme = 'mushafPaperTheme';
+  static const String khatmahPlan = 'khatmahPlan';
+  static const String onboardingV2Completed = 'onboardingV2Completed';
+  static const String reviewTracking = 'reviewTracking';
   static const String lastKnownLatitude = 'lastKnownLatitude';
   static const String lastKnownLongitude = 'lastKnownLongitude';
   static const String prayerCalculationMethod = 'prayerCalculationMethod';

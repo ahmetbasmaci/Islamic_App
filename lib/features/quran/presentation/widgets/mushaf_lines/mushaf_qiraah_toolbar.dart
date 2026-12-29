@@ -4,14 +4,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
+import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
+import 'package:zad_almumin/features/khatmah/presentation/cubit/khatmah_cubit.dart';
 
-import '../../../domain/entities/qiraah_riwayah.dart';
-import '../../cubit/audio/quran_audio_btn_cubit.dart';
 import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import '../../cubit/quran/quran_cubit.dart';
-import '../../cubit/quran_reader/quran_reader_cubit.dart';
 import 'mushaf_page_diffs_sheet.dart';
+import 'mushaf_riwayah_picker_sheet.dart';
 
 class MushafQiraahToolbar extends StatelessWidget {
   final int currentPage;
@@ -27,8 +27,12 @@ class MushafQiraahToolbar extends StatelessWidget {
         final primary = context.themeColors.primary;
         final isDark = context.isDark;
         final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
-        final pageDiffCount = state.loadedPages[currentPage]?.diffWordsCount ?? 0;
+        final pageLayout = state.loadedPages[currentPage];
+        final pageDiffCount = pageLayout == null
+            ? 0
+            : pageLayout.diffCountForPair(state.activeRiwayah, state.compareRiwayah);
         final currentSurahNumber = context.read<QuranCubit>().state.selectedPageInfo.surahNumber;
+        final activeShort = state.activeProfile.localizedShortLabel(s);
         final counterpartShort = state.counterpartProfile.localizedShortLabel(s);
         final diffCountStr = context.isArabicLang
             ? pageDiffCount.arabicNumber
@@ -40,8 +44,15 @@ class MushafQiraahToolbar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _riwayahSegmentedToggle(context, state, cubit, primary, isDark),
+                _riwayahPairPill(
+                  context: context,
+                  activeShort: activeShort,
+                  compareShort: counterpartShort,
+                  primary: primary,
+                  isDark: isDark,
+                ),
                 const SizedBox(width: 8),
+                _khatmahQuickMarkChip(context, primary),
                 FilterChip(
                   visualDensity: VisualDensity.compact,
                   selected: state.isMemorizationActive,
@@ -144,6 +155,24 @@ class MushafQiraahToolbar extends StatelessWidget {
                 const SizedBox(width: 8),
                 ActionChip(
                   visualDensity: VisualDensity.compact,
+                  avatar: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: state.paperTheme.swatchPreviewColor(),
+                      border: Border.all(color: Colors.grey.withValues(alpha: 0.7)),
+                    ),
+                  ),
+                  label: Text(
+                    state.paperTheme.localizedLabel(s),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                  onPressed: () => MushafRiwayahPickerSheet.show(context),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  visualDensity: VisualDensity.compact,
                   avatar: Icon(Icons.menu_book_outlined, size: 16, color: primary),
                   label: Text(
                     s.quranQiraatGuideChip,
@@ -169,48 +198,96 @@ class MushafQiraahToolbar extends StatelessWidget {
     );
   }
 
-  Widget _riwayahSegmentedToggle(
-    BuildContext context,
-    MushafQiraatState state,
-    MushafQiraatCubit cubit,
-    Color primary,
-    bool isDark,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: isDark ? Colors.white.withValues(alpha: 0.08) : Colors.black.withValues(alpha: 0.06),
+  Widget _riwayahPairPill({
+    required BuildContext context,
+    required String activeShort,
+    required String compareShort,
+    required Color primary,
+    required bool isDark,
+  }) {
+    return Material(
+      color: primary,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
         borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: RiwayahCatalog.all.map((profile) {
-          final isSelected = state.activeRiwayah == profile.riwayah;
-          return GestureDetector(
-            onTap: () {
-              cubit.selectRiwayah(profile.riwayah);
-              context.read<QuranReaderCubit>().syncForRiwayah(profile.riwayah);
-              context.read<QuranAudioButtonCubit>().stop();
-            },
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color: isSelected ? primary : Colors.transparent,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Text(
-                profile.localizedName(AppStrings.of(context)),
-                style: TextStyle(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          MushafRiwayahPickerSheet.show(context);
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                activeShort,
+                style: const TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  color: isSelected ? Colors.white : context.themeColors.onBackground,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
                 ),
               ),
-            ),
-          );
-        }).toList(),
+              const SizedBox(width: 5),
+              Icon(
+                Icons.compare_arrows_rounded,
+                size: 14,
+                color: Colors.white.withValues(alpha: 0.9),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                compareShort,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white.withValues(alpha: 0.9),
+                ),
+              ),
+              const SizedBox(width: 3),
+              const Icon(Icons.keyboard_arrow_down_rounded, size: 15, color: Colors.white),
+            ],
+          ),
+        ),
       ),
+    );
+  }
+
+  Widget _khatmahQuickMarkChip(BuildContext context, Color primary) {
+    KhatmahCubit? khatmahCubit;
+    try {
+      khatmahCubit = context.read<KhatmahCubit>();
+    } catch (_) {
+      return const SizedBox.shrink();
+    }
+    return BlocBuilder<KhatmahCubit, KhatmahState>(
+      bloc: khatmahCubit,
+      builder: (context, kState) {
+        if (!kState.plan.isActive) return const SizedBox.shrink();
+        final s = AppStrings.of(context);
+        final alreadyMarked = kState.plan.lastCompletedPage >= currentPage;
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(end: 8),
+          child: ActionChip(
+            visualDensity: VisualDensity.compact,
+            avatar: Icon(
+              alreadyMarked ? Icons.check_circle_rounded : Icons.bookmark_add_outlined,
+              size: 15,
+              color: alreadyMarked ? context.themeColors.success : primary,
+            ),
+            label: Text(
+              alreadyMarked ? s.khatmahPageLoggedShort : s.khatmahLogHereShort,
+              style: const TextStyle(fontSize: 11.8, fontWeight: FontWeight.w700),
+            ),
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              khatmahCubit!.markPageCompleted(currentPage);
+              final pageStr = context.isArabicLang
+                  ? currentPage.arabicNumber
+                  : '$currentPage';
+              ToatsHelper.showSuccess(s.khatmahProgressSavedToast(pageStr));
+            },
+          ),
+        );
+      },
     );
   }
 }

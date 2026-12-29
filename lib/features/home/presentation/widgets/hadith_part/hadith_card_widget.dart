@@ -5,6 +5,8 @@ import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/widget/buttons/copy_button.dart';
 import 'package:zad_almumin/core/widget/buttons/share_button.dart';
+import 'package:zad_almumin/core/widget/share_card/share_card_models.dart';
+import 'package:zad_almumin/core/widget/share_card/share_card_sheet.dart';
 import 'package:zad_almumin/features/favorite_button/presentation/widgets/favorite_button.dart';
 import 'package:zad_almumin/features/home/home.dart';
 
@@ -208,6 +210,27 @@ class HadithCardWidget extends StatelessWidget {
                     ),
                   ),
                   CopyButton(content: fullCopy),
+                  IconButton(
+                    tooltip: strings.shareCardSheetTitle,
+                    icon: Icon(Icons.image_outlined, size: 20, color: secondary),
+                    onPressed: () {
+                      ShareCardSheet.show(
+                        context,
+                        ShareCardPayload(
+                          type: ShareCardType.hadith,
+                          mainText: matn,
+                          secondaryText: sanad.isNotEmpty ? sanad : null,
+                          sourceLabel: bookName.isNotEmpty
+                              ? (hadithCardModel.hadithId > 0
+                                  ? '$bookName • $formattedId'
+                                  : bookName)
+                              : strings.appHomeHadithFallback,
+                          badgeLabel: strings.appHomeHadithOfDay,
+                          plainTextFallback: fullCopy,
+                        ),
+                      );
+                    },
+                  ),
                   ShareButton(content: fullCopy),
                   FavoriteButton(item: hadithCardModel),
                 ],

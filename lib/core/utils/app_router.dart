@@ -7,6 +7,8 @@ import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/pages/favorite_page.dart';
 import 'package:zad_almumin/features/hijri_calendar/presentation/pages/hijri_calendar_page.dart';
+import 'package:zad_almumin/features/khatmah/presentation/pages/khatmah_page.dart';
+import 'package:zad_almumin/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:zad_almumin/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/presentation/pages/quran_questions_page.dart';
@@ -49,6 +51,8 @@ enum AppRoutes {
   sources("/sources"),
   tasbih("/tasbih"),
   hijriCalendar("/hijriCalendar"),
+  khatmah("/khatmah"),
+  onboarding("/onboarding"),
   ;
 
   const AppRoutes(this.path);
@@ -302,6 +306,24 @@ GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) => buildAppTransitionPage(
         state: state,
         child: const HijriCalendarPage(),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.khatmah.path,
+      name: AppRoutes.khatmah.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const KhatmahPage(),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.onboarding.path,
+      name: AppRoutes.onboarding.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const OnboardingPage(),
       ),
     ),
   ],

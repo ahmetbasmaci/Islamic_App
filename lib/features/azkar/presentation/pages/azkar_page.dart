@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -7,12 +9,16 @@ import '../../../../config/theme/app_themes.dart';
 import '../../../../core/extentions/extentions.dart';
 import '../../../../core/helpers/navigator_helper.dart';
 import '../../../../core/helpers/toats_helper.dart';
+import '../../../../core/services/app_review_service.dart';
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/widget/animations/app_motion.dart';
 import '../../../../core/widget/app_scaffold.dart';
 import '../../../../core/widget/buttons/copy_button.dart';
 import '../../../../core/widget/buttons/share_button.dart';
 import '../../../../core/widget/progress_indicator/app_circular_progress_indicator.dart';
+import '../../../../core/widget/share_card/share_card_models.dart';
+import '../../../../core/widget/share_card/share_card_sheet.dart';
+import '../../../../src/injection_container.dart';
 import '../../../favorite_button/presentation/widgets/favorite_button.dart';
 import '../../azkar.dart';
 import '../widgets/azkar_completion_celebration.dart';
@@ -132,6 +138,10 @@ class _AzkarPageState extends State<AzkarPage> {
     );
 
     if (_activeEntries.isEmpty) {
+      unawaited(
+        GetItManager.instance.appReviewService
+            .recordMilestone(ReviewMilestone.azkarCategoryCompleted),
+      );
       Future.delayed(const Duration(milliseconds: 300), () {
         if (mounted) {
           setState(() => _completedAll = true);
@@ -521,6 +531,28 @@ class _ModernZikrCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           CopyButton(content: entry.content),
+                          IconButton(
+                            tooltip: AppStrings.of(context).shareCardSheetTitle,
+                            icon: Icon(Icons.image_outlined, size: 20, color: accent),
+                            onPressed: () {
+                              final s = AppStrings.of(context);
+                              ShareCardSheet.show(
+                                context,
+                                ShareCardPayload(
+                                  type: ShareCardType.zikr,
+                                  mainText: entry.content,
+                                  secondaryText: entry.description.isNotEmpty
+                                      ? entry.description
+                                      : null,
+                                  sourceLabel: entry.title.isNotEmpty
+                                      ? entry.title
+                                      : entry.sourceModel.title,
+                                  badgeLabel: s.shareCardTypeZikr,
+                                  plainTextFallback: entry.content,
+                                ),
+                              );
+                            },
+                          ),
                           ShareButton(content: entry.content),
                           FavoriteButton(item: entry.sourceModel),
                         ],

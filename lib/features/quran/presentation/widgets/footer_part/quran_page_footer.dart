@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
+import 'package:zad_almumin/features/quran/presentation/widgets/mini_audio_player_bar.dart';
 import 'package:zad_almumin/features/quran/quran.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/main_shell_page.dart';
 
@@ -30,19 +31,28 @@ class QuranPageFooter extends StatelessWidget {
               opacity: visible ? 1.0 : 0.0,
               child: Padding(
                 padding: EdgeInsets.only(bottom: navBarTotalHeight),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                  decoration: AppDecorations.quranBottmCard(context),
-                  child: const Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      QuranFooterDownloadingProgressPart(),
-                      QuranFooterSelectReaderAndSurahParts(),
-                      SizedBox(height: 2),
-                      QuranFooterButtonsPart(),
-                    ],
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MiniQuranAudioBar(
+                      isQuranTab: true,
+                      embeddedInQuranFooter: true,
+                    ),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                      decoration: AppDecorations.quranBottmCard(context),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          QuranFooterDownloadingProgressPart(),
+                          QuranFooterSelectReaderAndSurahParts(),
+                          SizedBox(height: 2),
+                          QuranFooterButtonsPart(),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

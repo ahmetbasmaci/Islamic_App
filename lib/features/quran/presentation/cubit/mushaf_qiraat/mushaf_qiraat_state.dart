@@ -7,7 +7,9 @@ enum MemorizationMaskMode {
 
 class MushafQiraatState extends Equatable {
   final QiraahRiwayah activeRiwayah;
+  final QiraahRiwayah compareRiwayah;
   final bool showDiffsWithCounterpart;
+  final MushafPaperTheme paperTheme;
   final Map<int, MushafPageLayout> loadedPages;
   final MemorizationMaskMode memorizationMode;
   final Set<String> revealedMemorizationKeys;
@@ -15,7 +17,9 @@ class MushafQiraatState extends Equatable {
 
   const MushafQiraatState({
     required this.activeRiwayah,
+    this.compareRiwayah = QiraahRiwayah.shubahAsim,
     required this.showDiffsWithCounterpart,
+    this.paperTheme = MushafPaperTheme.parchment,
     required this.loadedPages,
     this.memorizationMode = MemorizationMaskMode.off,
     this.revealedMemorizationKeys = const <String>{},
@@ -24,21 +28,23 @@ class MushafQiraatState extends Equatable {
 
   factory MushafQiraatState.initial() => const MushafQiraatState(
         activeRiwayah: QiraahRiwayah.hafsAsim,
+        compareRiwayah: QiraahRiwayah.shubahAsim,
         showDiffsWithCounterpart: true,
+        paperTheme: MushafPaperTheme.parchment,
         loadedPages: {},
       );
 
   bool get isMemorizationActive => memorizationMode != MemorizationMaskMode.off;
 
   RiwayahProfile get activeProfile => RiwayahCatalog.byType(activeRiwayah);
-  RiwayahProfile get counterpartProfile => RiwayahCatalog.byType(activeProfile.counterpart);
+  RiwayahProfile get counterpartProfile => RiwayahCatalog.byType(compareRiwayah);
+  bool get isSameImamComparison =>
+      RiwayahCatalog.isSameImamPair(activeRiwayah, compareRiwayah);
 
-  /// Key used to reveal/hide a tapped ayah in memorization mode.
   String memorizationKeyForWord(MushafWord word) {
     return '${word.surahNumber}:${word.ayahNumber}';
   }
 
-  /// Returns true if [word] should currently be visually masked on the Mushaf page.
   bool isWordMasked(MushafWord word) {
     if (memorizationMode == MemorizationMaskMode.off || word.isAyahEnd) {
       return false;
@@ -52,7 +58,9 @@ class MushafQiraatState extends Equatable {
 
   MushafQiraatState copyWith({
     QiraahRiwayah? activeRiwayah,
+    QiraahRiwayah? compareRiwayah,
     bool? showDiffsWithCounterpart,
+    MushafPaperTheme? paperTheme,
     Map<int, MushafPageLayout>? loadedPages,
     MemorizationMaskMode? memorizationMode,
     Set<String>? revealedMemorizationKeys,
@@ -60,7 +68,9 @@ class MushafQiraatState extends Equatable {
   }) {
     return MushafQiraatState(
       activeRiwayah: activeRiwayah ?? this.activeRiwayah,
+      compareRiwayah: compareRiwayah ?? this.compareRiwayah,
       showDiffsWithCounterpart: showDiffsWithCounterpart ?? this.showDiffsWithCounterpart,
+      paperTheme: paperTheme ?? this.paperTheme,
       loadedPages: loadedPages ?? this.loadedPages,
       memorizationMode: memorizationMode ?? this.memorizationMode,
       revealedMemorizationKeys: revealedMemorizationKeys ?? this.revealedMemorizationKeys,
@@ -71,7 +81,9 @@ class MushafQiraatState extends Equatable {
   @override
   List<Object?> get props => [
         activeRiwayah,
+        compareRiwayah,
         showDiffsWithCounterpart,
+        paperTheme,
         loadedPages,
         memorizationMode,
         revealedMemorizationKeys,

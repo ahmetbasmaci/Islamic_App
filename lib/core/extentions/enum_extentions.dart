@@ -147,26 +147,48 @@ extension QuranReadersExtentions on QuranReader {
         return AppStrings.of(AppConstants.context).shubahAhmadDeeban;
       case QuranReader.shubahMuftahAlSaltani:
         return AppStrings.of(AppConstants.context).shubahMuftahAlSaltani;
+      case QuranReader.warshAlHusary:
+        return AppStrings.of(AppConstants.context).warshAlHusary;
+      case QuranReader.warshOmarAlQazabri:
+        return AppStrings.of(AppConstants.context).warshOmarAlQazabri;
+      case QuranReader.warshAlOyoonAlKoushi:
+        return AppStrings.of(AppConstants.context).warshAlOyoonAlKoushi;
+      case QuranReader.warshAhmadDeeban:
+        return AppStrings.of(AppConstants.context).warshAhmadDeeban;
+      case QuranReader.qalunAlHusary:
+        return AppStrings.of(AppConstants.context).qalunAlHusary;
+      case QuranReader.qalunAlHudhaifi:
+        return AppStrings.of(AppConstants.context).qalunAlHudhaifi;
+      case QuranReader.qalunAlTarabulsi:
+        return AppStrings.of(AppConstants.context).qalunAlTarabulsi;
+      case QuranReader.qalunAlDokali:
+        return AppStrings.of(AppConstants.context).qalunAlDokali;
+      case QuranReader.qalunAhmadDeeban:
+        return AppStrings.of(AppConstants.context).qalunAhmadDeeban;
     }
   }
 
   /// Maps each reciter to its Qira'ah Riwayah so the Mushaf dropdown only shows
-  /// matching reciters for the active Riwayah (Hafs vs Shu'bah).
+  /// matching reciters for the active Riwayah (Hafs, Shu'bah, Warsh, Qalun).
   QiraahRiwayah? get supportedRiwayah {
     if (name.startsWith('shubah')) {
       return QiraahRiwayah.shubahAsim;
     }
-    switch (this) {
-      case QuranReader.ibrahimAldosary:
-      case QuranReader.warshAbdulBasit:
-        return null; // Reserved for Warsh 'an Nafi' when enabled
-      default:
-        return QiraahRiwayah.hafsAsim;
+    if (name.startsWith('warsh') || this == QuranReader.ibrahimAldosary) {
+      return QiraahRiwayah.warshNafi;
     }
+    if (name.startsWith('qalun')) {
+      return QiraahRiwayah.qalunNafi;
+    }
+    return QiraahRiwayah.hafsAsim;
   }
 
-  /// True for reciters served as complete Surah MP3 streams (e.g. MP3Quran Shu'bah CDN).
-  bool get isSurahLevelAudio => name.startsWith('shubah');
+  /// True for reciters served as complete Surah MP3 streams with exact ayah timings.
+  bool get isSurahLevelAudio =>
+      name.startsWith('shubah') ||
+      name.startsWith('warsh') ||
+      name.startsWith('qalun') ||
+      this == QuranReader.ibrahimAldosary;
 
   static List<QuranReader> readersForRiwayah(QiraahRiwayah riwayah) {
     return QuranReader.values.where((r) => r.supportedRiwayah == riwayah).toList();

@@ -8,6 +8,8 @@ import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import 'package:zad_almumin/core/utils/resources/resources.dart';
 import 'package:zad_almumin/core/widget/buttons/copy_button.dart';
 import 'package:zad_almumin/core/widget/buttons/share_button.dart';
+import 'package:zad_almumin/core/widget/share_card/share_card_models.dart';
+import 'package:zad_almumin/core/widget/share_card/share_card_sheet.dart';
 import 'package:zad_almumin/features/favorite_button/presentation/widgets/favorite_button.dart';
 import 'package:zad_almumin/src/injection_container.dart';
 import '../../../home.dart';
@@ -190,6 +192,27 @@ class QuranCardWidget extends StatelessWidget {
                           ),
                         ),
                         CopyButton(content: quranCardModel.content),
+                        IconButton(
+                          tooltip: strings.shareCardSheetTitle,
+                          icon: Icon(Icons.image_outlined, size: 20, color: primary),
+                          onPressed: () {
+                            ShareCardSheet.show(
+                              context,
+                              ShareCardPayload(
+                                type: ShareCardType.ayah,
+                                mainText: quranCardModel.content,
+                                sourceLabel: strings.appHomeAyahMeta(
+                                  surahLabel,
+                                  formattedAyah,
+                                  formattedJuz,
+                                ),
+                                badgeLabel: strings.shareCardTypeAyah,
+                                fontFamily: 'kfgqpcHafs',
+                                plainTextFallback: quranCardModel.content,
+                              ),
+                            );
+                          },
+                        ),
                         ShareButton(content: quranCardModel.content),
                         FavoriteButton(item: quranCardModel),
                       ],

@@ -79,7 +79,9 @@ class QiraatRulesLocalDataSource implements IQiraatRulesDataSource {
       resolveCity: _cityMadinah,
       resolveFirstRawi: _rawiQalun,
       resolveSecondRawi: _rawiWarsh,
-      isAvailable: false,
+      primaryRiwayah: QiraahRiwayah.warshNafi,
+      secondaryRiwayah: QiraahRiwayah.qalunNafi,
+      isAvailable: true,
     ),
     QariPair(
       id: 'abu_amr',
@@ -271,12 +273,130 @@ class QiraatRulesLocalDataSource implements IQiraatRulesDataSource {
     ),
   ];
 
+  static String _nafiBadalTitle(AppStrings s) => s.qiraatRuleNafiBadalTitle;
+  static String _nafiBadalExp(AppStrings s) => s.qiraatRuleNafiBadalExp;
+  static String _nafiNaqlTitle(AppStrings s) => s.qiraatRuleNafiNaqlTitle;
+  static String _nafiNaqlExp(AppStrings s) => s.qiraatRuleNafiNaqlExp;
+  static String _nafiMeemTitle(AppStrings s) => s.qiraatRuleNafiMeemTitle;
+  static String _nafiMeemExp(AppStrings s) => s.qiraatRuleNafiMeemExp;
+  static String _nafiIbdalTitle(AppStrings s) => s.qiraatRuleNafiIbdalTitle;
+  static String _nafiIbdalExp(AppStrings s) => s.qiraatRuleNafiIbdalExp;
+  static String _nafiTaqleelTitle(AppStrings s) => s.qiraatRuleNafiTaqleelTitle;
+  static String _nafiTaqleelExp(AppStrings s) => s.qiraatRuleNafiTaqleelExp;
+
+  static const List<QiraatPrincipleRule> _nafiPrinciples = [
+    QiraatPrincipleRule(
+      id: 'nafi_badal',
+      resolveTitle: _nafiBadalTitle,
+      resolveCategory: _catHamz,
+      resolveExplanation: _nafiBadalExp,
+      examples: [
+        QiraatRuleExample(
+          hafsWord: 'اٰمَنَ',
+          shubahWord: 'ءَامَنَ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 62,
+          pageNumber: 9,
+        ),
+        QiraatRuleExample(
+          hafsWord: 'اٰتَيْنَا',
+          shubahWord: 'ءَاتَيْنَا',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 63,
+          pageNumber: 10,
+        ),
+      ],
+    ),
+    QiraatPrincipleRule(
+      id: 'nafi_naql',
+      resolveTitle: _nafiNaqlTitle,
+      resolveCategory: _catHamz,
+      resolveExplanation: _nafiNaqlExp,
+      examples: [
+        QiraatRuleExample(
+          hafsWord: 'اِ۬لَاخِرِ',
+          shubahWord: 'اِ۬لْأٓخِرِ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 8,
+          pageNumber: 3,
+        ),
+        QiraatRuleExample(
+          hafsWord: 'اِ۬لَارْضِ',
+          shubahWord: 'اِ۬لْأَرْضِ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 11,
+          pageNumber: 3,
+        ),
+      ],
+    ),
+    QiraatPrincipleRule(
+      id: 'nafi_meem',
+      resolveTitle: _nafiMeemTitle,
+      resolveCategory: _catConsistentWords,
+      resolveExplanation: _nafiMeemExp,
+      examples: [
+        QiraatRuleExample(
+          hafsWord: 'عَلَيْهِمُۥٓ',
+          shubahWord: 'عَلَيْهِمْ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 6,
+          pageNumber: 3,
+        ),
+        QiraatRuleExample(
+          hafsWord: 'لَهُمُۥٓ',
+          shubahWord: 'لَهُمْ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 11,
+          pageNumber: 3,
+        ),
+      ],
+    ),
+    QiraatPrincipleRule(
+      id: 'nafi_ibdal',
+      resolveTitle: _nafiIbdalTitle,
+      resolveCategory: _catHamz,
+      resolveExplanation: _nafiIbdalExp,
+      examples: [
+        QiraatRuleExample(
+          hafsWord: 'يُومِنُونَ',
+          shubahWord: 'يُؤْمِنُونَ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 3,
+          pageNumber: 2,
+        ),
+        QiraatRuleExample(
+          hafsWord: 'بِمُومِنِينَ',
+          shubahWord: 'بِمُؤْمِنِينَ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 8,
+          pageNumber: 3,
+        ),
+      ],
+    ),
+    QiraatPrincipleRule(
+      id: 'nafi_taqleel',
+      resolveTitle: _nafiTaqleelTitle,
+      resolveCategory: _catImalah,
+      resolveExplanation: _nafiTaqleelExp,
+      examples: [
+        QiraatRuleExample(
+          hafsWord: 'أَبْصٰ۪رِهِمْ',
+          shubahWord: 'أَبْصَٰرِهِمْ',
+          resolveSurahName: _surahAlBaqarah,
+          ayahNumber: 7,
+          pageNumber: 3,
+        ),
+      ],
+    ),
+  ];
+
   @override
   List<QariPair> getQariPairs() => _qariPairs;
 
   @override
   List<QiraatPrincipleRule> getPrinciplesForQari(String qariId) {
     if (qariId == 'asim') return _asimShubahPrinciples;
+    if (qariId == 'nafi') return _nafiPrinciples;
     return const [];
   }
 }

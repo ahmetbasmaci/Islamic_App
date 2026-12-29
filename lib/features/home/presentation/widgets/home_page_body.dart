@@ -5,6 +5,7 @@ import 'package:zad_almumin/config/theme/app_themes.dart';
 import 'package:zad_almumin/core/helpers/navigator_helper.dart';
 import 'package:zad_almumin/core/utils/app_router.dart';
 import 'package:zad_almumin/core/widget/animations/app_motion.dart';
+import 'package:zad_almumin/features/khatmah/presentation/widgets/home_khatmah_card.dart';
 import 'package:zad_almumin/features/pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../../core/extentions/extentions.dart';
 import 'hadith_part/app_card_content_hadith.dart';
@@ -24,8 +25,9 @@ class HomePageBody extends StatelessWidget {
           SizedBox(height: 12),
           AppFadeSlideIn(index: 1, child: _HomeQuickAccessStrip()),
           SizedBox(height: 10),
-          AppFadeSlideIn(index: 2, child: AppCardContentQuran()),
-          AppFadeSlideIn(index: 3, child: AppCardContentHadith()),
+          AppFadeSlideIn(index: 2, child: HomeKhatmahCard()),
+          AppFadeSlideIn(index: 3, child: AppCardContentQuran()),
+          AppFadeSlideIn(index: 4, child: AppCardContentHadith()),
         ],
       ),
     );

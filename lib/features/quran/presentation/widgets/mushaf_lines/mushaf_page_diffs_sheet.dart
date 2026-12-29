@@ -49,8 +49,15 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
   void _loadDiffs() {
     final cubit = context.read<MushafQiraatCubit>();
     _diffsFuture = _showAllQuran
-        ? cubit.getAllDiffs()
-        : cubit.getPageDiffs(widget.currentPage);
+        ? cubit.getAllDiffs(
+            primary: cubit.state.activeRiwayah,
+            secondary: cubit.state.compareRiwayah,
+          )
+        : cubit.getPageDiffs(
+            widget.currentPage,
+            primary: cubit.state.activeRiwayah,
+            secondary: cubit.state.compareRiwayah,
+          );
   }
 
   @override
@@ -59,9 +66,11 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
     final isDark = context.isDark;
     final sheetBg = isDark ? const Color(0xFF1F2428) : const Color(0xFFFFFCF5);
     final primary = context.themeColors.primary;
-    final activeRiwayah = context.watch<MushafQiraatCubit>().state.activeRiwayah;
+    final qState = context.watch<MushafQiraatCubit>().state;
+    final activeRiwayah = qState.activeRiwayah;
+    final compareRiwayah = qState.compareRiwayah;
     final activeProfile = RiwayahCatalog.byType(activeRiwayah);
-    final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
+    final counterpartProfile = RiwayahCatalog.byType(compareRiwayah);
     final pageNumStr = context.isArabicLang
         ? widget.currentPage.arabicNumber
         : '${widget.currentPage}';
@@ -164,7 +173,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final item = diffs[index];
-                    return _diffSummaryCard(context, item, activeRiwayah);
+                    return _diffSummaryCard(context, item, activeRiwayah, compareRiwayah);
                   },
                 );
               },
@@ -179,6 +188,7 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
     BuildContext context,
     AyahDiffSummary item,
     QiraahRiwayah activeRiwayah,
+    QiraahRiwayah compareRiwayah,
   ) {
     final s = AppStrings.of(context);
     final isDark = context.isDark;
@@ -186,11 +196,11 @@ class _MushafPageDiffsSheetState extends State<MushafPageDiffsSheet> {
     final diffAccent = isDark ? const Color(0xFFE07A7A) : const Color(0xFF9E2A2B);
 
     final activeProfile = RiwayahCatalog.byType(activeRiwayah);
-    final counterpartProfile = RiwayahCatalog.byType(activeProfile.counterpart);
+    final counterpartProfile = RiwayahCatalog.byType(compareRiwayah);
     final firstLabel = activeProfile.localizedName(s);
     final secondLabel = counterpartProfile.localizedName(s);
-    final firstText = activeRiwayah == QiraahRiwayah.hafsAsim ? item.hafsAyah : item.shubahAyah;
-    final secondText = activeRiwayah == QiraahRiwayah.hafsAsim ? item.shubahAyah : item.hafsAyah;
+    final firstText = item.primaryRiwayah == activeRiwayah ? item.primaryAyah : item.secondaryAyah;
+    final secondText = item.primaryRiwayah == activeRiwayah ? item.secondaryAyah : item.primaryAyah;
     final firstFont = activeProfile.fontFamily;
     final secondFont = counterpartProfile.fontFamily;
     final diffPairs = QiraatDiffHighlighter.extractDiffPairs(firstText, secondText);

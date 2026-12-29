@@ -19,14 +19,17 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
 
   void loadSavedPreferences() {
     final riwayah = _dataSource.getSavedRiwayah();
+    final compare = _dataSource.getSavedCompareRiwayah(riwayah);
     final showDiffs = _dataSource.getSavedShowQiraatDiffs();
+    final paperTheme = _dataSource.getSavedPaperTheme();
     emit(state.copyWith(
       activeRiwayah: riwayah,
+      compareRiwayah: compare,
       showDiffsWithCounterpart: showDiffs,
+      paperTheme: paperTheme,
     ));
   }
 
-  /// Synchronous cache lookup so swiped pages render on frame 0 with zero loading flash.
   MushafPageLayout? getCachedPageSync(int pageNumber) {
     return state.loadedPages[pageNumber] ?? _dataSource.getCachedPageLayout(pageNumber);
   }
@@ -92,8 +95,39 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
 
   Future<void> selectRiwayah(QiraahRiwayah riwayah) async {
     if (state.activeRiwayah == riwayah) return;
+    final nextCompare = state.compareRiwayah == riwayah
+        ? state.activeRiwayah
+        : state.compareRiwayah;
     await _dataSource.saveRiwayah(riwayah);
-    emit(state.copyWith(activeRiwayah: riwayah));
+    await _dataSource.saveCompareRiwayah(nextCompare);
+    emit(state.copyWith(
+      activeRiwayah: riwayah,
+      compareRiwayah: nextCompare,
+    ));
+  }
+
+  Future<void> selectCompareRiwayah(QiraahRiwayah compare) async {
+    if (compare == state.activeRiwayah || state.compareRiwayah == compare) return;
+    await _dataSource.saveCompareRiwayah(compare);
+    emit(state.copyWith(compareRiwayah: compare));
+  }
+
+  Future<void> selectRiwayahPair(QiraahRiwayah active, QiraahRiwayah compare) async {
+    if (active == compare) {
+      compare = RiwayahCatalog.byType(active).counterpart;
+    }
+    await _dataSource.saveRiwayah(active);
+    await _dataSource.saveCompareRiwayah(compare);
+    emit(state.copyWith(
+      activeRiwayah: active,
+      compareRiwayah: compare,
+    ));
+  }
+
+  Future<void> selectPaperTheme(MushafPaperTheme theme) async {
+    if (state.paperTheme == theme) return;
+    await _dataSource.savePaperTheme(theme);
+    emit(state.copyWith(paperTheme: theme));
   }
 
   Future<void> toggleShowDiffs() async {
@@ -150,12 +184,28 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     emit(state.copyWith(revealedMemorizationKeys: const <String>{}));
   }
 
-  Future<List<AyahDiffSummary>> getPageDiffs(int pageNumber) {
-    return _dataSource.getPageDiffs(pageNumber);
+  Future<List<AyahDiffSummary>> getPageDiffs(
+    int pageNumber, {
+    QiraahRiwayah? primary,
+    QiraahRiwayah? secondary,
+  }) {
+    return _dataSource.getPageDiffs(
+      pageNumber,
+      primary: primary ?? state.activeRiwayah,
+      secondary: secondary ?? state.compareRiwayah,
+    );
   }
 
-  Future<List<AyahDiffSummary>> getAllDiffs({int? surahNumber}) {
-    return _dataSource.getAllDiffs(surahNumber: surahNumber);
+  Future<List<AyahDiffSummary>> getAllDiffs({
+    int? surahNumber,
+    QiraahRiwayah? primary,
+    QiraahRiwayah? secondary,
+  }) {
+    return _dataSource.getAllDiffs(
+      surahNumber: surahNumber,
+      primary: primary ?? state.activeRiwayah,
+      secondary: secondary ?? state.compareRiwayah,
+    );
   }
 
   Future<String?> getOfflineMuyassarTafseer(int surahNumber, int ayahNumber) {

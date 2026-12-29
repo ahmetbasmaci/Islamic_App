@@ -106,9 +106,9 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
           }
         }
 
-        final riwayahName = quranReader.isSurahLevelAudio
-            ? RiwayahCatalog.shubah.localizedName(s)
-            : RiwayahCatalog.hafs.localizedName(s);
+        final riwayahName = RiwayahCatalog.byType(
+          quranReader.supportedRiwayah ?? QiraahRiwayah.hafsAsim,
+        ).localizedName(s);
         final riwayahAlbum = s.quranRiwayahAlbumLabel(riwayahName);
         final surahFile = AudioFile(
           path: resolvedSource,
