@@ -2,8 +2,8 @@
 
 # دليل مميزات تطبيق «زاد المؤمن — جامع القراءات» (مرجع الريلز الحي)
 
-**آخر تحديث:** `2026-12-29`  
-**الإصدار الحالي:** `2.1.0+32`  
+**آخر تحديث:** `2026-12-30`  
+**الإصدار الحالي:** `3.0.0+33`  
 **معرّف الحزمة:** Android `com.ahmet.zad_almumin` · iOS `com.ahmet.zadalmumin`  
 **الرابط المختصر:** `https://n9.cl/0tesw`  
 **Google Play:** `https://play.google.com/store/apps/details?id=com.ahmet.zad_almumin`  
