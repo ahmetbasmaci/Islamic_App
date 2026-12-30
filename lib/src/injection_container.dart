@@ -11,6 +11,7 @@ import 'package:zad_almumin/features/khatmah/data/datasources/khatmah_local_data
 import 'package:zad_almumin/features/khatmah/presentation/cubit/khatmah_cubit.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran_questions/quran_questions.dart';
+import 'package:zad_almumin/features/tadabbur/tadabbur.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 import '../core/packages/audio_manager/audio_player.dart';
 import '../core/packages/local_storage/local_storage.dart';
@@ -69,6 +70,7 @@ class GetItManager {
   FavoriteCubit get favoriteCubit => _sl<FavoriteCubit>();
   FavoriteButtonCubit get favoriteButtonCubit => _sl<FavoriteButtonCubit>();
   KhatmahCubit get khatmahCubit => _sl<KhatmahCubit>();
+  TadabburCubit get tadabburCubit => _sl<TadabburCubit>();
   AppReviewService get appReviewService => _sl<AppReviewService>();
   ILocationDetector get locationDetector => _sl<ILocationDetector>();
   ILocalStorage get localStorage => _sl<ILocalStorage>();
@@ -577,6 +579,12 @@ class GetItManager {
         dataSource: _sl(),
         reviewService: _sl(),
       ),
+    );
+    _sl.registerLazySingleton<ITadabburLocalDataSource>(
+      () => TadabburLocalDataSource(databaseManager: _sl()),
+    );
+    _sl.registerLazySingleton<TadabburCubit>(
+      () => TadabburCubit(dataSource: _sl()),
     );
   }
 }

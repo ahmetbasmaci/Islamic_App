@@ -2176,6 +2176,16 @@ class AppStrings {
     );
   }
 
+  /// `{count} reflections`
+  String backupSummaryTadabburCount(Object count) {
+    return Intl.message(
+      "${count} reflections",
+      name: 'backupSummaryTadabburCount',
+      desc: '',
+      args: [count],
+    );
+  }
+
   /// `General`
   String get bookmarkCategoryGeneral {
     return Intl.message(
@@ -3256,6 +3266,116 @@ class AppStrings {
     );
   }
 
+  /// `All Surahs`
+  String get mutashabihatAllSurahs {
+    return Intl.message(
+      "All Surahs",
+      name: 'mutashabihatAllSurahs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Similar Ending`
+  String get mutashabihatCatEnding {
+    return Intl.message(
+      "Similar Ending",
+      name: 'mutashabihatCatEnding',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Exact Match`
+  String get mutashabihatCatExact {
+    return Intl.message(
+      "Exact Match",
+      name: 'mutashabihatCatExact',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Similar Opening`
+  String get mutashabihatCatOpening {
+    return Intl.message(
+      "Similar Opening",
+      name: 'mutashabihatCatOpening',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verbal Similarity`
+  String get mutashabihatCatSimilar {
+    return Intl.message(
+      "Verbal Similarity",
+      name: 'mutashabihatCatSimilar',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `No matching similar verses`
+  String get mutashabihatEmpty {
+    return Intl.message(
+      "No matching similar verses",
+      name: 'mutashabihatEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Similar Verses ({count})`
+  String mutashabihatInAyahTitle(Object count) {
+    return Intl.message(
+      "Similar Verses (${count})",
+      name: 'mutashabihatInAyahTitle',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Open Page`
+  String get mutashabihatOpenMushaf {
+    return Intl.message(
+      "Open Page",
+      name: 'mutashabihatOpenMushaf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search verses or surahs...`
+  String get mutashabihatSearchHint {
+    return Intl.message(
+      "Search verses or surahs...",
+      name: 'mutashabihatSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Compare similar verses & spot exact wording differences`
+  String get mutashabihatSubtitle {
+    return Intl.message(
+      "Compare similar verses & spot exact wording differences",
+      name: 'mutashabihatSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Similar Verses (Mutashabihat)`
+  String get mutashabihatTitle {
+    return Intl.message(
+      "Similar Verses (Mutashabihat)",
+      name: 'mutashabihatTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Nabil Rifa3i`
   String get nabilRifa3i {
     return Intl.message(
@@ -4041,6 +4161,26 @@ class AppStrings {
     return Intl.message(
       "Persistent prayer times bar enabled in notifications",
       name: 'prayerBarEnabledToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Change City`
+  String get prayerCalcChangeLocationAction {
+    return Intl.message(
+      "Change City",
+      name: 'prayerCalcChangeLocationAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Location / City`
+  String get prayerCalcLocationSectionLabel {
+    return Intl.message(
+      "Location / City",
+      name: 'prayerCalcLocationSectionLabel',
       desc: '',
       args: [],
     );
@@ -6956,10 +7096,30 @@ class AppStrings {
     );
   }
 
-  /// `Next question`
+  /// `Compare with the similar verse in Surah {surah} (Ayah {ayah}):`
+  String quizMutashabihatCompareHint(Object surah, Object ayah) {
+    return Intl.message(
+      "Compare with the similar verse in Surah ${surah} (Ayah ${ayah}):",
+      name: 'quizMutashabihatCompareHint',
+      desc: '',
+      args: [surah, ayah],
+    );
+  }
+
+  /// `Which Surah contains this exact wording?`
+  String get quizMutashabihatPrompt {
+    return Intl.message(
+      "Which Surah contains this exact wording?",
+      name: 'quizMutashabihatPrompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Next Question`
   String get quizNextQuestion {
     return Intl.message(
-      "Next question",
+      "Next Question",
       name: 'quizNextQuestion',
       desc: '',
       args: [],
@@ -7093,6 +7253,26 @@ class AppStrings {
       name: 'quizStep2SelectPage',
       desc: '',
       args: [juz],
+    );
+  }
+
+  /// `Mutashabihat Quiz`
+  String get quizTabMutashabihat {
+    return Intl.message(
+      "Mutashabihat Quiz",
+      name: 'quizTabMutashabihat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Verse Locations`
+  String get quizTabPositions {
+    return Intl.message(
+      "Verse Locations",
+      name: 'quizTabPositions',
+      desc: '',
+      args: [],
     );
   }
 
@@ -7263,6 +7443,16 @@ class AppStrings {
       name: 'quranAyahCountLabel',
       desc: '',
       args: [count],
+    );
+  }
+
+  /// `Verse Word Meanings`
+  String get quranAyahGlossesToggle {
+    return Intl.message(
+      "Verse Word Meanings",
+      name: 'quranAyahGlossesToggle',
+      desc: '',
+      args: [],
     );
   }
 
@@ -7776,6 +7966,36 @@ class AppStrings {
     );
   }
 
+  /// `First Word Only`
+  String get quranHifzModeFirstWord {
+    return Intl.message(
+      "First Word Only",
+      name: 'quranHifzModeFirstWord',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Keeps the first word of each verse visible as a cue`
+  String get quranHifzModeFirstWordDesc {
+    return Intl.message(
+      "Keeps the first word of each verse visible as a cue",
+      name: 'quranHifzModeFirstWordDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hides all words; tap any verse to reveal`
+  String get quranHifzModeHideAllDesc {
+    return Intl.message(
+      "Hides all words; tap any verse to reveal",
+      name: 'quranHifzModeHideAllDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Hifz: Hide all words`
   String get quranHifzModeHideAllWords {
     return Intl.message(
@@ -7806,11 +8026,51 @@ class AppStrings {
     );
   }
 
+  /// `Hide Verse Endings`
+  String get quranHifzModeHideEndings {
+    return Intl.message(
+      "Hide Verse Endings",
+      name: 'quranHifzModeHideEndings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hides verse endings to drill endings & Mutashabihat`
+  String get quranHifzModeHideEndingsDesc {
+    return Intl.message(
+      "Hides verse endings to drill endings & Mutashabihat",
+      name: 'quranHifzModeHideEndingsDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Memorization mode`
   String get quranHifzModeOff {
     return Intl.message(
       "Memorization mode",
       name: 'quranHifzModeOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Normal reading without masking`
+  String get quranHifzModeOffDesc {
+    return Intl.message(
+      "Normal reading without masking",
+      name: 'quranHifzModeOffDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hifz & Revision Mode`
+  String get quranHifzPickerTitle {
+    return Intl.message(
+      "Hifz & Revision Mode",
+      name: 'quranHifzPickerTitle',
       desc: '',
       args: [],
     );
@@ -7943,6 +8203,16 @@ class AppStrings {
       name: 'quranKufiCounting',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Listen ({riwayah})`
+  String quranListenWithRiwayah(Object riwayah) {
+    return Intl.message(
+      "Listen (${riwayah})",
+      name: 'quranListenWithRiwayah',
+      desc: '',
+      args: [riwayah],
     );
   }
 
@@ -8746,6 +9016,16 @@ class AppStrings {
     );
   }
 
+  /// `Stop`
+  String get quranStopListeningShort {
+    return Intl.message(
+      "Stop",
+      name: 'quranStopListeningShort',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Stop recitation`
   String get quranStopRecitation {
     return Intl.message(
@@ -8896,6 +9176,86 @@ class AppStrings {
     );
   }
 
+  /// `{riwayah} reads {word} and {otherRiwayah} reads {otherWord} with a difference in vowelization or assimilation.`
+  String quranTawjeehHarakat(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} reads ${word} and ${otherRiwayah} reads ${otherWord} with a difference in vowelization or assimilation.",
+      name: 'quranTawjeehHarakat',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `{riwayah} substitutes the silent Hamza with a lengthened vowel in {word}, while {otherRiwayah} articulates it in {otherWord}.`
+  String quranTawjeehIbdalHamz(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} substitutes the silent Hamza with a lengthened vowel in ${word}, while ${otherRiwayah} articulates it in ${otherWord}.",
+      name: 'quranTawjeehIbdalHamz',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `{riwayah} reads {word} and {otherRiwayah} reads {otherWord} with a difference in letters or form.`
+  String quranTawjeehLetters(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} reads ${word} and ${otherRiwayah} reads ${otherWord} with a difference in letters or form.",
+      name: 'quranTawjeehLetters',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `{riwayah} extends the Madd in {word}, while {otherRiwayah} reads {otherWord} with shorter elongation.`
+  String quranTawjeehMadd(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} extends the Madd in ${word}, while ${otherRiwayah} reads ${otherWord} with shorter elongation.",
+      name: 'quranTawjeehMadd',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `{riwayah} joins the plural Meem with Silah in {word}, while {otherRiwayah} reads {otherWord} with Sukun.`
+  String quranTawjeehSilatMim(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} joins the plural Meem with Silah in ${word}, while ${otherRiwayah} reads ${otherWord} with Sukun.",
+      name: 'quranTawjeehSilatMim',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `{riwayah} reads {word} with Taqlil/Imalah, while {otherRiwayah} reads {otherWord} with Fath.`
+  String quranTawjeehTaqlilImalah(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} reads ${word} with Taqlil/Imalah, while ${otherRiwayah} reads ${otherWord} with Fath.",
+      name: 'quranTawjeehTaqlilImalah',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `{riwayah} softens (Tashil) the Hamza in {word}, while {otherRiwayah} pronounces it fully in {otherWord}.`
+  String quranTawjeehTashil(Object riwayah, Object word, Object otherRiwayah, Object otherWord) {
+    return Intl.message(
+      "${riwayah} softens (Tashil) the Hamza in ${word}, while ${otherRiwayah} pronounces it fully in ${otherWord}.",
+      name: 'quranTawjeehTashil',
+      desc: '',
+      args: [riwayah, word, otherRiwayah, otherWord],
+    );
+  }
+
+  /// `Qira'at Rationale`
+  String get quranTawjeehTitle {
+    return Intl.message(
+      "Qira'at Rationale",
+      name: 'quranTawjeehTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `You can read the Quran Tefsir`
   String get quranTefsirDesc {
     return Intl.message(
@@ -8971,6 +9331,26 @@ class AppStrings {
     return Intl.message(
       "Whole Mushaf (584 ayahs)",
       name: 'quranWholeMushafDiffsChip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `From Tafsir Al-Jalalayn`
+  String get quranWordMeaningSourceJalalayn {
+    return Intl.message(
+      "From Tafsir Al-Jalalayn",
+      name: 'quranWordMeaningSourceJalalayn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Word Meaning`
+  String get quranWordMeaningTitle {
+    return Intl.message(
+      "Word Meaning",
+      name: 'quranWordMeaningTitle',
       desc: '',
       args: [],
     );
@@ -9566,11 +9946,371 @@ class AppStrings {
     );
   }
 
+  /// `Add Reflection`
+  String get tadabburAddAction {
+    return Intl.message(
+      "Add Reflection",
+      name: 'tadabburAddAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `All`
+  String get tadabburAllTags {
+    return Intl.message(
+      "All",
+      name: 'tadabburAllTags',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{count} notes`
+  String tadabburCountBadge(Object count) {
+    return Intl.message(
+      "${count} notes",
+      name: 'tadabburCountBadge',
+      desc: '',
+      args: [count],
+    );
+  }
+
+  /// `Reflection deleted`
+  String get tadabburDeletedToast {
+    return Intl.message(
+      "Reflection deleted",
+      name: 'tadabburDeletedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Edit Reflection`
+  String get tadabburEditAction {
+    return Intl.message(
+      "Edit Reflection",
+      name: 'tadabburEditAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Long-press any verse in the Mushaf and tap "Add Reflection" to save your insights.`
+  String get tadabburEmptySubtitle {
+    return Intl.message(
+      "Long-press any verse in the Mushaf and tap \"Add Reflection\" to save your insights.",
+      name: 'tadabburEmptySubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Your Tadabbur journal is empty`
+  String get tadabburEmptyTitle {
+    return Intl.message(
+      "Your Tadabbur journal is empty",
+      name: 'tadabburEmptyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Open in Mushaf`
+  String get tadabburJumpToAyah {
+    return Intl.message(
+      "Open in Mushaf",
+      name: 'tadabburJumpToAyah',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Write your reflection or note on this verse...`
+  String get tadabburNoteHint {
+    return Intl.message(
+      "Write your reflection or note on this verse...",
+      name: 'tadabburNoteHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Save Reflection`
+  String get tadabburSaveButton {
+    return Intl.message(
+      "Save Reflection",
+      name: 'tadabburSaveButton',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reflection saved`
+  String get tadabburSavedToast {
+    return Intl.message(
+      "Reflection saved",
+      name: 'tadabburSavedToast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Search your reflections or surahs...`
+  String get tadabburSearchHint {
+    return Intl.message(
+      "Search your reflections or surahs...",
+      name: 'tadabburSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Share Card`
+  String get tadabburShareCard {
+    return Intl.message(
+      "Share Card",
+      name: 'tadabburShareCard',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Personal reflections linked to Quran verses`
+  String get tadabburSubtitle {
+    return Intl.message(
+      "Personal reflections linked to Quran verses",
+      name: 'tadabburSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Action`
+  String get tadabburTagAction {
+    return Intl.message(
+      "Action",
+      name: 'tadabburTagAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Hifz Tip`
+  String get tadabburTagMemorization {
+    return Intl.message(
+      "Hifz Tip",
+      name: 'tadabburTagMemorization',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Qira'at Note`
+  String get tadabburTagQiraat {
+    return Intl.message(
+      "Qira'at Note",
+      name: 'tadabburTagQiraat',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Reflection`
+  String get tadabburTagReflection {
+    return Intl.message(
+      "Reflection",
+      name: 'tadabburTagReflection',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tadabbur Journal`
+  String get tadabburTitle {
+    return Intl.message(
+      "Tadabbur Journal",
+      name: 'tadabburTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Tafsirs`
   String get tafsirs {
     return Intl.message(
       "Tafsirs",
       name: 'tafsirs',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tajweed Colors`
+  String get tajweedColorsChipLabel {
+    return Intl.message(
+      "Tajweed Colors",
+      name: 'tajweedColorsChipLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Highlight Madd, Ghunnah, Ikhfa, Iqlab & Qalqalah across all 4 Riwayat`
+  String get tajweedColorsToggleSubtitle {
+    return Intl.message(
+      "Highlight Madd, Ghunnah, Ikhfa, Iqlab & Qalqalah across all 4 Riwayat",
+      name: 'tajweedColorsToggleSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Color-Coded Tajweed`
+  String get tajweedColorsToggleTitle {
+    return Intl.message(
+      "Color-Coded Tajweed",
+      name: 'tajweedColorsToggleTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Works dynamically across all 4 Uthmani Riwayat`
+  String get tajweedLegendSubtitle {
+    return Intl.message(
+      "Works dynamically across all 4 Uthmani Riwayat",
+      name: 'tajweedLegendSubtitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Tajweed Color Guide`
+  String get tajweedLegendTitle {
+    return Intl.message(
+      "Tajweed Color Guide",
+      name: 'tajweedLegendTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Nasal sound held for two counts on doubled Noon/Meem and Idgham with Ghunnah.`
+  String get tajweedRuleGhunnahDesc {
+    return Intl.message(
+      "Nasal sound held for two counts on doubled Noon/Meem and Idgham with Ghunnah.",
+      name: 'tajweedRuleGhunnahDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ghunnah & Idgham with Ghunnah`
+  String get tajweedRuleGhunnahTitle {
+    return Intl.message(
+      "Ghunnah & Idgham with Ghunnah",
+      name: 'tajweedRuleGhunnahTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Soft concealment of silent Noon/Tanween (or Meem before Ba) with Ghunnah.`
+  String get tajweedRuleIkhfaDesc {
+    return Intl.message(
+      "Soft concealment of silent Noon/Tanween (or Meem before Ba) with Ghunnah.",
+      name: 'tajweedRuleIkhfaDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ikhfa (Concealment)`
+  String get tajweedRuleIkhfaTitle {
+    return Intl.message(
+      "Ikhfa (Concealment)",
+      name: 'tajweedRuleIkhfaTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Converting silent Noon or Tanween into a hidden Meem with Ghunnah before Ba.`
+  String get tajweedRuleIqlabDesc {
+    return Intl.message(
+      "Converting silent Noon or Tanween into a hidden Meem with Ghunnah before Ba.",
+      name: 'tajweedRuleIqlabDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Iqlab (Conversion)`
+  String get tajweedRuleIqlabTitle {
+    return Intl.message(
+      "Iqlab (Conversion)",
+      name: 'tajweedRuleIqlabTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Lengthening the vowel sound marked with a Madd sign.`
+  String get tajweedRuleMaddDesc {
+    return Intl.message(
+      "Lengthening the vowel sound marked with a Madd sign.",
+      name: 'tajweedRuleMaddDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Madd (Elongation)`
+  String get tajweedRuleMaddTitle {
+    return Intl.message(
+      "Madd (Elongation)",
+      name: 'tajweedRuleMaddTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Slight echoing bounce on silent Qaf, Ta, Ba, Jim, or Dal.`
+  String get tajweedRuleQalqalahDesc {
+    return Intl.message(
+      "Slight echoing bounce on silent Qaf, Ta, Ba, Jim, or Dal.",
+      name: 'tajweedRuleQalqalahDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Qalqalah (Echo)`
+  String get tajweedRuleQalqalahTitle {
+    return Intl.message(
+      "Qalqalah (Echo)",
+      name: 'tajweedRuleQalqalahTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Silent orthographic marks, Lam Shamsiyyah, and connected Hamzat al-Wasl.`
+  String get tajweedRuleSilentDesc {
+    return Intl.message(
+      "Silent orthographic marks, Lam Shamsiyyah, and connected Hamzat al-Wasl.",
+      name: 'tajweedRuleSilentDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Silent Letters & Lam Shamsiyyah`
+  String get tajweedRuleSilentTitle {
+    return Intl.message(
+      "Silent Letters & Lam Shamsiyyah",
+      name: 'tajweedRuleSilentTitle',
       desc: '',
       args: [],
     );

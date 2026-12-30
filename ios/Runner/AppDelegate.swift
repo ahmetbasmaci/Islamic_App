@@ -53,6 +53,32 @@ import WidgetKit
           }
           #endif
           result(true)
+        } else if call.method == "updateKhatmahProgress",
+                  let args = call.arguments as? [String: Any] {
+          let defaults = UserDefaults(suiteName: self.appGroupSuite) ?? UserDefaults.standard
+          var dict: [String: Any] = [:]
+          if let existing = defaults.string(forKey: self.snapshotKey),
+             let data = existing.data(using: .utf8),
+             let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            dict = parsed
+          }
+          if let pct = args["khatmahPercent"] as? Int {
+            dict["khatmahPercent"] = pct
+          }
+          if let page = args["khatmahNextPage"] as? Int {
+            dict["khatmahNextPage"] = page
+          }
+          if let outData = try? JSONSerialization.data(withJSONObject: dict),
+             let outJson = String(data: outData, encoding: .utf8) {
+            defaults.set(outJson, forKey: self.snapshotKey)
+            defaults.synchronize()
+            #if canImport(WidgetKit)
+            if #available(iOS 14.0, *) {
+              WidgetCenter.shared.reloadAllTimelines()
+            }
+            #endif
+          }
+          result(true)
         } else {
           result(FlutterMethodNotImplemented)
         }

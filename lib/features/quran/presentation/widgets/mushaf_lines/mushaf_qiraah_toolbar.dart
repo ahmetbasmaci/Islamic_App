@@ -10,8 +10,10 @@ import 'package:zad_almumin/features/khatmah/presentation/cubit/khatmah_cubit.da
 
 import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import '../../cubit/quran/quran_cubit.dart';
+import 'mushaf_hifz_mode_sheet.dart';
 import 'mushaf_page_diffs_sheet.dart';
 import 'mushaf_riwayah_picker_sheet.dart';
+import 'mushaf_tajweed_legend_sheet.dart';
 
 class MushafQiraahToolbar extends StatelessWidget {
   final int currentPage;
@@ -67,9 +69,7 @@ class MushafQiraahToolbar extends StatelessWidget {
                         : context.theme.dividerColor,
                   ),
                   label: Text(
-                    state.isMemorizationActive
-                        ? s.quranHifzModeHideAllWords
-                        : s.quranHifzModeOff,
+                    state.memorizationMode.localizedLabel(s),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -80,10 +80,7 @@ class MushafQiraahToolbar extends StatelessWidget {
                   ),
                   onSelected: (_) {
                     HapticFeedback.selectionClick();
-                    cubit.cycleMemorizationMode();
-                    if (cubit.state.isMemorizationActive) {
-                      context.read<QuranCubit>().hideTopFooterPart();
-                    }
+                    MushafHifzModeSheet.show(context, currentPage: currentPage);
                   },
                 ),
                 if (state.isMemorizationActive) ...[
@@ -137,6 +134,44 @@ class MushafQiraahToolbar extends StatelessWidget {
                   onSelected: (_) => cubit.toggleShowDiffs(),
                 ),
                 const SizedBox(width: 8),
+                FilterChip(
+                  visualDensity: VisualDensity.compact,
+                  selected: state.showTajweedColors,
+                  selectedColor: primary.withValues(alpha: 0.16),
+                  checkmarkColor: primary,
+                  avatar: state.showTajweedColors
+                      ? null
+                      : Icon(Icons.palette_outlined, size: 15, color: primary),
+                  side: BorderSide(
+                    color: state.showTajweedColors
+                        ? primary.withValues(alpha: 0.55)
+                        : context.theme.dividerColor,
+                  ),
+                  label: Text(
+                    s.tajweedColorsChipLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: state.showTajweedColors
+                          ? primary
+                          : context.themeColors.onBackground,
+                    ),
+                  ),
+                  onSelected: (_) {
+                    HapticFeedback.selectionClick();
+                    cubit.toggleShowTajweedColors();
+                  },
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  tooltip: s.tajweedLegendTitle,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  icon: Icon(Icons.help_outline_rounded, size: 18, color: primary),
+                  onPressed: () => MushafTajweedLegendSheet.show(context),
+                ),
+                const SizedBox(width: 6),
                 ActionChip(
                   visualDensity: VisualDensity.compact,
                   avatar: Icon(

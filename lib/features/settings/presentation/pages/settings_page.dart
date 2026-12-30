@@ -17,6 +17,7 @@ import '../../../locale/cubit/locale_cubit.dart';
 import '../../../locale/widgets/locale_list_tile.dart';
 import '../../../pray_times/presentation/cubit/pray_times_cubit.dart';
 import '../../../quran/presentation/cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
+import '../../../tadabbur/presentation/cubit/tadabbur_cubit.dart';
 import '../../../theme/cubit/theme_cubit.dart';
 import '../../../theme/widgets/theme_list_tile.dart';
 
@@ -109,16 +110,20 @@ class SettingsPage extends StatelessWidget {
     final isAr = context.isArabicLang;
     String numStr(int n) => isAr ? n.arabicNumber : '$n';
 
+    final summaryText = preview.tadabburCount > 0
+        ? '${s.backupPreviewSummary(numStr(preview.khatmahPage), numStr(preview.bookmarksCount), numStr(preview.favoritesCount))}\n• ${s.backupSummaryTadabburCount(numStr(preview.tadabburCount))}'
+        : s.backupPreviewSummary(
+            numStr(preview.khatmahPage),
+            numStr(preview.bookmarksCount),
+            numStr(preview.favoritesCount),
+          );
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: Text(s.backupPreviewTitle),
         content: Text(
-          s.backupPreviewSummary(
-            numStr(preview.khatmahPage),
-            numStr(preview.bookmarksCount),
-            numStr(preview.favoritesCount),
-          ),
+          summaryText,
           style: const TextStyle(height: 1.55),
         ),
         actions: [
@@ -142,6 +147,7 @@ class SettingsPage extends StatelessWidget {
       context.read<ThemeCubit>().getSavedTheme();
       context.read<LocaleCubit>().getSavedLocale();
       context.read<KhatmahCubit>().loadPlan();
+      context.read<TadabburCubit>().loadNotes();
       context.read<MushafQiraatCubit>().loadSavedPreferences();
       context.read<PrayTimesCubit>().updateTodayPrayerTimes();
     } catch (_) {}

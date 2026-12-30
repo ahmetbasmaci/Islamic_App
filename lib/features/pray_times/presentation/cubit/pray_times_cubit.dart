@@ -14,6 +14,7 @@ import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/consumer/api_consumer.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
+import 'package:zad_almumin/features/khatmah/domain/entities/khatmah_plan.dart';
 import '../../../../core/packages/location_detector/location_detector.dart';
 import '../../data/models/current_day_pray_detailes_model.dart';
 import '../../data/models/praies_in_day_model.dart';
@@ -243,14 +244,30 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       dayModel,
       enabledMap: _readAdhanEnabledMap(),
     );
+    final locale = localStorage?.read<String>(AppStorageKeys.locale) ?? 'ar';
+    final khatmahSnap = _readKhatmahWidgetSnapshot();
     await PrayerBarHelper.syncPrayerBar(dayModel);
     await IosWidgetBridge.syncPrayerSnapshot(
       dayModel: dayModel,
-      localeCode: localStorage?.read<String>(AppStorageKeys.locale) ?? 'ar',
-      cityLabel: selectedManualCity?.localizedName(
-        localStorage?.read<String>(AppStorageKeys.locale) ?? 'ar',
-      ),
+      localeCode: locale,
+      nextPrayerName: nextPrayModel.prayTimeType.name,
+      cityLabel: selectedManualCity?.localizedName(locale),
+      khatmahPercent: khatmahSnap.$1,
+      khatmahNextPage: khatmahSnap.$2,
     );
+  }
+
+  (int?, int?) _readKhatmahWidgetSnapshot() {
+    try {
+      final raw = localStorage?.read(AppStorageKeys.khatmahPlan);
+      if (raw is Map) {
+        final plan = KhatmahPlan.fromJson(Map<String, dynamic>.from(raw));
+        if (plan.isActive) {
+          return ((plan.progressPercent * 100).round(), plan.nextPageToRead);
+        }
+      }
+    } catch (_) {}
+    return (null, null);
   }
 
   Map<AlarmType, bool> _readAdhanEnabledMap() {
@@ -362,10 +379,14 @@ class PrayTimesCubit extends Cubit<PrayTimesState> {
       localeCode: locale,
     );
     await PrayerBarHelper.syncPrayerBar(dayModel, localeCode: locale);
+    final khatmahSnap = _readKhatmahWidgetSnapshot();
     await IosWidgetBridge.syncPrayerSnapshot(
       dayModel: dayModel,
       localeCode: locale,
+      nextPrayerName: nextPrayModel.prayTimeType.name,
       cityLabel: selectedManualCity?.localizedName(locale),
+      khatmahPercent: khatmahSnap.$1,
+      khatmahNextPage: khatmahSnap.$2,
     );
     await notificationScheduler?.scheduleDailyPrayerAlarms(
       dayModel,

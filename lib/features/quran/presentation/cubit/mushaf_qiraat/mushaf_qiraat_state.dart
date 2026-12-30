@@ -3,12 +3,41 @@ part of 'mushaf_qiraat_cubit.dart';
 enum MemorizationMaskMode {
   off,
   hideAllWords,
+  showFirstWordOnly,
+  hideAyahEndings;
+
+  String localizedLabel(AppStrings s) {
+    switch (this) {
+      case MemorizationMaskMode.off:
+        return s.quranHifzModeOff;
+      case MemorizationMaskMode.hideAllWords:
+        return s.quranHifzModeHideAllWords;
+      case MemorizationMaskMode.showFirstWordOnly:
+        return s.quranHifzModeFirstWord;
+      case MemorizationMaskMode.hideAyahEndings:
+        return s.quranHifzModeHideEndings;
+    }
+  }
+
+  String localizedDescription(AppStrings s) {
+    switch (this) {
+      case MemorizationMaskMode.off:
+        return s.quranHifzModeOffDesc;
+      case MemorizationMaskMode.hideAllWords:
+        return s.quranHifzModeHideAllDesc;
+      case MemorizationMaskMode.showFirstWordOnly:
+        return s.quranHifzModeFirstWordDesc;
+      case MemorizationMaskMode.hideAyahEndings:
+        return s.quranHifzModeHideEndingsDesc;
+    }
+  }
 }
 
 class MushafQiraatState extends Equatable {
   final QiraahRiwayah activeRiwayah;
   final QiraahRiwayah compareRiwayah;
   final bool showDiffsWithCounterpart;
+  final bool showTajweedColors;
   final MushafPaperTheme paperTheme;
   final bool largeTextMode;
   final Map<int, MushafPageLayout> loadedPages;
@@ -20,6 +49,7 @@ class MushafQiraatState extends Equatable {
     required this.activeRiwayah,
     this.compareRiwayah = QiraahRiwayah.shubahAsim,
     required this.showDiffsWithCounterpart,
+    this.showTajweedColors = false,
     this.paperTheme = MushafPaperTheme.parchment,
     this.largeTextMode = false,
     required this.loadedPages,
@@ -32,6 +62,7 @@ class MushafQiraatState extends Equatable {
         activeRiwayah: QiraahRiwayah.hafsAsim,
         compareRiwayah: QiraahRiwayah.shubahAsim,
         showDiffsWithCounterpart: true,
+        showTajweedColors: false,
         paperTheme: MushafPaperTheme.parchment,
         loadedPages: {},
       );
@@ -47,7 +78,10 @@ class MushafQiraatState extends Equatable {
     return '${word.surahNumber}:${word.ayahNumber}';
   }
 
-  bool isWordMasked(MushafWord word) {
+  bool isWordMasked(
+    MushafWord word, {
+    ({int minIdx, int maxIdx})? ayahBounds,
+  }) {
     if (memorizationMode == MemorizationMaskMode.off || word.isAyahEnd) {
       return false;
     }
@@ -55,13 +89,27 @@ class MushafQiraatState extends Equatable {
     if (revealedMemorizationKeys.contains(key)) {
       return false;
     }
-    return memorizationMode == MemorizationMaskMode.hideAllWords;
+    switch (memorizationMode) {
+      case MemorizationMaskMode.off:
+        return false;
+      case MemorizationMaskMode.hideAllWords:
+        return true;
+      case MemorizationMaskMode.showFirstWordOnly:
+        final firstIdx = ayahBounds?.minIdx ?? 1;
+        return word.wordIndexInAyah > firstIdx;
+      case MemorizationMaskMode.hideAyahEndings:
+        if (ayahBounds == null) return false;
+        final count = ayahBounds.maxIdx - ayahBounds.minIdx + 1;
+        final hideCount = count <= 2 ? 1 : (count <= 5 ? 2 : 3);
+        return word.wordIndexInAyah > ayahBounds.maxIdx - hideCount;
+    }
   }
 
   MushafQiraatState copyWith({
     QiraahRiwayah? activeRiwayah,
     QiraahRiwayah? compareRiwayah,
     bool? showDiffsWithCounterpart,
+    bool? showTajweedColors,
     MushafPaperTheme? paperTheme,
     bool? largeTextMode,
     Map<int, MushafPageLayout>? loadedPages,
@@ -73,6 +121,7 @@ class MushafQiraatState extends Equatable {
       activeRiwayah: activeRiwayah ?? this.activeRiwayah,
       compareRiwayah: compareRiwayah ?? this.compareRiwayah,
       showDiffsWithCounterpart: showDiffsWithCounterpart ?? this.showDiffsWithCounterpart,
+      showTajweedColors: showTajweedColors ?? this.showTajweedColors,
       paperTheme: paperTheme ?? this.paperTheme,
       largeTextMode: largeTextMode ?? this.largeTextMode,
       loadedPages: loadedPages ?? this.loadedPages,
@@ -87,6 +136,7 @@ class MushafQiraatState extends Equatable {
         activeRiwayah,
         compareRiwayah,
         showDiffsWithCounterpart,
+        showTajweedColors,
         paperTheme,
         largeTextMode,
         loadedPages,

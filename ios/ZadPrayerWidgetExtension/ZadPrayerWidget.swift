@@ -147,8 +147,103 @@ struct ZadPrayerWidgetView: View {
 struct ZadPrayerWidgetBundle: WidgetBundle {
   var body: some Widget {
     ZadPrayerWidget()
+    #if canImport(ActivityKit)
+    if #available(iOS 16.2, *) {
+      ZadPrayerLiveActivity()
+    }
+    #endif
   }
 }
+
+#if canImport(ActivityKit)
+@available(iOS 16.2, *)
+struct ZadPrayerActivityAttributes: ActivityAttributes {
+  public struct ContentState: Codable, Hashable {
+    var nextPrayerName: String
+    var nextPrayerTime: String
+    var hijriDate: String
+    var khatmahPercent: Int?
+  }
+
+  var localeCode: String
+}
+
+@available(iOS 16.2, *)
+struct ZadPrayerLiveActivity: Widget {
+  private var emerald: Color { Color(red: 0.08, green: 0.33, blue: 0.24) }
+  private var gold: Color { Color(red: 0.85, green: 0.72, blue: 0.42) }
+
+  var body: some WidgetConfiguration {
+    ActivityConfiguration(for: ZadPrayerActivityAttributes.self) { context in
+      // Lock Screen / Banner presentation
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(context.attributes.localeCode == "ar" ? "زاد المؤمن" : "Zad Al-Mumin")
+            .font(.caption.bold())
+            .foregroundColor(gold)
+          Text(context.state.nextPrayerName)
+            .font(.headline.bold())
+            .foregroundColor(.white)
+          Text(context.state.hijriDate)
+            .font(.caption2)
+            .foregroundColor(.white.opacity(0.82))
+        }
+        Spacer()
+        VStack(alignment: .trailing, spacing: 4) {
+          Text(context.state.nextPrayerTime)
+            .font(.title2.monospacedDigit().bold())
+            .foregroundColor(.white)
+          if let pct = context.state.khatmahPercent {
+            Text("\(pct)%")
+              .font(.caption2.bold())
+              .foregroundColor(gold)
+          }
+        }
+      }
+      .padding(14)
+      .activityBackgroundTint(emerald)
+      .activitySystemActionForegroundColor(gold)
+    } dynamicIsland: { context in
+      DynamicIsland {
+        DynamicIslandExpandedRegion(.leading) {
+          Text(context.state.nextPrayerName)
+            .font(.headline.bold())
+            .foregroundColor(gold)
+        }
+        DynamicIslandExpandedRegion(.trailing) {
+          Text(context.state.nextPrayerTime)
+            .font(.headline.monospacedDigit().bold())
+            .foregroundColor(.white)
+        }
+        DynamicIslandExpandedRegion(.bottom) {
+          HStack {
+            Text(context.state.hijriDate)
+              .font(.caption2)
+              .foregroundColor(.white.opacity(0.85))
+            Spacer()
+            if let pct = context.state.khatmahPercent {
+              Text("Khatmah \(pct)%")
+                .font(.caption2.bold())
+                .foregroundColor(gold)
+            }
+          }
+        }
+      } compactLeading: {
+        Text(context.state.nextPrayerName)
+          .font(.caption2.bold())
+          .foregroundColor(gold)
+      } compactTrailing: {
+        Text(context.state.nextPrayerTime)
+          .font(.caption2.monospacedDigit().bold())
+          .foregroundColor(.white)
+      } minimal: {
+        Image(systemName: "moon.stars.fill")
+          .foregroundColor(gold)
+      }
+    }
+  }
+}
+#endif
 
 struct ZadPrayerWidget: Widget {
   let kind: String = "ZadPrayerWidget"

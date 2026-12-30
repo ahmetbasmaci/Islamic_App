@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:zad_almumin/config/local/l10n.dart';
 
 import '../../../data/datasources/mushaf_qiraat_data_source.dart';
 import '../../../domain/entities/mushaf_page_layout.dart';
+import '../../../domain/entities/mutashabih_entry.dart';
 import '../../../domain/entities/qiraah_riwayah.dart';
 
 part 'mushaf_qiraat_state.dart';
@@ -21,12 +23,14 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     final riwayah = _dataSource.getSavedRiwayah();
     final compare = _dataSource.getSavedCompareRiwayah(riwayah);
     final showDiffs = _dataSource.getSavedShowQiraatDiffs();
+    final showTajweed = _dataSource.getSavedShowTajweedColors();
     final paperTheme = _dataSource.getSavedPaperTheme();
     final largeTextMode = _dataSource.getSavedLargeTextMode();
     emit(state.copyWith(
       activeRiwayah: riwayah,
       compareRiwayah: compare,
       showDiffsWithCounterpart: showDiffs,
+      showTajweedColors: showTajweed,
       paperTheme: paperTheme,
       largeTextMode: largeTextMode,
     ));
@@ -144,12 +148,17 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     emit(state.copyWith(showDiffsWithCounterpart: next));
   }
 
+  Future<void> toggleShowTajweedColors() async {
+    final next = !state.showTajweedColors;
+    await _dataSource.saveShowTajweedColors(next);
+    emit(state.copyWith(showTajweedColors: next));
+  }
+
   void cycleMemorizationMode() {
-    final nextMode = state.memorizationMode == MemorizationMaskMode.off
-        ? MemorizationMaskMode.hideAllWords
-        : MemorizationMaskMode.off;
+    final modes = MemorizationMaskMode.values;
+    final nextIdx = (modes.indexOf(state.memorizationMode) + 1) % modes.length;
     emit(state.copyWith(
-      memorizationMode: nextMode,
+      memorizationMode: modes[nextIdx],
       revealedMemorizationKeys: const <String>{},
     ));
   }
@@ -225,5 +234,28 @@ class MushafQiraatCubit extends Cubit<MushafQiraatState> {
     bool tafseerOnly = false,
   }) {
     return _dataSource.searchQuranAndTafseerFts(query, tafseerOnly: tafseerOnly);
+  }
+
+  Future<List<MutashabihEntry>> getMutashabihatForAyah(
+    int surahNumber,
+    int ayahNumber,
+  ) {
+    return _dataSource.getMutashabihatForAyah(surahNumber, ayahNumber);
+  }
+
+  Future<List<MutashabihEntry>> getMutashabihatList({
+    int? surahNumber,
+    String? query,
+    int limit = 80,
+  }) {
+    return _dataSource.getMutashabihatList(
+      surahNumber: surahNumber,
+      query: query,
+      limit: limit,
+    );
+  }
+
+  Future<List<MutashabihEntry>> getRandomMutashabihatForQuiz({int limit = 20}) {
+    return _dataSource.getRandomMutashabihatForQuiz(limit: limit);
   }
 }

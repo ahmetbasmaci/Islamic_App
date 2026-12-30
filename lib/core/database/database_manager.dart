@@ -9,7 +9,7 @@ import 'i_database_manager.dart';
 import 'tables/tables.dart';
 
 class DatabaseManager implements IDatabaseManager {
-  static const int _databaseVersion = 2;
+  static const int _databaseVersion = 3;
   static const String _databaseName = "zad-almumin.db";
   static Database? _database;
   static const String _databaseNotOpenErrorMessage = 'Error: Database is not open !!!';
@@ -31,6 +31,7 @@ class DatabaseManager implements IDatabaseManager {
         await onCreate(db, version, HadithFavoriteTable.onCreateString);
         await onCreate(db, version, AzkarFavoriteTable.onCreateString);
         await onCreate(db, version, AllahNamesFavoriteTable.onCreateString);
+        await onCreate(db, version, TadabburNoteTable.onCreateString);
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
         //? Add new table upgrade here
@@ -39,6 +40,7 @@ class DatabaseManager implements IDatabaseManager {
         await onUpgrade(db, oldVersion, newVersion, AzkarFavoriteTable.tableName, AzkarFavoriteTable.onCreateString);
         await onUpgrade(
             db, oldVersion, newVersion, AllahNamesFavoriteTable.tableName, AllahNamesFavoriteTable.onCreateString);
+        await onUpgrade(db, oldVersion, newVersion, TadabburNoteTable.tableName, TadabburNoteTable.onCreateString);
       },
       version: _databaseVersion,
     );

@@ -186,6 +186,7 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
           prev.paperTheme != curr.paperTheme ||
           prev.largeTextMode != curr.largeTextMode ||
           prev.showDiffsWithCounterpart != curr.showDiffsWithCounterpart ||
+          prev.showTajweedColors != curr.showTajweedColors ||
           prev.memorizationMode != curr.memorizationMode ||
           prev.revealedMemorizationKeys != curr.revealedMemorizationKeys,
       builder: (context, qiraatState) {
@@ -593,6 +594,9 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final hasSelectionOnPage = selectedAyah.page == widget.page;
     final hasMarked = markedKeys.isNotEmpty;
     final isShortLine = line.isCentered || (isSurahClosingLine && line.words.length <= 4);
+    final ayahBoundsMap = qiraatState.isMemorizationActive
+        ? layout.ayahWordIndexBounds
+        : const <String, ({int minIdx, int maxIdx})>{};
 
     final isDark = qiraatState.paperTheme.effectiveIsDark(systemIsDark: context.isDark);
     final wordWidgets = <Widget>[];
@@ -609,21 +613,51 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
       if (displayText.isEmpty) continue;
       final isMarkedAyah =
           hasMarked && markedKeys.contains('${word.surahNumber}:${word.ayahNumber}');
-      final isMasked = qiraatState.isWordMasked(word);
+      final bounds = ayahBoundsMap['${word.surahNumber}:${word.ayahNumber}'];
+      final isMasked = qiraatState.isWordMasked(word, ayahBounds: bounds);
       final showDiffHighlight = !isMasked &&
           qiraatState.showDiffsWithCounterpart &&
           word.hasDiffBetween(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
+
+      String? nextNonEndText;
+      if (qiraatState.showTajweedColors && !word.isAyahEnd) {
+        for (int k = i + 1; k < line.words.length; k++) {
+          final cand = line.words[k];
+          if (cand.isAyahEnd) break;
+          final t = cand.textFor(qiraatState.activeRiwayah);
+          if (t.isNotEmpty) {
+            nextNonEndText = t;
+            break;
+          }
+        }
+      }
 
       final TextStyle style = word.isAyahEnd
           ? ayahEndStyle
           : (showDiffHighlight ? diffStyle : baseStyle);
 
-      Widget wordWidget = Text(
-        displayText,
-        textDirection: TextDirection.rtl,
-        textScaler: TextScaler.noScaling,
-        style: style,
-      );
+      final useTajweed = qiraatState.showTajweedColors &&
+          !isMasked &&
+          !word.isAyahEnd &&
+          !showDiffHighlight;
+
+      Widget wordWidget = useTajweed
+          ? Text.rich(
+              TajweedColorizer.buildWordSpan(
+                wordText: displayText,
+                nextWordText: nextNonEndText,
+                baseStyle: style,
+                isDark: isDark,
+              ),
+              textDirection: TextDirection.rtl,
+              textScaler: TextScaler.noScaling,
+            )
+          : Text(
+              displayText,
+              textDirection: TextDirection.rtl,
+              textScaler: TextScaler.noScaling,
+              style: style,
+            );
 
       if (isMasked) {
         final maskFill = context.themeColors.primary.withValues(
@@ -827,20 +861,42 @@ class _Mushaf15LinePageState extends State<Mushaf15LinePage> {
     final blocks = <Widget>[];
     final currentAyahWords = <MushafWord>[];
 
+    final ayahBoundsMap = qiraatState.isMemorizationActive
+        ? layout.ayahWordIndexBounds
+        : const <String, ({int minIdx, int maxIdx})>{};
+
     void flushAyah() {
       if (currentAyahWords.isEmpty) return;
       final firstWord = currentAyahWords.first;
       final isSelected = quranState.selectedAyah.page == widget.page &&
           quranState.selectedAyah.surahNumber == firstWord.surahNumber &&
           quranState.selectedAyah.number == firstWord.ayahNumber;
+      final bounds = ayahBoundsMap['${firstWord.surahNumber}:${firstWord.ayahNumber}'];
       final spans = <InlineSpan>[];
-      for (final w in currentAyahWords) {
+      for (int wi = 0; wi < currentAyahWords.length; wi++) {
+        final w = currentAyahWords[wi];
         final txt = w.textFor(qiraatState.activeRiwayah);
         if (txt.isEmpty) continue;
-        final masked = qiraatState.isWordMasked(w);
+        final masked = qiraatState.isWordMasked(w, ayahBounds: bounds);
         final isDiff = !masked &&
             qiraatState.showDiffsWithCounterpart &&
             w.hasDiffBetween(qiraatState.activeRiwayah, qiraatState.compareRiwayah);
+        if (qiraatState.showTajweedColors && !masked && !w.isAyahEnd && !isDiff) {
+          String? nextTxt;
+          if (wi + 1 < currentAyahWords.length && !currentAyahWords[wi + 1].isAyahEnd) {
+            nextTxt = currentAyahWords[wi + 1].textFor(qiraatState.activeRiwayah);
+          }
+          spans.add(
+            TajweedColorizer.buildWordSpan(
+              wordText: txt,
+              nextWordText: nextTxt,
+              baseStyle: baseStyle,
+              isDark: effectiveIsDark,
+              trailingText: ' ',
+            ),
+          );
+          continue;
+        }
         spans.add(
           TextSpan(
             text: '$txt ',

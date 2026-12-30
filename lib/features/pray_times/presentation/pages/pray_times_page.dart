@@ -232,6 +232,56 @@ class _PrayTimesPageState extends State<PrayTimesPage> with WidgetsBindingObserv
                     ),
                     const SizedBox(height: 16),
                     Text(
+                      sheetStrings.prayerCalcLocationSectionLabel,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                        color: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: primary.withValues(alpha: context.isDark ? 0.14 : 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: primary.withValues(alpha: 0.25)),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            cubit.selectedManualCity != null
+                                ? Icons.location_city_rounded
+                                : Icons.my_location_rounded,
+                            size: 18,
+                            color: primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              cubit.selectedManualCity != null
+                                  ? cubit.selectedManualCity!.localizedName(context.localeCode)
+                                  : sheetStrings.prayerLocationGpsLabel,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              _openCityPicker();
+                            },
+                            child: Text(sheetStrings.prayerCalcChangeLocationAction),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
                       sheetStrings.prayerCalcMethodLabel,
                       style: TextStyle(
                         fontWeight: FontWeight.w700,

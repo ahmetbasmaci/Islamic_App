@@ -9,46 +9,132 @@ import 'package:zad_almumin/core/widget/animations/app_motion.dart';
 import 'package:zad_almumin/core/widget/app_scaffold.dart';
 import 'package:zad_almumin/core/widget/progress_indicator/app_circular_progress_indicator.dart';
 import '../../quran_questions.dart';
+import '../widgets/mutashabihat_quiz_view.dart';
 
-class QuranQuestionsPage extends StatelessWidget {
+class QuranQuestionsPage extends StatefulWidget {
   const QuranQuestionsPage({super.key});
+
+  @override
+  State<QuranQuestionsPage> createState() => _QuranQuestionsPageState();
+}
+
+class _QuranQuestionsPageState extends State<QuranQuestionsPage> {
+  int _activeTab = 0; // 0 = Verse Locations, 1 = Mutashabihat Quiz
 
   @override
   Widget build(BuildContext context) {
     final s = AppStrings.of(context);
+    final surface = AppThemes.cardSurface(context.theme.brightness);
+    final border = AppThemes.hairlineBorder(context.theme.brightness);
+    final primary = context.themeColors.primary;
+    final onBg = context.themeColors.onBackground;
+
     return AppScaffold(
       title: s.quizTitle,
       usePadding: false,
-      actions: const [QuranQuestionOptionsButton()],
+      actions: _activeTab == 0 ? const [QuranQuestionOptionsButton()] : null,
       body: SafeArea(
         top: false,
-        child: BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
-          builder: (context, state) {
-            if (state.isLoading || state.successQuestionAyah.text.isEmpty) {
-              return const Center(child: AppCircularProgressIndicator());
-            }
-
-            return Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
-              child: Column(
-                children: [
-                  AppFadeSlideIn(
-                    index: 0,
-                    child: _ScoreDashboardBar(state: state),
-                  ),
-                  const SizedBox(height: 10),
-                  _QuizModeQuickToggle(state: state),
-                  const SizedBox(height: 10),
-                  const Expanded(
-                    child: AppFadeSlideIn(
-                      index: 1,
-                      child: QuranQuestionsResultWidgets(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: border),
+                ),
+                child: Row(
+                  children: [
+                    _tabPill(
+                      label: s.quizTabPositions,
+                      selected: _activeTab == 0,
+                      primary: primary,
+                      onBg: onBg,
+                      onTap: () => setState(() => _activeTab = 0),
                     ),
-                  ),
-                ],
+                    _tabPill(
+                      label: s.quizTabMutashabihat,
+                      selected: _activeTab == 1,
+                      primary: primary,
+                      onBg: onBg,
+                      onTap: () => setState(() => _activeTab = 1),
+                    ),
+                  ],
+                ),
               ),
-            );
-          },
+              const SizedBox(height: 10),
+              Expanded(
+                child: _activeTab == 1
+                    ? const MutashabihatQuizView()
+                    : BlocBuilder<QuranQuestionsCubit, QuranQuestionsState>(
+                        builder: (context, state) {
+                          if (state.isLoading ||
+                              state.successQuestionAyah.text.isEmpty) {
+                            return const Center(
+                              child: AppCircularProgressIndicator(),
+                            );
+                          }
+
+                          return Column(
+                            children: [
+                              AppFadeSlideIn(
+                                index: 0,
+                                child: _ScoreDashboardBar(state: state),
+                              ),
+                              const SizedBox(height: 10),
+                              _QuizModeQuickToggle(state: state),
+                              const SizedBox(height: 10),
+                              const Expanded(
+                                child: AppFadeSlideIn(
+                                  index: 1,
+                                  child: QuranQuestionsResultWidgets(),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tabPill({
+    required String label,
+    required bool selected,
+    required Color primary,
+    required Color onBg,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected ? primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: selected ? Colors.white : onBg.withValues(alpha: 0.72),
+            ),
+          ),
         ),
       ),
     );
@@ -207,7 +293,9 @@ class _QuizModeQuickToggle extends StatelessWidget {
             onTap: () {
               if (!isFreeMode) {
                 HapticFeedback.selectionClick();
-                context.read<QuranQuestionsCubit>().changeAnswerType(AyahsAnswersType.dropDownMenu);
+                context
+                    .read<QuranQuestionsCubit>()
+                    .changeAnswerType(AyahsAnswersType.dropDownMenu);
               }
             },
           ),
@@ -219,7 +307,9 @@ class _QuizModeQuickToggle extends StatelessWidget {
             onTap: () {
               if (isFreeMode) {
                 HapticFeedback.selectionClick();
-                context.read<QuranQuestionsCubit>().changeAnswerType(AyahsAnswersType.buttons);
+                context
+                    .read<QuranQuestionsCubit>()
+                    .changeAnswerType(AyahsAnswersType.buttons);
               }
             },
           ),

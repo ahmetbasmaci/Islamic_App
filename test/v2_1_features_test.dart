@@ -19,6 +19,7 @@ import 'package:zad_almumin/features/khatmah/presentation/widgets/home_khatmah_c
 import 'package:zad_almumin/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:zad_almumin/features/quran/data/datasources/mushaf_qiraat_data_source.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
+import 'package:zad_almumin/features/quran/domain/entities/mutashabih_entry.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
 import 'package:zad_almumin/features/quran/presentation/cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import 'package:zad_almumin/features/quran/presentation/widgets/mushaf_lines/mushaf_15_line_page.dart';
@@ -141,6 +142,31 @@ class _FakeMushafQiraatDataSource implements IMushafQiraatDataSource {
 
   @override
   Future<void> saveLargeTextMode(bool enabled) async => _largeText = enabled;
+
+  @override
+  bool getSavedShowTajweedColors() => false;
+
+  @override
+  Future<void> saveShowTajweedColors(bool enabled) async {}
+
+  @override
+  Future<List<MutashabihEntry>> getMutashabihatForAyah(
+    int surahNumber,
+    int ayahNumber,
+  ) async =>
+      const [];
+
+  @override
+  Future<List<MutashabihEntry>> getMutashabihatList({
+    int? surahNumber,
+    String? query,
+    int limit = 80,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<MutashabihEntry>> getRandomMutashabihatForQuiz({int limit = 20}) async =>
+      const [];
 }
 
 Widget _wrapWithL10n(Widget child, {String lang = 'ar'}) {

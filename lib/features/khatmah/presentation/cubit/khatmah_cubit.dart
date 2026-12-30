@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/core/services/app_review_service.dart';
+import 'package:zad_almumin/core/services/ios_widget_bridge.dart';
 
 import '../../data/datasources/khatmah_local_data_source.dart';
 import '../../domain/entities/khatmah_plan.dart';
@@ -46,6 +47,12 @@ class KhatmahCubit extends Cubit<KhatmahState> {
     );
     await _dataSource.savePlan(next);
     emit(state.copyWith(plan: next));
+    unawaited(
+      IosWidgetBridge.syncKhatmahUpdate(
+        khatmahPercent: (next.progressPercent * 100).round(),
+        khatmahNextPage: next.nextPageToRead,
+      ),
+    );
   }
 
   Future<void> startPlanByDays({
@@ -110,6 +117,12 @@ class KhatmahCubit extends Cubit<KhatmahState> {
       justCompletedDailyWird: justFinishedWird,
       justCompletedFullKhatmah: completedFull,
     ));
+    unawaited(
+      IosWidgetBridge.syncKhatmahUpdate(
+        khatmahPercent: (next.progressPercent * 100).round(),
+        khatmahNextPage: next.nextPageToRead,
+      ),
+    );
 
     if (justFinishedWird || completedFull) {
       unawaited(
@@ -161,6 +174,12 @@ class KhatmahCubit extends Cubit<KhatmahState> {
     );
     await _dataSource.savePlan(next);
     emit(state.copyWith(plan: next));
+    unawaited(
+      IosWidgetBridge.syncKhatmahUpdate(
+        khatmahPercent: (next.progressPercent * 100).round(),
+        khatmahNextPage: next.nextPageToRead,
+      ),
+    );
   }
 
   Future<void> clearPlan() async {

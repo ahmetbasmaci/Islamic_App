@@ -8,6 +8,7 @@ import 'package:zad_almumin/features/app_developer/app_developer.dart';
 import 'package:zad_almumin/features/favorite/presentation/pages/favorite_page.dart';
 import 'package:zad_almumin/features/hijri_calendar/presentation/pages/hijri_calendar_page.dart';
 import 'package:zad_almumin/features/khatmah/presentation/pages/khatmah_page.dart';
+import 'package:zad_almumin/features/mutashabihat/presentation/pages/mutashabihat_page.dart';
 import 'package:zad_almumin/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:zad_almumin/features/qibla/presentation/pages/qibla_page.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
@@ -15,6 +16,7 @@ import 'package:zad_almumin/features/quran_questions/presentation/pages/quran_qu
 import 'package:zad_almumin/features/shell/presentation/pages/main_shell_page.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/more_page.dart';
 import 'package:zad_almumin/features/shell/presentation/pages/sources_page.dart';
+import 'package:zad_almumin/features/tadabbur/presentation/pages/tadabbur_page.dart';
 import 'package:zad_almumin/features/tafseer/tafseer.dart';
 import 'package:zad_almumin/features/tasbih/presentation/pages/tasbih_page.dart';
 import '../../features/alarm/alarm.dart';
@@ -52,6 +54,8 @@ enum AppRoutes {
   tasbih("/tasbih"),
   hijriCalendar("/hijriCalendar"),
   khatmah("/khatmah"),
+  tadabbur("/tadabbur"),
+  mutashabihat("/mutashabihat"),
   onboarding("/onboarding"),
   ;
 
@@ -312,6 +316,24 @@ GoRouter appRouter = GoRouter(
       pageBuilder: (context, state) => buildAppTransitionPage(
         state: state,
         child: const KhatmahPage(),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.tadabbur.path,
+      name: AppRoutes.tadabbur.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const TadabburPage(),
+      ),
+    ),
+    GoRoute(
+      parentNavigatorKey: AppConstants.navigatorKey,
+      path: AppRoutes.mutashabihat.path,
+      name: AppRoutes.mutashabihat.name,
+      pageBuilder: (context, state) => buildAppTransitionPage(
+        state: state,
+        child: const MutashabihatPage(),
       ),
     ),
     GoRoute(

@@ -12,6 +12,7 @@ import '../../cubit/audio/quran_audio_btn_cubit.dart';
 import '../../cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
 import '../../cubit/quran/quran_cubit.dart';
 import '../../cubit/quran_reader/quran_reader_cubit.dart';
+import 'mushaf_tajweed_legend_sheet.dart';
 
 /// UI/UX Pro Max redesign:
 /// - Minimalist Swiss-clean RTL layout with 8dp rhythm & >=48dp touch targets
@@ -602,6 +603,47 @@ class _MushafRiwayahPickerSheetState extends State<MushafRiwayahPickerSheet> {
               s.mushafLargeTextModeSubtitle,
               style: const TextStyle(fontSize: 12),
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: context.isDark ? Colors.white.withValues(alpha: 0.04) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: AppThemes.hairlineBorder(context.theme.brightness),
+            ),
+          ),
+          child: Column(
+            children: [
+              SwitchListTile(
+                value: state.showTajweedColors,
+                onChanged: (_) {
+                  HapticFeedback.selectionClick();
+                  cubit.toggleShowTajweedColors();
+                },
+                secondary: Icon(Icons.palette_outlined, color: primary),
+                title: Text(
+                  s.tajweedColorsToggleTitle,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  s.tajweedColorsToggleSubtitle,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: TextButton.icon(
+                    onPressed: () => MushafTajweedLegendSheet.show(context),
+                    icon: const Icon(Icons.info_outline_rounded, size: 16),
+                    label: Text(s.tajweedLegendTitle),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],

@@ -44,6 +44,7 @@ class AppStorageKeys {
   static const String prayerOfflineCalendarCache = 'prayerOfflineCalendarCache';
   static const String manualPrayerCity = 'manualPrayerCity';
   static const String mushafLargeTextMode = 'mushafLargeTextMode';
+  static const String showTajweedColors = 'showTajweedColors';
   static String downloadedReaderSurah(int surahNumber, QuranReader reader) =>
       '${reader.translatedName}-${surahNumber.formated3}';
 }

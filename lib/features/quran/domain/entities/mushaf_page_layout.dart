@@ -236,6 +236,29 @@ class MushafPageLayout extends Equatable {
   List<MushafWord> get diffWords =>
       diffWordsForPair(QiraahRiwayah.hafsAsim, QiraahRiwayah.shubahAsim);
 
+  /// Computes `(minWordIndex, maxWordIndex)` per `"surah:ayah"` on this page
+  /// so `MemorizationMaskMode.showFirstWordOnly` and `hideAyahEndings` run in O(1).
+  Map<String, ({int minIdx, int maxIdx})> get ayahWordIndexBounds {
+    final bounds = <String, ({int minIdx, int maxIdx})>{};
+    for (final line in lines) {
+      for (final w in line.words) {
+        if (w.isAyahEnd) continue;
+        final key = '${w.surahNumber}:${w.ayahNumber}';
+        final cur = bounds[key];
+        if (cur == null) {
+          bounds[key] = (minIdx: w.wordIndexInAyah, maxIdx: w.wordIndexInAyah);
+        } else {
+          final nextMin = w.wordIndexInAyah < cur.minIdx ? w.wordIndexInAyah : cur.minIdx;
+          final nextMax = w.wordIndexInAyah > cur.maxIdx ? w.wordIndexInAyah : cur.maxIdx;
+          if (nextMin != cur.minIdx || nextMax != cur.maxIdx) {
+            bounds[key] = (minIdx: nextMin, maxIdx: nextMax);
+          }
+        }
+      }
+    }
+    return bounds;
+  }
+
   @override
   List<Object?> get props => [pageNumber, juz, primarySurahNumber, lines, diffWordsCount];
 }

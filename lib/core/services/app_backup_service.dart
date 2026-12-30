@@ -19,6 +19,7 @@ class BackupPreview {
   final int khatmahPage;
   final int bookmarksCount;
   final int favoritesCount;
+  final int tadabburCount;
 
   const BackupPreview({
     required this.rawJson,
@@ -28,6 +29,7 @@ class BackupPreview {
     required this.khatmahPage,
     required this.bookmarksCount,
     required this.favoritesCount,
+    this.tadabburCount = 0,
   });
 }
 
@@ -38,7 +40,7 @@ class AppBackupService {
   });
 
   static const String appIdentifier = 'zad_almumin';
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   static const List<String> _backedUpStorageKeys = [
     AppStorageKeys.theme,
@@ -53,6 +55,7 @@ class AppBackupService {
     AppStorageKeys.showQiraatDiffs,
     AppStorageKeys.mushafPaperTheme,
     AppStorageKeys.mushafLargeTextMode,
+    AppStorageKeys.showTajweedColors,
     AppStorageKeys.khatmahPlan,
     AppStorageKeys.prayerCalculationMethod,
     AppStorageKeys.prayerMadhab,
@@ -70,6 +73,7 @@ class AppBackupService {
     HadithFavoriteTable.tableName,
     AzkarFavoriteTable.tableName,
     AllahNamesFavoriteTable.tableName,
+    TadabburNoteTable.tableName,
   ];
 
   final ILocalStorage localStorage;
@@ -175,6 +179,7 @@ class AppBackupService {
           : <String, dynamic>{};
       final favoritesMap = <String, List<Map<String, dynamic>>>{};
       int favCount = 0;
+      int tadabburCount = 0;
       if (favoritesRaw is Map) {
         favoritesRaw.forEach((k, v) {
           if (v is List) {
@@ -182,8 +187,13 @@ class AppBackupService {
                 .whereType<Map>()
                 .map((r) => Map<String, dynamic>.from(r))
                 .toList();
-            favoritesMap[k.toString()] = list;
-            favCount += list.length;
+            final tableKey = k.toString();
+            favoritesMap[tableKey] = list;
+            if (tableKey == TadabburNoteTable.tableName) {
+              tadabburCount += list.length;
+            } else {
+              favCount += list.length;
+            }
           }
         });
       }
@@ -207,6 +217,7 @@ class AppBackupService {
         khatmahPage: khatmahPage,
         bookmarksCount: bookmarksCount,
         favoritesCount: favCount,
+        tadabburCount: tadabburCount,
       );
     } catch (_) {
       return null;

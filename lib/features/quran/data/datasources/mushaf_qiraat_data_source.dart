@@ -10,6 +10,7 @@ import '../../../../core/packages/local_storage/local_storage.dart';
 import '../../../../core/utils/resources/app_json_paths.dart';
 import '../../../../core/utils/resources/app_storage_keys.dart';
 import '../../domain/entities/mushaf_page_layout.dart';
+import '../../domain/entities/mutashabih_entry.dart';
 import '../../domain/entities/qiraah_riwayah.dart';
 
 class OfflineTafseerSearchHit {
@@ -72,16 +73,26 @@ abstract class IMushafQiraatDataSource {
   Future<void> savePaperTheme(MushafPaperTheme theme);
   bool getSavedLargeTextMode();
   Future<void> saveLargeTextMode(bool enabled);
+  bool getSavedShowTajweedColors();
+  Future<void> saveShowTajweedColors(bool enabled);
+  Future<List<MutashabihEntry>> getMutashabihatForAyah(int surahNumber, int ayahNumber);
+  Future<List<MutashabihEntry>> getMutashabihatList({
+    int? surahNumber,
+    String? query,
+    int limit = 80,
+  });
+  Future<List<MutashabihEntry>> getRandomMutashabihatForQuiz({int limit = 20});
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v7.db';
+  static const String _dbFileName = 'mushaf_qiraat_v8.db';
   static const List<String> _legacyDbFileNames = [
     'mushaf_qiraat_v2.db',
     'mushaf_qiraat_v3.db',
     'mushaf_qiraat_v4.db',
     'mushaf_qiraat_v5.db',
     'mushaf_qiraat_v6.db',
+    'mushaf_qiraat_v7.db',
   ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(
@@ -679,6 +690,119 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
   @override
   Future<void> saveLargeTextMode(bool enabled) async {
     await _localStorage.write(AppStorageKeys.mushafLargeTextMode, enabled);
+  }
+
+  @override
+  bool getSavedShowTajweedColors() {
+    return _localStorage.read<bool>(AppStorageKeys.showTajweedColors) ?? false;
+  }
+
+  @override
+  Future<void> saveShowTajweedColors(bool enabled) async {
+    await _localStorage.write(AppStorageKeys.showTajweedColors, enabled);
+  }
+
+  @override
+  Future<List<MutashabihEntry>> getMutashabihatForAyah(
+    int surahNumber,
+    int ayahNumber,
+  ) async {
+    try {
+      final db = await _getDatabase();
+      final rows = await db.rawQuery(
+        '''
+        SELECT m.*,
+               sa.name_ar AS surah_a_name,
+               sb.name_ar AS surah_b_name
+        FROM mutashabihat m
+        LEFT JOIN surahs sa ON sa.surah_number = m.surah_a
+        LEFT JOIN surahs sb ON sb.surah_number = m.surah_b
+        WHERE m.surah_a = ? AND m.ayah_a = ?
+        ORDER BY (CASE WHEN m.surah_a != m.surah_b THEN 1 ELSE 0 END) DESC,
+                 m.similarity DESC
+        ''',
+        [surahNumber, ayahNumber],
+      );
+      return rows.map(MutashabihEntry.fromMap).toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<List<MutashabihEntry>> getMutashabihatList({
+    int? surahNumber,
+    String? query,
+    int limit = 80,
+  }) async {
+    try {
+      final db = await _getDatabase();
+      final clauses = <String>['(m.surah_a < m.surah_b OR (m.surah_a = m.surah_b AND m.ayah_a < m.ayah_b))'];
+      final args = <Object?>[];
+
+      if (surahNumber != null && surahNumber > 0) {
+        clauses.add('(m.surah_a = ? OR m.surah_b = ?)');
+        args.add(surahNumber);
+        args.add(surahNumber);
+      }
+
+      final trimmed = query?.trim() ?? '';
+      if (trimmed.isNotEmpty) {
+        final norm = normalizeArabicQuery(trimmed);
+        final pattern = '%${norm.isNotEmpty ? norm : trimmed}%';
+        final rawPattern = '%$trimmed%';
+        clauses.add(
+          '(m.shared_phrase LIKE ? OR sa.name_ar LIKE ? OR sb.name_ar LIKE ? OR m.ayah_a_text LIKE ? OR m.ayah_b_text LIKE ?)',
+        );
+        args.addAll([pattern, rawPattern, rawPattern, rawPattern, rawPattern]);
+      }
+
+      args.add(limit);
+      final rows = await db.rawQuery(
+        '''
+        SELECT m.*,
+               sa.name_ar AS surah_a_name,
+               sb.name_ar AS surah_b_name
+        FROM mutashabihat m
+        LEFT JOIN surahs sa ON sa.surah_number = m.surah_a
+        LEFT JOIN surahs sb ON sb.surah_number = m.surah_b
+        WHERE ${clauses.join(' AND ')}
+        ORDER BY (CASE WHEN m.surah_a != m.surah_b THEN 1 ELSE 0 END) DESC,
+                 m.similarity DESC,
+                 m.surah_a ASC,
+                 m.ayah_a ASC
+        LIMIT ?
+        ''',
+        args,
+      );
+      return rows.map(MutashabihEntry.fromMap).toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  @override
+  Future<List<MutashabihEntry>> getRandomMutashabihatForQuiz({int limit = 20}) async {
+    try {
+      final db = await _getDatabase();
+      final rows = await db.rawQuery(
+        '''
+        SELECT m.*,
+               sa.name_ar AS surah_a_name,
+               sb.name_ar AS surah_b_name
+        FROM mutashabihat m
+        LEFT JOIN surahs sa ON sa.surah_number = m.surah_a
+        LEFT JOIN surahs sb ON sb.surah_number = m.surah_b
+        WHERE m.surah_a != m.surah_b AND m.category != 'exact'
+        ORDER BY RANDOM()
+        LIMIT ?
+        ''',
+        [limit],
+      );
+      return rows.map(MutashabihEntry.fromMap).toList(growable: false);
+    } catch (_) {
+      return const [];
+    }
   }
 
   MushafLineType _parseLineType(String raw) {

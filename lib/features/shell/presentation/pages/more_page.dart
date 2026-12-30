@@ -52,6 +52,20 @@ class MorePage extends StatelessWidget {
                   onTap: () => NavigatorHelper.pushNamed(AppRoutes.khatmah),
                 ),
                 _MoreMenuItem(
+                  title: strings.tadabburTitle,
+                  subtitle: strings.tadabburSubtitle,
+                  icon: Icons.edit_note_rounded,
+                  accent: context.themeColors.primary,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.tadabbur),
+                ),
+                _MoreMenuItem(
+                  title: strings.mutashabihatTitle,
+                  subtitle: strings.mutashabihatSubtitle,
+                  icon: Icons.difference_outlined,
+                  accent: context.themeColors.third,
+                  onTap: () => NavigatorHelper.pushNamed(AppRoutes.mutashabihat),
+                ),
+                _MoreMenuItem(
                   title: strings.qiraatGuideTitle,
                   subtitle: strings.appMoreQiraatSubtitle,
                   icon: Icons.compare_arrows_rounded,

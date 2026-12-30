@@ -68,6 +68,24 @@ class IosWidgetBridge {
     }
   }
 
+  /// Merges Khatmah reading progress directly into the existing iOS App Group
+  /// snapshot without requiring prayer times to recalculate. Safe no-op on
+  /// Android/Web and gracefully ignores missing native extensions.
+  static Future<void> syncKhatmahUpdate({
+    required int khatmahPercent,
+    required int khatmahNextPage,
+  }) async {
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      await _channel.invokeMethod('updateKhatmahProgress', {
+        'khatmahPercent': khatmahPercent.clamp(0, 100),
+        'khatmahNextPage': khatmahNextPage.clamp(1, 604),
+      });
+    } catch (_) {
+      // Safe no-op if native handler or extension isn't attached yet.
+    }
+  }
+
   static String _fmt(Time t) =>
       '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }

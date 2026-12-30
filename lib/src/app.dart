@@ -27,6 +27,7 @@ class App extends StatelessWidget {
         BlocProvider(create: (context) => GetItManager.instance.quranQuestionsCubit),
         BlocProvider(create: (context) => GetItManager.instance.homeQuranCardCubit),
         BlocProvider(create: (context) => GetItManager.instance.khatmahCubit..loadPlan()),
+        BlocProvider(create: (context) => GetItManager.instance.tadabburCubit..loadNotes()),
       ],
       child: _buildChild(),
     );

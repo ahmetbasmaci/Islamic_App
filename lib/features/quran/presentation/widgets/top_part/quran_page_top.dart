@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
-import 'package:zad_almumin/core/helpers/toats_helper.dart';
 import '../../../../../core/utils/resources/resources.dart';
 import '../../../quran.dart';
 
@@ -121,17 +120,9 @@ class _QuranTopHifzToggleButton extends StatelessWidget {
           ),
           onPressed: () {
             HapticFeedback.selectionClick();
-            final cubit = context.read<MushafQiraatCubit>();
-            cubit.cycleMemorizationMode();
-            final next = cubit.state.memorizationMode;
-            if (next != MemorizationMaskMode.off) {
-              context.read<QuranCubit>().hideTopFooterPart();
-            }
-            ToatsHelper.show(
-              next == MemorizationMaskMode.off
-                  ? s.quranHifzToastOff
-                  : s.quranHifzToastHideAllWords,
-            );
+            final currentPage =
+                context.read<QuranCubit>().state.selectedPageInfo.pageNumber;
+            MushafHifzModeSheet.show(context, currentPage: currentPage);
           },
         );
       },
