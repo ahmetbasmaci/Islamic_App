@@ -75,6 +75,7 @@ class GetItManager {
   ILocationDetector get locationDetector => _sl<ILocationDetector>();
   ILocalStorage get localStorage => _sl<ILocalStorage>();
   IDatabaseManager get databaseManager => _sl<IDatabaseManager>();
+  IMushafQiraatDataSource get mushafQiraatDataSource => _sl<IMushafQiraatDataSource>();
   IAudioPlayer get audioPlayer => _sl<IAudioPlayer>();
   IFilesService get filesService => _sl<IFilesService>();
   DownloadReaderSurahUseCase get downloadReaderSurahUseCase => _sl<DownloadReaderSurahUseCase>();
@@ -159,7 +160,6 @@ class GetItManager {
     );
     _sl.registerLazySingleton<IHomeCardGetRandomHadithDataSource>(
       () => HomeCardGetRandomHadithDataSource(
-        jsonService: _sl(),
         mushafQiraatDataSource: _sl(),
       ),
     );
@@ -207,10 +207,10 @@ class GetItManager {
   Future _initAzkar() async {
 //!DataSource
     _sl.registerLazySingleton<IZikrCardGetZikrDataSource>(() => ZikrCardGetZikrDataSource(
-          jsonService: _sl(),
+          mushafQiraatDataSource: _sl(),
         ));
     _sl.registerLazySingleton<IZikrCardGetAllahNamesDataSource>(() => ZikrCardGetAllahNamesDataSource(
-          jsonService: _sl(),
+          mushafQiraatDataSource: _sl(),
         ));
 
     //!Repository
@@ -289,7 +289,7 @@ class GetItManager {
     _sl.registerLazySingleton<IQuranDataDataSource>(
       () => QuranDataDataSource(
         localStorage: _sl(),
-        jsonService: _sl(),
+        mushafQiraatDataSource: _sl(),
         fileService: _sl(),
       ),
     );
@@ -376,7 +376,7 @@ class GetItManager {
   Future _initTafseer() async {
 //!DataSource
     _sl.registerLazySingleton<ITafseerManagertaSource>(() => TafseerManagerDataSource(
-          jsonService: _sl(),
+          mushafQiraatDataSource: _sl(),
           filesService: _sl(),
         ));
     _sl.registerLazySingleton<ITafseerDownloaderDataSource>(() => TafseerDownloaderDataSource(
@@ -459,7 +459,9 @@ class GetItManager {
   void _initQuranQuestionsSync() {
     //!DataSource
     _sl.registerLazySingleton<IQuranQuestionGetRandomPageStartAyahDataSource>(
-      () => QuranQuestionGetRandomPageStartAyahDataSource(jsonService: _sl()),
+      () => QuranQuestionGetRandomPageStartAyahDataSource(
+        mushafQiraatDataSource: _sl(),
+      ),
     );
 
     _sl.registerLazySingleton<IQuranQuestionSaveToDbDataSource>(

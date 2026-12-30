@@ -1,7 +1,7 @@
-import '../../../../core/services/json_service.dart';
-import '../../../../core/utils/resources/app_json_paths.dart';
+import 'dart:convert';
 
 import '../../../../core/utils/enums/enums.dart';
+import '../../../quran/data/datasources/mushaf_qiraat_data_source.dart';
 import '../../azkar.dart';
 
 abstract class IZikrCardGetZikrDataSource {
@@ -9,35 +9,40 @@ abstract class IZikrCardGetZikrDataSource {
 }
 
 class ZikrCardGetZikrDataSource implements IZikrCardGetZikrDataSource {
-  IJsonService jsonService;
+  final IMushafQiraatDataSource mushafQiraatDataSource;
 
-  ZikrCardGetZikrDataSource({required this.jsonService});
-  List<dynamic> allAzkars = [];
+  ZikrCardGetZikrDataSource({required this.mushafQiraatDataSource});
+
+  final Map<String, List<ZikrCardModel>> _cache = {};
+
   @override
   Future<List<ZikrCardModel>> getAllZikrModels(ZikrCategories zikrCategory) async {
-    if (allAzkars.isEmpty) await _loadAllAzkars();
-    List<ZikrCardModel> result = await _loadZikrDataList(zikrCategory);
+    final key = zikrCategory.name;
+    final cached = _cache[key];
+    if (cached != null) return cached;
 
-    return result;
-  }
-
-  Future<void> _loadAllAzkars() async {
-    var data = await jsonService.readJson(AppJsonPaths.allAzkarPath);
-    allAzkars = data['allAzkar'];
-  }
-
-  Future<List<ZikrCardModel>> _loadZikrDataList(ZikrCategories zikrCategory) async {
-    List<ZikrCardModel> result = [];
-
-    for (var element in allAzkars) {
-      if (element['zikrCategory'] == zikrCategory.name) {
-        var azkarList = element['azkarList'];
-        for (var model in azkarList) {
-          result.add(ZikrCardModel.fromJson(model));
-        }
-        break;
+    final rows = await mushafQiraatDataSource.getAzkarRowsByCategory(key);
+    final result = rows.map((row) {
+      final listRaw = (row['list_json'] as String?) ?? '[]';
+      List<dynamic> decodedList = const [];
+      if (listRaw.isNotEmpty && listRaw != '[]') {
+        try {
+          final parsed = jsonDecode(listRaw);
+          if (parsed is List) decodedList = parsed;
+        } catch (_) {}
       }
-    }
+      return ZikrCardModel(
+        id: (row['id'] as num?)?.toInt() ?? 0,
+        title: (row['title'] as String?) ?? '',
+        content: (row['content'] as String?) ?? '',
+        description: (row['description'] as String?) ?? '',
+        count: (row['count'] as num?)?.toInt() ?? 1,
+        haveList: (row['have_list'] as num?)?.toInt() == 1,
+        list: decodedList,
+      );
+    }).toList(growable: false);
+
+    _cache[key] = result;
     return result;
   }
 }

@@ -26,6 +26,8 @@ abstract class IAudioPlayer {
     bool loopSingleAyah = false,
     Duration? initialPosition,
     double? initialSeekRatio,
+    Duration? clipStart,
+    Duration? clipEnd,
     List<AyahTimingSegment>? ayahTimings,
     List<Ayah>? timingAyahs,
   });
@@ -170,10 +172,15 @@ class AudioPlayer implements IAudioPlayer {
     bool loopSingleAyah = false,
     Duration? initialPosition,
     double? initialSeekRatio,
+    Duration? clipStart,
+    Duration? clipEnd,
     List<AyahTimingSegment>? ayahTimings,
     List<Ayah>? timingAyahs,
   }) async {
-    final hasExplicitJump = initialPosition != null || initialSeekRatio != null;
+    final hasExplicitJump = initialPosition != null ||
+        initialSeekRatio != null ||
+        clipStart != null ||
+        clipEnd != null;
     if (audioPlayerType == AudioPlayerType.playingMultible &&
         _isSamePlaylist(audioFiles) &&
         !hasExplicitJump) {
@@ -188,6 +195,8 @@ class AudioPlayer implements IAudioPlayer {
       loopSingleAyah: loopSingleAyah,
       initialPosition: initialPosition,
       initialSeekRatio: initialSeekRatio,
+      clipStart: clipStart,
+      clipEnd: clipEnd,
       ayahTimings: ayahTimings,
       timingAyahs: timingAyahs,
     );
@@ -201,6 +210,8 @@ class AudioPlayer implements IAudioPlayer {
     bool loopSingleAyah = false,
     Duration? initialPosition,
     double? initialSeekRatio,
+    Duration? clipStart,
+    Duration? clipEnd,
     List<AyahTimingSegment>? ayahTimings,
     List<Ayah>? timingAyahs,
   }) async {
@@ -209,10 +220,15 @@ class AudioPlayer implements IAudioPlayer {
     }
 
     final player = await _ensurePlayer();
-    final hasExplicitJump = initialPosition != null || initialSeekRatio != null;
+    final isClipped = clipStart != null && clipEnd != null && clipEnd > clipStart;
+    final hasExplicitJump = initialPosition != null ||
+        initialSeekRatio != null ||
+        clipStart != null ||
+        clipEnd != null;
 
     // Fast in-place seek if the exact same full-surah track is already loaded!
-    if ((audioPlayerType == AudioPlayerType.playingMultible ||
+    if (!isClipped &&
+        (audioPlayerType == AudioPlayerType.playingMultible ||
             audioPlayerType == AudioPlayerType.multiblePaused) &&
         _isSamePlaylist(audioFiles) &&
         audioFiles.length == 1 &&
@@ -237,11 +253,13 @@ class AudioPlayer implements IAudioPlayer {
 
     await stopAudio();
     _currentPlaylistFiles = List<AudioFile>.from(audioFiles);
-    _activeTimings = ayahTimings ?? const [];
-    _activeTimingAyahByNum = {
-      if (timingAyahs != null)
-        for (final a in timingAyahs) a.number: a,
-    };
+    _activeTimings = isClipped ? const [] : (ayahTimings ?? const []);
+    _activeTimingAyahByNum = isClipped
+        ? const {}
+        : {
+            if (timingAyahs != null)
+              for (final a in timingAyahs) a.number: a,
+          };
 
     final safeStartIndex = startIndex.clamp(0, _currentPlaylistFiles.length - 1);
     _lastTrackedIndex = safeStartIndex;
@@ -249,7 +267,12 @@ class AudioPlayer implements IAudioPlayer {
 
     final sources = List<just_audio.AudioSource>.generate(
       _currentPlaylistFiles.length,
-      (i) => _buildAudioSource(_currentPlaylistFiles[i], i),
+      (i) => _buildAudioSource(
+        _currentPlaylistFiles[i],
+        i,
+        clipStart: isClipped ? clipStart : null,
+        clipEnd: isClipped ? clipEnd : null,
+      ),
     );
 
     final loopMode = loopSingleAyah
@@ -260,15 +283,18 @@ class AudioPlayer implements IAudioPlayer {
     await player.setAudioSources(
       sources,
       initialIndex: safeStartIndex,
-      initialPosition: initialPosition ?? Duration.zero,
+      initialPosition: isClipped ? Duration.zero : (initialPosition ?? Duration.zero),
     );
 
-    if (initialPosition != null && initialPosition > Duration.zero) {
+    if (!isClipped && initialPosition != null && initialPosition > Duration.zero) {
       _lastTimedAyahNum = Mp3QuranTimingService.findAyahAtPositionMs(
         _activeTimings,
         initialPosition.inMilliseconds,
       );
-    } else if (initialSeekRatio != null && initialSeekRatio > 0.01 && initialSeekRatio < 0.98) {
+    } else if (!isClipped &&
+        initialSeekRatio != null &&
+        initialSeekRatio > 0.01 &&
+        initialSeekRatio < 0.98) {
       final duration = player.duration ??
           await player.durationStream
               .firstWhere((d) => d != null && d > Duration.zero)
@@ -279,8 +305,20 @@ class AudioPlayer implements IAudioPlayer {
       }
     }
 
-    // Live exact-millisecond ayah tracking for unified full-surah MP3 playback
-    if (_activeTimings.isNotEmpty && _activeTimingAyahByNum.isNotEmpty) {
+    // Optional strict end-stop guard when clipEnd is passed without clipStart
+    if (!isClipped && clipEnd != null) {
+      _timingPosSub = player.positionStream.listen((pos) {
+        if (audioPlayerType != AudioPlayerType.playingMultible) return;
+        if (pos >= clipEnd) {
+          audioPlayerType = AudioPlayerType.none;
+          unawaited(player.stop());
+          final lastFile = _currentPlaylistFiles.isNotEmpty ? _currentPlaylistFiles.first : null;
+          if (lastFile?.extra != null) {
+            onComplate(Ayah.fromJson(lastFile!.extra), true);
+          }
+        }
+      });
+    } else if (_activeTimings.isNotEmpty && _activeTimingAyahByNum.isNotEmpty) {
       _lastTimedAyahNum ??= _activeTimings.first.ayahNumber;
       _timingPosSub = player.positionStream.listen((pos) {
         if (audioPlayerType != AudioPlayerType.playingMultible) return;
@@ -482,19 +520,34 @@ class AudioPlayer implements IAudioPlayer {
     }
   }
 
-  just_audio.AudioSource _buildAudioSource(AudioFile file, int index) {
+  just_audio.AudioSource _buildAudioSource(
+    AudioFile file,
+    int index, {
+    Duration? clipStart,
+    Duration? clipEnd,
+  }) {
     final defaultTitle = _safeLocalized((s) => s.quran, 'Quran');
     final defaultAppName = _safeLocalized((s) => s.appName, 'Zad-Almumin');
     final mediaTag = MediaItem(
-      id: '${file.path}#$index',
+      id: clipStart != null && clipEnd != null
+          ? '${file.path}#$index@${clipStart.inMilliseconds}-${clipEnd.inMilliseconds}'
+          : '${file.path}#$index',
       title: file.metasTitle.isNotEmpty ? file.metasTitle : defaultTitle,
       artist: file.metasArtist.isNotEmpty ? file.metasArtist : defaultAppName,
       album: file.metasAlbum.isNotEmpty ? file.metasAlbum : defaultAppName,
     );
-    if (file.path.startsWith('http://') || file.path.startsWith('https://')) {
-      return just_audio.AudioSource.uri(Uri.parse(file.path), tag: mediaTag);
+    final uriSource = (file.path.startsWith('http://') || file.path.startsWith('https://'))
+        ? just_audio.AudioSource.uri(Uri.parse(file.path), tag: mediaTag)
+        : just_audio.AudioSource.file(file.path, tag: mediaTag);
+    if (clipStart != null && clipEnd != null && clipEnd > clipStart) {
+      return just_audio.ClippingAudioSource(
+        start: clipStart,
+        end: clipEnd,
+        child: uriSource,
+        tag: mediaTag,
+      );
     }
-    return just_audio.AudioSource.file(file.path, tag: mediaTag);
+    return uriSource;
   }
 
   Future<void> _cancelSubscriptions() async {

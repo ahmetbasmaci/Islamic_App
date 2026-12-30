@@ -15,13 +15,11 @@ import 'package:zad_almumin/core/services/prayer_bar_helper.dart';
 import 'package:zad_almumin/core/utils/api/adhan/adhan_api.dart';
 import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
-import 'package:zad_almumin/core/utils/resources/app_json_paths.dart';
 import 'package:zad_almumin/features/pray_times/data/models/praies_in_day_model.dart';
 import 'package:zad_almumin/features/pray_times/data/models/time.dart';
 import 'package:zad_almumin/features/qiraat_guide/qiraat_guide.dart';
 import 'package:zad_almumin/features/quran/data/datasources/mushaf_qiraat_data_source.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
-import 'package:zad_almumin/features/quran/data/models/surah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
 import 'package:zad_almumin/features/quran/presentation/cubit/mushaf_qiraat/mushaf_qiraat_cubit.dart';
@@ -62,23 +60,22 @@ void main() {
       expect(ayahMap.haveSajda, isTrue);
     });
 
-    test('All 114 surahs and first-ayahs JSON assets parse cleanly', () {
-      final rawQuran = File(AppJsonPaths.allQuranPath).readAsStringSync();
-      final surahList = json.decode(rawQuran) as List<dynamic>;
-      final surahs = surahList.map((e) => Surah.fromJson(e)).toList();
-      expect(surahs.length, 114);
-      final sajdaCount = surahs.expand((s) => s.ayahs).where((a) => a.haveSajda).length;
-      expect(sajdaCount, greaterThanOrEqualTo(14));
-
-      final rawFirstAyahs = File(AppJsonPaths.firstAyahsFromEachPage).readAsStringSync();
-      final juzList = json.decode(rawFirstAyahs) as List<dynamic>;
-      expect(juzList.length, 30);
-      for (final juz in juzList) {
-        for (final ayahJson in juz as List<dynamic>) {
-          final parsed = Ayah.fromJson(ayahJson);
-          expect(parsed.page, greaterThan(0));
-        }
-      }
+    test('All 114 surahs and 604 page-first-ayahs in unified SQLite parse cleanly', () async {
+      final res = await Process.run('python', [
+        '-c',
+        "import sqlite3, json; c=sqlite3.connect('assets/database/quran/mushaf_qiraat.db'); "
+            "surahs=c.execute('SELECT COUNT(DISTINCT surah_number) FROM quran_ayahs').fetchone()[0]; "
+            "sajdas=c.execute('SELECT COUNT(*) FROM quran_ayahs WHERE have_sajda=1').fetchone()[0]; "
+            "juzs=c.execute('SELECT COUNT(DISTINCT juz) FROM page_first_ayahs').fetchone()[0]; "
+            "bad=c.execute('SELECT COUNT(*) FROM page_first_ayahs WHERE page<=0').fetchone()[0]; "
+            "print(json.dumps({'surahs': surahs, 'sajdas': sajdas, 'juzs': juzs, 'bad': bad}))",
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      final data = json.decode(res.stdout.toString().trim()) as Map<String, dynamic>;
+      expect(data['surahs'], 114);
+      expect(data['sajdas'] as int, greaterThanOrEqualTo(14));
+      expect(data['juzs'], 30);
+      expect(data['bad'], 0);
     });
 
     test('AyahApi builds valid HTTPS URLs without double slashes', () {
@@ -387,12 +384,20 @@ void main() {
       expect(LocalNotificationScheduler.whiteDaysFastingHadiths.length, greaterThanOrEqualTo(8));
     });
 
-    test('Hadith, Azkar JSON assets & notifications contain zero modern Al-Albani/Salafi grading tags', () {
+    test('Hadith, Azkar SQLite tables & notifications contain zero modern Al-Albani/Salafi grading tags', () async {
+      final res = await Process.run('python', [
+        '-c',
+        "import sqlite3, json, re; c=sqlite3.connect('assets/database/quran/mushaf_qiraat.db'); "
+            "az=' '.join(' '.join(str(x or '') for x in r) for r in c.execute('SELECT title, content, description, reference, list_json FROM azkar')); "
+            "hd=' '.join(' '.join(str(x or '') for x in r) for r in c.execute('SELECT book_name, chapter_name, sanad, text FROM hadiths')); "
+            "banned=re.compile(r'ألباني|الباني|الألباني|الالباني|ابن باز|بن باز|عثيمين|العثيمين|الفوزان'); "
+            "print(json.dumps({'az_bad': bool(banned.search(az)), 'hd_bad': bool(banned.search(hd))}))",
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      final check = json.decode(res.stdout.toString().trim()) as Map<String, dynamic>;
       final banned = RegExp(r'ألباني|الباني|الألباني|الالباني|ابن باز|بن باز|عثيمين|العثيمين|الفوزان');
-      final azkarText = File('assets/database/azkar/allazkar.json').readAsStringSync();
-      final hadithText = File('assets/database/hadith/allHadith.json').readAsStringSync();
-      expect(banned.hasMatch(azkarText), isFalse);
-      expect(banned.hasMatch(hadithText), isFalse);
+      expect(check['az_bad'], isFalse);
+      expect(check['hd_bad'], isFalse);
       for (final pool in [
         LocalNotificationScheduler.dailyQuranVirtueHadiths,
         LocalNotificationScheduler.mondayThursdayFastingHadiths,
@@ -403,26 +408,20 @@ void main() {
       }
     });
 
-    test('first_ayahs_from_each_page.json maps all 604 pages to authentic Madinah Juz & Surahs', () {
-      final raw = json.decode(
-        File('assets/database/quran/first_ayahs_from_each_page.json').readAsStringSync(),
-      ) as List<dynamic>;
-      expect(raw.length, 30);
-      final totalPages = raw.fold<int>(0, (sum, juz) => sum + (juz as List).length);
-      expect(totalPages, 604);
-
-      // Regression: Juz 5 Page 4 MUST be Surah An-Nisa (surahNumber == 4), NOT Al-Baqarah!
-      final juz5Page4 = (raw[4] as List)[3] as Map<String, dynamic>;
-      expect(juz5Page4['juz'], 5);
-      expect(juz5Page4['page'], 4);
-      expect(juz5Page4['surahNumber'], 4);
-
-      // Juz 1 Page 5 MUST be Al-Baqarah ayah 25
-      final juz1Page5 = (raw[0] as List)[4] as Map<String, dynamic>;
-      expect(juz1Page5['juz'], 1);
-      expect(juz1Page5['page'], 5);
-      expect(juz1Page5['surahNumber'], 2);
-      expect(juz1Page5['numberInSurah'], 25);
+    test('page_first_ayahs table maps all 604 pages to authentic Madinah Juz & Surahs', () async {
+      final res = await Process.run('python', [
+        '-c',
+        "import sqlite3, json; c=sqlite3.connect('assets/database/quran/mushaf_qiraat.db'); "
+            "total=c.execute('SELECT COUNT(*) FROM page_first_ayahs').fetchone()[0]; "
+            "j5p4=c.execute('SELECT juz, page, surah_number FROM page_first_ayahs WHERE juz=5 AND page=4').fetchone(); "
+            "j1p5=c.execute('SELECT juz, page, surah_number, ayah_number FROM page_first_ayahs WHERE juz=1 AND page=5').fetchone(); "
+            "print(json.dumps({'total': total, 'j5p4': j5p4, 'j1p5': j1p5}))",
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      final data = json.decode(res.stdout.toString().trim()) as Map<String, dynamic>;
+      expect(data['total'], 604);
+      expect(data['j5p4'], [5, 4, 4]);
+      expect(data['j1p5'], [1, 5, 2, 25]);
     });
 
     test('Mp3QuranTimingService provides unified full-surah URLs & exact ayah lookup for Hafs and Shubah', () {
@@ -471,26 +470,37 @@ void main() {
       }
     });
 
-    test('Unused legacy JSON assets have been removed', () {
+    test('All redundant legacy JSON assets have been deleted in favor of unified SQLite', () {
       expect(File('assets/database/quran/readers_url.json').existsSync(), isFalse);
       expect(File('assets/database/tafseer/tafseers_manager_all.json').existsSync(), isFalse);
+      expect(File('assets/database/quran/allQuran.json').existsSync(), isFalse);
+      expect(File('assets/database/hadith/allHadith.json').existsSync(), isFalse);
+      expect(File('assets/database/quran/first_ayahs_from_each_page.json').existsSync(), isFalse);
+      expect(File('assets/database/azkar/allazkar.json').existsSync(), isFalse);
+      expect(File('assets/database/azkar/allahNames.json').existsSync(), isFalse);
+      expect(File('assets/database/tafseer/tafseers_manager.json').existsSync(), isFalse);
+      expect(File('assets/database/quran/kufi_to_madani_ayah_map.json').existsSync(), isFalse);
+      expect(File('assets/database/quran/yasser_salama_hadr_timings.json').existsSync(), isFalse);
     });
 
-    test('Yasser Salama (Hadr) bundled timings asset covers all 114 surahs cleanly', () {
+    test('Yasser Salama (Hadr) timings blob inside SQLite covers all 114 surahs cleanly', () async {
       expect(Mp3QuranTimingService.hasExactAyahTiming(QuranReader.yaserAlsalamahHadr), isTrue);
       expect(
         Mp3QuranTimingService.surahMp3Url(QuranReader.yaserAlsalamahHadr, 1),
         'https://media.way2quran.com/yasser-salama/hafs-an-asim/hadr/001.mp3',
       );
-      final raw = json.decode(
-        File('assets/database/quran/yasser_salama_hadr_timings.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
-      final surahs = raw['surahs'] as Map<String, dynamic>;
-      expect(surahs.length, 114);
-      final s1 = surahs['1'] as List<dynamic>;
-      expect(s1.length, 7);
-      final s99 = surahs['99'] as List<dynamic>;
-      expect(s99.length, greaterThanOrEqualTo(8));
+      final res = await Process.run('python', [
+        '-c',
+        "import sqlite3, json; c=sqlite3.connect('assets/database/quran/mushaf_qiraat.db'); "
+            "raw=c.execute(\"SELECT json_value FROM app_json_blobs WHERE key='yasser_salama_hadr_timings'\").fetchone()[0]; "
+            "s=json.loads(raw)['surahs']; "
+            "print(json.dumps({'count': len(s), 's1': len(s['1']), 's99': len(s['99'])}))",
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      final data = json.decode(res.stdout.toString().trim()) as Map<String, dynamic>;
+      expect(data['count'], 114);
+      expect(data['s1'], 7);
+      expect(data['s99'] as int, greaterThanOrEqualTo(8));
     });
 
     test('IAudioPlayer speed presets stay strictly within 1.0x to 1.5x', () {
@@ -585,50 +595,36 @@ void main() {
       expect(url, contains('school=1'));
     });
 
-    test('allQuran.json & first_ayahs_from_each_page.json maintain 604-page & 6236-ayah monotonic integrity', () {
-      final surahs = json.decode(
-        File('assets/database/quran/allQuran.json').readAsStringSync(),
-      ) as List<dynamic>;
-      expect(surahs.length, 114);
-
-      int totalAyahs = 0;
-      int prevPage = 0;
-      final pagesSeen = <int>{};
-      for (final rawSurah in surahs) {
-        final sMap = rawSurah as Map<String, dynamic>;
-        final sNum = sMap['number'] as int;
-        final ayahs = sMap['ayahs'] as List<dynamic>;
-        int prevAyahNo = -1;
-        for (final rawAyah in ayahs) {
-          final aMap = rawAyah as Map<String, dynamic>;
-          final aNum = aMap['numberInSurah'] as int;
-          final page = aMap['page'] as int;
-          expect(aNum, greaterThan(prevAyahNo), reason: 'Non-monotonic ayah in surah $sNum');
-          prevAyahNo = aNum;
-          if (aNum == 0) continue; // Basmalah separator
-          totalAyahs++;
-          expect(
-            page,
-            greaterThanOrEqualTo(prevPage),
-            reason: 'Backward page jump at $sNum:$aNum ($page < $prevPage)',
-          );
-          prevPage = page;
-          pagesSeen.add(page);
-        }
-      }
-      expect(totalAyahs, 6236);
-      expect(pagesSeen.length, 604);
-
-      // Verify Page 593 (Al-Fajr 89:1..23) and Page 594 (Al-Fajr 89:24..30 + Al-Balad 90:1..20)
-      final s88 = (surahs[87] as Map<String, dynamic>)['ayahs'] as List<dynamic>;
-      final a88Last = s88.last as Map<String, dynamic>;
-      expect(a88Last['page'], 592);
-      final s89 = (surahs[88] as Map<String, dynamic>)['ayahs'] as List<dynamic>;
-      final a89_23 = s89.firstWhere((a) => (a as Map)['numberInSurah'] == 23) as Map<String, dynamic>;
-      expect(a89_23['page'], 593);
-      final s90 = (surahs[89] as Map<String, dynamic>)['ayahs'] as List<dynamic>;
-      final a90_20 = s90.last as Map<String, dynamic>;
-      expect(a90_20['page'], 594);
+    test('quran_ayahs SQLite table maintains 604-page & 6236-ayah monotonic integrity', () async {
+      final res = await Process.run('python', [
+        '-c',
+        "import sqlite3, json\n"
+            "c=sqlite3.connect('assets/database/quran/mushaf_qiraat.db')\n"
+            "rows=c.execute('SELECT surah_number, ayah_number, page FROM quran_ayahs ORDER BY id ASC').fetchall()\n"
+            "surahs=len({r[0] for r in rows})\n"
+            "prev_p=0; total=0; pages=set(); prev_s=-1; prev_a=-1; bad=''\n"
+            "for s,a,p in rows:\n"
+            "  if s!=prev_s: prev_s=s; prev_a=-1\n"
+            "  if a<=prev_a: bad=f'non-mono {s}:{a}'; break\n"
+            "  prev_a=a\n"
+            "  if a==0: continue\n"
+            "  total+=1\n"
+            "  if p<prev_p: bad=f'back-page {s}:{a}'; break\n"
+            "  prev_p=p; pages.add(p)\n"
+            "s88=c.execute('SELECT MAX(page) FROM quran_ayahs WHERE surah_number=88').fetchone()[0]\n"
+            "s89_23=c.execute('SELECT page FROM quran_ayahs WHERE surah_number=89 AND ayah_number=23').fetchone()[0]\n"
+            "s90=c.execute('SELECT MAX(page) FROM quran_ayahs WHERE surah_number=90').fetchone()[0]\n"
+            "print(json.dumps({'surahs': surahs, 'total': total, 'pages': len(pages), 'bad': bad, 's88': s88, 's89_23': s89_23, 's90': s90}))",
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      final data = json.decode(res.stdout.toString().trim()) as Map<String, dynamic>;
+      expect(data['bad'], '');
+      expect(data['surahs'], 114);
+      expect(data['total'], 6236);
+      expect(data['pages'], 604);
+      expect(data['s88'], 592);
+      expect(data['s89_23'], 593);
+      expect(data['s90'], 594);
     });
   });
 }

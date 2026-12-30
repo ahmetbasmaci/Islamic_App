@@ -110,6 +110,24 @@ class _FakeMushafQiraatDataSource implements IMushafQiraatDataSource {
   Future<Map<String, Object?>?> getRandomHadithRow() async => null;
 
   @override
+  Future<List<Map<String, Object?>>> getAllQuranAyahRows() async => const [];
+
+  @override
+  Future<List<Map<String, Object?>>> getAllPageFirstAyahRows() async => const [];
+
+  @override
+  Future<List<Map<String, Object?>>> getAzkarRowsByCategory(String category) async => const [];
+
+  @override
+  Future<List<Map<String, Object?>>> getAllahNamesRows() async => const [];
+
+  @override
+  Future<List<Map<String, Object?>>> getTafseersCatalogRows() async => const [];
+
+  @override
+  Future<String?> getJsonBlob(String key) async => null;
+
+  @override
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber) async =>
       const {};
 

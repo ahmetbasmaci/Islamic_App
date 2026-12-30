@@ -67,10 +67,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/icons/
-    - assets/database/azkar/
-    - assets/database/hadith/
     - assets/database/quran/
-    - assets/database/tafseer/
 
   fonts:
     - family: kfgqpcHafs

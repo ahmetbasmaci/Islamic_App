@@ -4,6 +4,8 @@ import 'package:zad_almumin/core/utils/enums/enums.dart';
 
 abstract class IAyahApi {
   String getAyahDownloadUrl(int surahNumber, int ayahNumber, QuranReader quranReader);
+  bool hasSingleAyahStreamUrl(QuranReader quranReader);
+  String getSingleAyahStreamUrl(int surahNumber, int ayahNumber, QuranReader quranReader);
   String getSurahZipDownloadUrl(int surahNumber, QuranReader quranReader);
   String getSurahStreamUrl(int surahNumber, QuranReader quranReader);
 }
@@ -47,6 +49,19 @@ class AyahApi implements IAyahApi {
       QuranReader.shubahAhmadDeeban: 'https://cdn.mp3quran.net/audio/ahmad-deeban/r2/',
       QuranReader.shubahMuftahAlSaltani: 'https://media.way2quran.com/muftah-al-saltani/shubah-an-asim/',
     };
+  }
+
+  @override
+  bool hasSingleAyahStreamUrl(QuranReader quranReader) =>
+      _readersUrls.containsKey(quranReader);
+
+  @override
+  String getSingleAyahStreamUrl(int surahNumber, int ayahNumber, QuranReader quranReader) {
+    final String baseUrl = _readersUrls[quranReader] ?? '';
+    if (baseUrl.isEmpty) {
+      throw Exception('Single-ayah stream url not found for ${quranReader.name}');
+    }
+    return "$baseUrl${surahNumber.formated3}${ayahNumber.formated3}.mp3";
   }
 
   @override

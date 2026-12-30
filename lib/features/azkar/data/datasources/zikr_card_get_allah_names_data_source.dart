@@ -1,5 +1,4 @@
-import '../../../../core/services/json_service.dart';
-import '../../../../core/utils/resources/resources.dart';
+import '../../../quran/data/datasources/mushaf_qiraat_data_source.dart';
 import '../../azkar.dart';
 
 abstract class IZikrCardGetAllahNamesDataSource {
@@ -7,23 +6,25 @@ abstract class IZikrCardGetAllahNamesDataSource {
 }
 
 class ZikrCardGetAllahNamesDataSource implements IZikrCardGetAllahNamesDataSource {
-  IJsonService jsonService;
+  final IMushafQiraatDataSource mushafQiraatDataSource;
 
-  ZikrCardGetAllahNamesDataSource({required this.jsonService});
-  List<AllahNamesCardModel> result = [];
+  ZikrCardGetAllahNamesDataSource({required this.mushafQiraatDataSource});
+
+  List<AllahNamesCardModel> _result = [];
+
   @override
   Future<List<AllahNamesCardModel>> getAllahNamesModels() async {
-    if (result.isEmpty) await _loadAllahNamesDataList();
-
-    return result;
-  }
-
-  Future<void> _loadAllahNamesDataList() async {
-    var data = await jsonService.readJson(AppJsonPaths.allhNamesAzkarPath);
-    List<dynamic> mapList = data['list'];
-
-    for (var model in mapList) {
-      result.add(AllahNamesCardModel.fromJson(model));
-    }
+    if (_result.isNotEmpty) return _result;
+    final rows = await mushafQiraatDataSource.getAllahNamesRows();
+    _result = rows
+        .map(
+          (row) => AllahNamesCardModel(
+            id: (row['id'] as num?)?.toInt() ?? 0,
+            name: (row['name'] as String?) ?? '',
+            content: (row['content'] as String?) ?? '',
+          ),
+        )
+        .toList(growable: false);
+    return _result;
   }
 }

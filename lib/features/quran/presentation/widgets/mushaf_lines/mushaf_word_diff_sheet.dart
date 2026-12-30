@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:zad_almumin/config/local/l10n.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/core/widget/buttons/buttons.dart';
 import 'package:zad_almumin/core/widget/share_card/share_card_models.dart';
 import 'package:zad_almumin/core/widget/share_card/share_card_sheet.dart';
@@ -143,9 +144,13 @@ class _MushafAyahActionSheetState extends State<MushafAyahActionSheet> {
     if (readers.isEmpty) return;
 
     final currentReader = readerCubit.state.selectedQuranReader;
+    final directReader = readers.where((r) =>
+        r == QuranReader.warshAbdulBasit ||
+        r == QuranReader.ibrahimAldosary ||
+        !r.isSurahLevelAudio);
     final reader = currentReader.supportedRiwayah == targetRiwayah
         ? currentReader
-        : readers.first;
+        : (directReader.isNotEmpty ? directReader.first : readers.first);
 
     setState(() => _playingRiwayah = targetRiwayah);
     await audioCubit.playPause(
@@ -447,6 +452,13 @@ class _MushafAyahActionSheetState extends State<MushafAyahActionSheet> {
           BlocBuilder<QuranAudioButtonCubit, QuranAudioButtonState>(
             builder: (context, audioState) {
               final isPlaying = audioState is QuranAudioButtonPlayingState;
+              if (!isPlaying && _playingRiwayah != null) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted && _playingRiwayah != null) {
+                    setState(() => _playingRiwayah = null);
+                  }
+                });
+              }
               final activePlaying =
                   isPlaying && _playingRiwayah == widget.activeRiwayah;
               final comparePlaying =

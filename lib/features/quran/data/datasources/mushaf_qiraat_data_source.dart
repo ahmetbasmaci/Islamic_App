@@ -62,6 +62,12 @@ abstract class IMushafQiraatDataSource {
     int limit = 60,
   });
   Future<Map<String, Object?>?> getRandomHadithRow();
+  Future<List<Map<String, Object?>>> getAllQuranAyahRows();
+  Future<List<Map<String, Object?>>> getAllPageFirstAyahRows();
+  Future<List<Map<String, Object?>>> getAzkarRowsByCategory(String category);
+  Future<List<Map<String, Object?>>> getAllahNamesRows();
+  Future<List<Map<String, Object?>>> getTafseersCatalogRows();
+  Future<String?> getJsonBlob(String key);
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber);
   QiraahRiwayah getSavedRiwayah();
   Future<void> saveRiwayah(QiraahRiwayah riwayah);
@@ -85,7 +91,7 @@ abstract class IMushafQiraatDataSource {
 }
 
 class MushafQiraatDataSource implements IMushafQiraatDataSource {
-  static const String _dbFileName = 'mushaf_qiraat_v8.db';
+  static const String _dbFileName = 'mushaf_qiraat_v9.db';
   static const List<String> _legacyDbFileNames = [
     'mushaf_qiraat_v2.db',
     'mushaf_qiraat_v3.db',
@@ -93,6 +99,7 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
     'mushaf_qiraat_v5.db',
     'mushaf_qiraat_v6.db',
     'mushaf_qiraat_v7.db',
+    'mushaf_qiraat_v8.db',
   ];
   static const int _maxCachedPages = 40;
   static final RegExp _tashkilRegExp = RegExp(
@@ -537,6 +544,55 @@ class MushafQiraatDataSource implements IMushafQiraatDataSource {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> getAllQuranAyahRows() async {
+    final db = await _getDatabase();
+    return db.query('quran_ayahs', orderBy: 'id ASC');
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> getAllPageFirstAyahRows() async {
+    final db = await _getDatabase();
+    return db.query('page_first_ayahs', orderBy: 'juz ASC, page ASC');
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> getAzkarRowsByCategory(String category) async {
+    final db = await _getDatabase();
+    return db.query(
+      'azkar',
+      where: 'category = ?',
+      whereArgs: [category],
+      orderBy: 'sort_order ASC',
+    );
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> getAllahNamesRows() async {
+    final db = await _getDatabase();
+    return db.query('allah_names', orderBy: 'sort_order ASC');
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> getTafseersCatalogRows() async {
+    final db = await _getDatabase();
+    return db.query('tafseers_catalog', orderBy: 'id ASC');
+  }
+
+  @override
+  Future<String?> getJsonBlob(String key) async {
+    final db = await _getDatabase();
+    final rows = await db.query(
+      'app_json_blobs',
+      columns: ['json_value'],
+      where: 'key = ?',
+      whereArgs: [key],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['json_value'] as String?;
   }
 
   @override

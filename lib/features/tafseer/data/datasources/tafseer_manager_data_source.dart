@@ -1,7 +1,6 @@
 import '../../../../core/services/files_service.dart';
-import '../../../../core/services/json_service.dart';
 import '../../../../core/utils/enums/enums.dart';
-import '../../../../core/utils/resources/resources.dart';
+import '../../../quran/data/datasources/mushaf_qiraat_data_source.dart';
 import '../../tafseer.dart';
 
 abstract class ITafseerManagertaSource {
@@ -9,30 +8,41 @@ abstract class ITafseerManagertaSource {
 }
 
 class TafseerManagerDataSource implements ITafseerManagertaSource {
-  final IJsonService jsonService;
+  final IMushafQiraatDataSource mushafQiraatDataSource;
   final IFilesService filesService;
+
   TafseerManagerDataSource({
-    required this.jsonService,
+    required this.mushafQiraatDataSource,
     required this.filesService,
   });
 
   List<TafseerManagerModel> allTafseerData = [];
+
   @override
   Future<List<TafseerManagerModel>> get getAllTafsers async {
     if (allTafseerData.isEmpty) await _loadTafseerData();
     await _updateTafseersDownloadState();
-    //return tafseers by selected language
     return allTafseerData;
   }
 
   Future<void> _loadTafseerData() async {
-    List<dynamic> data = await jsonService.readJson(AppJsonPaths.tafseersPath);
-    if (data.isEmpty) return;
-    allTafseerData = data.map((e) => TafseerManagerModel.fromJson(e)).toList();
+    final rows = await mushafQiraatDataSource.getTafseersCatalogRows();
+    if (rows.isEmpty) return;
+    allTafseerData = rows
+        .map(
+          (r) => TafseerManagerModel.fromJson({
+            'id': r['id'],
+            'name': r['name'],
+            'language': r['language'],
+            'author': r['author'],
+            'book_name': r['book_name'],
+            'downloadState': 'notDownloaded',
+          }),
+        )
+        .toList();
   }
 
   Future<void> _updateTafseersDownloadState() async {
-    //check if tafseer is downloaded (or built-in default offline Tafseer Al-Jalalayn)
     for (var element in allTafseerData) {
       if (element.id == SelectedTafseerIdModel.defaultArabicTafseerId) {
         element.downloadState = DownloadState.downloaded;

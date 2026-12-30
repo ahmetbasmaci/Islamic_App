@@ -12,6 +12,16 @@ import 'package:zad_almumin/core/database/tables/tadabbur_note_table.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/app_backup_service.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
+import 'package:zad_almumin/core/packages/audio_manager/audio_manager.dart';
+import 'package:zad_almumin/core/packages/app_internet_connection/app_internet_connection.dart';
+import 'package:zad_almumin/core/services/files_service.dart';
+import 'package:zad_almumin/core/services/mp3quran_timing_service.dart';
+import 'package:zad_almumin/core/utils/api/ayah/ayah_api.dart';
+import 'package:zad_almumin/core/utils/api/consumer/consumer.dart';
+import 'package:zad_almumin/core/utils/enums/enums.dart';
+import 'package:zad_almumin/features/quran/data/datasources/quran_audio_data_source.dart';
+import 'package:zad_almumin/features/quran/data/models/ayah.dart';
+import 'package:zad_almumin/features/quran/presentation/widgets/mushaf_lines/qiraat_diff_highlighter.dart';
 import 'package:zad_almumin/features/pray_times/presentation/widgets/offline_city_picker_sheet.dart';
 import 'package:zad_almumin/features/quran/data/datasources/mushaf_qiraat_data_source.dart';
 import 'package:zad_almumin/features/quran/domain/entities/mushaf_page_layout.dart';
@@ -224,6 +234,18 @@ class _FakeMushafDs implements IMushafQiraatDataSource {
       const [];
   @override
   Future<Map<String, Object?>?> getRandomHadithRow() async => null;
+  @override
+  Future<List<Map<String, Object?>>> getAllQuranAyahRows() async => const [];
+  @override
+  Future<List<Map<String, Object?>>> getAllPageFirstAyahRows() async => const [];
+  @override
+  Future<List<Map<String, Object?>>> getAzkarRowsByCategory(String category) async => const [];
+  @override
+  Future<List<Map<String, Object?>>> getAllahNamesRows() async => const [];
+  @override
+  Future<List<Map<String, Object?>>> getTafseersCatalogRows() async => const [];
+  @override
+  Future<String?> getJsonBlob(String key) async => null;
   @override
   Future<Map<int, MushafPageLayout>> prefetchAdjacent(int pageNumber) async =>
       const {};
@@ -548,5 +570,161 @@ void main() {
 
       await cubit.close();
     });
+
+    testWidgets('QiraatDiffHighlightedText preserves RTL order with zero WidgetSpans',
+        (tester) async {
+      const a = 'وَلَقَدۡ جَآءَكُم مُّوسَىٰ بِٱلۡبَيِّنَٰتِ ثُمَّ ٱتَّخَذۡتُمُ ٱلۡعِجۡلَ';
+      const b = 'وَإِذۡ وَٰعَدۡنَا مُوسَىٰٓ أَرۡبَعِينَ لَيۡلَةٗ ثُمَّ ٱتَّخَذۡتُمُ ٱلۡعِجۡلَ';
+      await tester.pumpWidget(
+        _wrapWithApp(
+          const QiraatDiffHighlightedText(
+            text: a,
+            counterpartText: b,
+            fontFamily: RiwayahCatalog.hafsFontFamily,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final richText = tester.widget<RichText>(find.byType(RichText));
+      final rootSpan = richText.text as TextSpan;
+      final hasWidgetSpan = (rootSpan.children ?? const <InlineSpan>[])
+          .any((span) => span is WidgetSpan);
+      expect(hasWidgetSpan, isFalse);
+      expect(rootSpan.toPlainText(), a);
+    });
   });
+
+  group('Single-ayah instant streaming & unified SQLite', () {
+    test('AyahApi exposes direct single-ayah URLs for Hafs & Warsh and segment lookup', () {
+      final api = AyahApi();
+      expect(api.hasSingleAyahStreamUrl(QuranReader.alafasi), isTrue);
+      expect(api.hasSingleAyahStreamUrl(QuranReader.warshAbdulBasit), isTrue);
+      expect(api.hasSingleAyahStreamUrl(QuranReader.shubahAlHudhaifi), isFalse);
+      expect(
+        api.getSingleAyahStreamUrl(2, 51, QuranReader.warshAbdulBasit),
+        'https://everyayah.com/data/warsh/warsh_Abdul_Basit_128kbps/002051.mp3',
+      );
+      const segs = [
+        AyahTimingSegment(ayahNumber: 50, startMs: 1000, endMs: 4000),
+        AyahTimingSegment(ayahNumber: 51, startMs: 4000, endMs: 9500),
+      ];
+      final seg51 = Mp3QuranTimingService.findSegmentForAyah(segs, 51);
+      expect(seg51, isNotNull);
+      expect(seg51!.startMs, 4000);
+      expect(seg51.endMs, 9500);
+    });
+
+    test('QuranAudioDataSource plays single-ayah directly without loading whole surah',
+        () async {
+      final fakePlayer = _CaptureAudioPlayer();
+      final ds = QuranAudioDataSource(
+        audioService: fakePlayer,
+        apiConsumer: _NoopApiConsumer(),
+        fileService: _NoLocalFilesService(),
+        ayahApi: AyahApi(),
+        appInternetConnection: _OnlineConnection(),
+      );
+      final ayah = Ayah(
+        numberInQuran: 58,
+        number: 51,
+        text: 'وَإِذۡ وَٰعَدۡنَا',
+        juz: 1,
+        page: 8,
+        haveSajda: false,
+        surahName: 'البقرة',
+        surahNumber: 2,
+        isBasmalah: false,
+        isMarked: false,
+      );
+      await ds.playPauseMultibleAudio([ayah], 0, QuranReader.alafasi, (_, __) {});
+      expect(fakePlayer.lastFiles.length, 1);
+      expect(fakePlayer.lastFiles.first.path, endsWith('/002051.mp3'));
+      expect(fakePlayer.lastTimings, isNull);
+    });
+
+    test('assets/database contains only mushaf_qiraat.db with all unified tables', () async {
+      final jsonFiles = Directory('assets/database')
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.toLowerCase().endsWith('.json'))
+          .toList();
+      expect(jsonFiles, isEmpty, reason: 'No JSON database assets should remain');
+
+      final res = await Process.run('python', [
+        '-c',
+        "import sqlite3, json; c=sqlite3.connect('assets/database/quran/mushaf_qiraat.db'); "
+            "counts={t: c.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] "
+            "for t in ['quran_ayahs','hadiths','page_first_ayahs','azkar','allah_names','tafseers_catalog','app_json_blobs','mutashabihat']}; "
+            "print(json.dumps(counts))",
+      ]);
+      expect(res.exitCode, 0, reason: '${res.stderr}');
+      final counts = jsonDecode(res.stdout.toString().trim()) as Map<String, dynamic>;
+      expect(counts['quran_ayahs'], 6349);
+      expect(counts['hadiths'], 1895);
+      expect(counts['page_first_ayahs'], 604);
+      expect(counts['azkar'], 162);
+      expect(counts['allah_names'], 98);
+      expect(counts['tafseers_catalog'], 8);
+      expect(counts['app_json_blobs'], 2);
+      expect(counts['mutashabihat'], greaterThan(1000));
+    });
+  });
+}
+
+class _CaptureAudioPlayer implements IAudioPlayer {
+  List<AudioFile> lastFiles = const [];
+  List<AyahTimingSegment>? lastTimings;
+  Duration? lastClipStart;
+  Duration? lastClipEnd;
+
+  @override
+  Future<bool> playPauseMultibleAudio(
+    List<AudioFile> audioFiles,
+    int startAyahIndex,
+    Function(Ayah complatedAyah, bool partEnded) onComplate, {
+    bool loopPlaylist = false,
+    bool loopSingleAyah = false,
+    Duration? initialPosition,
+    double? initialSeekRatio,
+    Duration? clipStart,
+    Duration? clipEnd,
+    List<AyahTimingSegment>? ayahTimings,
+    List<Ayah>? timingAyahs,
+  }) async {
+    lastFiles = audioFiles;
+    lastTimings = ayahTimings;
+    lastClipStart = clipStart;
+    lastClipEnd = clipEnd;
+    return true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoopApiConsumer implements ApiConsumer {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoLocalFilesService implements IFilesService {
+  @override
+  Future<void> ensureInitialized() async {}
+  @override
+  String ayahFromSurahPath(int surahNumber, int ayahNumber, QuranReader quranReader) =>
+      '__missing__';
+  @override
+  String ayahPath(int surahNumber, int ayahNumber, QuranReader quranReader) =>
+      '__missing__';
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _OnlineConnection implements IAppInternetConnection {
+  @override
+  Future<AppConnectivityResult> checkAppConnectivity() async =>
+      AppConnectivityResult.wifi;
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

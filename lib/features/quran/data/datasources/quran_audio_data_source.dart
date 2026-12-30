@@ -64,6 +64,102 @@ class QuranAudioDataSource implements IQuranAudioDataSource {
       final readerLabel = _safeReaderLabel(quranReader);
       final firstAyah = ayahs[startAyahIndex.clamp(0, ayahs.length - 1)];
 
+      // Detect if this is an instant single-ayah playback request (e.g. Riwayah word-diff compare)
+      final isSingleAyahOnly = ayahs.length == 1;
+
+      if (isSingleAyahOnly) {
+        final riwayahName = RiwayahCatalog.byType(
+          quranReader.supportedRiwayah ?? QiraahRiwayah.hafsAsim,
+        ).localizedName(s);
+        final albumLabel =
+            '${s.quranAyahNumberShort(firstAyah.number)} • $riwayahName';
+
+        // 1. Local single-ayah file (instant offline, zero surah download)
+        final surahLocalAyah = _fileService.ayahFromSurahPath(
+          firstAyah.surahNumber,
+          firstAyah.number,
+          quranReader,
+        );
+        final singleLocalAyah = _fileService.ayahPath(
+          firstAyah.surahNumber,
+          firstAyah.number,
+          quranReader,
+        );
+        String? directAyahSource;
+        if (_isValidFile(surahLocalAyah)) {
+          directAyahSource = surahLocalAyah;
+        } else if (_isValidFile(singleLocalAyah)) {
+          directAyahSource = singleLocalAyah;
+        } else if (_ayahApi.hasSingleAyahStreamUrl(quranReader)) {
+          // 2. Direct single-ayah online stream (~30-60 KB via everyayah.com)
+          //    Never downloads the full surah and stops automatically at ayah end!
+          final conn = await _internetConnection.checkAppConnectivity();
+          if (conn != AppConnectivityResult.none) {
+            directAyahSource = _ayahApi.getSingleAyahStreamUrl(
+              firstAyah.surahNumber,
+              firstAyah.number,
+              quranReader,
+            );
+          }
+        }
+
+        if (directAyahSource != null) {
+          final ayahFile = AudioFile(
+            path: directAyahSource,
+            metasTitle: firstAyah.surahName.isNotEmpty
+                ? firstAyah.surahName.removeTashkil
+                : s.quranSurahNumberLabel(firstAyah.surahNumber),
+            metasArtist: readerLabel,
+            metasAlbum: albumLabel,
+            extra: firstAyah.toJson(),
+          );
+          return await _audioService.playPauseMultibleAudio(
+            [ayahFile],
+            0,
+            onComplate,
+          );
+        }
+
+        // 3. Byte-range clipped single-ayah playback for surah-only reciters
+        //    (Shu'bah / Qalun / Warsh surah-only) or offline full-surah MP3.
+        final localFullPath =
+            _fileService.surahFullMp3Path(firstAyah.surahNumber, quranReader);
+        final String resolvedSource;
+        if (_isValidFile(localFullPath)) {
+          resolvedSource = localFullPath;
+        } else {
+          final conn = await _internetConnection.checkAppConnectivity();
+          if (conn == AppConnectivityResult.none) {
+            throw AudioException(s.quranNoInternetSurahNotDownloaded);
+          }
+          resolvedSource = _ayahApi.getSurahStreamUrl(firstAyah.surahNumber, quranReader);
+        }
+
+        final timings = await Mp3QuranTimingService.getSurahTimings(
+          quranReader,
+          firstAyah.surahNumber,
+        );
+        final seg = Mp3QuranTimingService.findSegmentForAyah(timings, firstAyah.number);
+
+        final surahFile = AudioFile(
+          path: resolvedSource,
+          metasTitle: firstAyah.surahName.isNotEmpty
+              ? firstAyah.surahName.removeTashkil
+              : s.quranSurahNumberLabel(firstAyah.surahNumber),
+          metasArtist: readerLabel,
+          metasAlbum: albumLabel,
+          extra: firstAyah.toJson(),
+        );
+
+        return await _audioService.playPauseMultibleAudio(
+          [surahFile],
+          0,
+          onComplate,
+          clipStart: seg != null ? Duration(milliseconds: seg.startMs) : null,
+          clipEnd: seg != null ? Duration(milliseconds: seg.endMs + 250) : null,
+        );
+      }
+
       // Detect if the user requested custom per-ayah repeat (e.g., ayahRepeat > 1)
       final hasAyahRepetition = ayahs.length >= 2 && ayahs[0].number == ayahs[1].number;
 

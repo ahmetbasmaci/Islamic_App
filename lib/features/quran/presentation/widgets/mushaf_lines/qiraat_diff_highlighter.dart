@@ -151,6 +151,14 @@ class QiraatDiffHighlightedText extends StatelessWidget {
       color: baseColor,
     );
 
+    final diffStyle = baseStyle.copyWith(
+      color: diffAccent,
+      backgroundColor: diffBg,
+      decoration: TextDecoration.underline,
+      decorationColor: diffAccent.withValues(alpha: 0.78),
+      decorationThickness: 1.5,
+    );
+
     final tokens = QiraatDiffHighlighter.tokenize(text);
     final otherTokens = QiraatDiffHighlighter.tokenize(counterpartText);
     final diffIndices = QiraatDiffHighlighter.computeDiffIndices(
@@ -158,46 +166,25 @@ class QiraatDiffHighlightedText extends StatelessWidget {
       otherTokens,
     ).firstDiffIndices;
 
+    // Use pure TextSpan runs (ZERO WidgetSpan placeholders) so Flutter's
+    // ICU/HarfBuzz Arabic RTL BiDi engine never reverses consecutive
+    // highlighted words inside Mutashabihat or Qira'at comparison views.
     final spans = <InlineSpan>[];
-    for (int i = 0; i < tokens.length; i++) {
-      final token = tokens[i];
+    int i = 0;
+    while (i < tokens.length) {
       final isDiff = diffIndices.contains(i);
-
-      if (isDiff) {
-        spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: diffBg,
-                borderRadius: BorderRadius.circular(6),
-                border: Border(
-                  bottom: BorderSide(
-                    color: diffAccent.withValues(alpha: 0.8),
-                    width: 1.5,
-                  ),
-                ),
-              ),
-              child: Text(
-                token,
-                textDirection: TextDirection.rtl,
-                style: baseStyle.copyWith(
-                  color: diffAccent,
-                  height: 1.35,
-                ),
-              ),
-            ),
-          ),
-        );
-      } else {
-        spans.add(TextSpan(text: token, style: baseStyle));
+      final buf = StringBuffer(tokens[i]);
+      int j = i + 1;
+      while (j < tokens.length && diffIndices.contains(j) == isDiff) {
+        buf.write(' ');
+        buf.write(tokens[j]);
+        j++;
       }
-
-      if (i < tokens.length - 1) {
+      spans.add(TextSpan(text: buf.toString(), style: isDiff ? diffStyle : baseStyle));
+      if (j < tokens.length) {
         spans.add(TextSpan(text: ' ', style: baseStyle));
       }
+      i = j;
     }
 
     return Text.rich(

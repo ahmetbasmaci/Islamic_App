@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:zad_almumin/core/extentions/enum_extentions.dart';
 import 'package:zad_almumin/core/utils/enums/enums.dart';
 import 'package:zad_almumin/features/quran/data/models/ayah.dart';
 import 'package:zad_almumin/features/quran/domain/entities/qiraah_riwayah.dart';
+import 'package:zad_almumin/src/injection_container.dart';
 
 class AyahTimingSegment {
   final int ayahNumber;
@@ -63,8 +63,7 @@ class Mp3QuranTimingService {
   static final Map<String, List<AyahTimingSegment>> _memoryCache = {};
   static final Map<String, Map<int, List<AyahTimingSegment>>> _bundledCache = {};
   static Map<int, List<List<num>>>? _kufiToMadaniMap;
-  static const String _kufiMadaniAssetPath =
-      'assets/database/quran/kufi_to_madani_ayah_map.json';
+  static const String _kufiMadaniBlobKey = 'kufi_to_madani_ayah_map';
 
   static const Map<QuranReader, Mp3QuranReciterSource> _sources = {
     // --- Shu'bah 'an 'Asim (exact millisecond ayah-aligned reciters only) ---
@@ -93,7 +92,7 @@ class Mp3QuranTimingService {
     QuranReader.yaserAlsalamahHadr: Mp3QuranReciterSource(
       timingReadId: null,
       folderUrl: 'https://media.way2quran.com/yasser-salama/hafs-an-asim/hadr/',
-      bundledAssetPath: 'assets/database/quran/yasser_salama_hadr_timings.json',
+      bundledAssetPath: 'yasser_salama_hadr_timings',
     ),
     QuranReader.ibrahimAldosary: Mp3QuranReciterSource(
       timingReadId: 178,
@@ -321,7 +320,9 @@ class Mp3QuranTimingService {
   static Future<Map<int, List<List<num>>>> _loadKufiToMadaniMap() async {
     if (_kufiToMadaniMap != null) return _kufiToMadaniMap!;
     try {
-      final raw = await rootBundle.loadString(_kufiMadaniAssetPath);
+      final raw = await GetItManager.instance.mushafQiraatDataSource
+          .getJsonBlob(_kufiMadaniBlobKey);
+      if (raw == null || raw.isEmpty) return const {};
       final decoded = json.decode(raw) as Map<String, dynamic>;
       final parsed = <int, List<List<num>>>{};
       for (final e in decoded.entries) {
@@ -400,11 +401,12 @@ class Mp3QuranTimingService {
     return remapped.isNotEmpty ? remapped : rawMadani;
   }
 
-  static Future<Map<int, List<AyahTimingSegment>>> _loadBundledAsset(String assetPath) async {
-    final cached = _bundledCache[assetPath];
+  static Future<Map<int, List<AyahTimingSegment>>> _loadBundledAsset(String blobKey) async {
+    final cached = _bundledCache[blobKey];
     if (cached != null) return cached;
     try {
-      final raw = await rootBundle.loadString(assetPath);
+      final raw = await GetItManager.instance.mushafQiraatDataSource.getJsonBlob(blobKey);
+      if (raw == null || raw.isEmpty) return const {};
       final decoded = json.decode(raw) as Map<String, dynamic>;
       final surahsRaw = decoded['surahs'] as Map<String, dynamic>? ?? const {};
       final parsed = <int, List<AyahTimingSegment>>{};
@@ -425,7 +427,7 @@ class Mp3QuranTimingService {
             .where((s) => s.ayahNumber > 0)
             .toList(growable: false);
       }
-      _bundledCache[assetPath] = parsed;
+      _bundledCache[blobKey] = parsed;
       return parsed;
     } catch (_) {
       return const {};
@@ -437,6 +439,18 @@ class Mp3QuranTimingService {
     if (segments.isEmpty) return null;
     for (final s in segments) {
       if (s.ayahNumber == ayahNumber) return s.startMs;
+    }
+    return null;
+  }
+
+  /// Returns the full `[startMs, endMs]` timing segment for [ayahNumber], or null.
+  static AyahTimingSegment? findSegmentForAyah(
+    List<AyahTimingSegment> segments,
+    int ayahNumber,
+  ) {
+    if (segments.isEmpty) return null;
+    for (final s in segments) {
+      if (s.ayahNumber == ayahNumber && s.endMs > s.startMs) return s;
     }
     return null;
   }

@@ -1,11 +1,7 @@
-import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
+import 'package:zad_almumin/core/extentions/dart_extention.dart';
 
-import '../../../../core/services/json_service.dart';
-import '../../../../core/utils/resources/resources.dart';
 import '../../../quran/quran.dart';
 
 abstract class IQuranQuestionGetRandomPageStartAyahDataSource {
@@ -17,9 +13,11 @@ class QuranQuestionGetRandomPageStartAyahDataSource
     implements IQuranQuestionGetRandomPageStartAyahDataSource {
   List<List<Ayah>> _pagesFirstAyahs = [];
   Future<void>? _loadFuture;
-  final IJsonService jsonService;
+  final IMushafQiraatDataSource mushafQiraatDataSource;
 
-  QuranQuestionGetRandomPageStartAyahDataSource({required this.jsonService});
+  QuranQuestionGetRandomPageStartAyahDataSource({
+    required this.mushafQiraatDataSource,
+  });
 
   @override
   Future<void> ensureLoaded() {
@@ -29,14 +27,33 @@ class QuranQuestionGetRandomPageStartAyahDataSource
 
   Future<void> loadPagesFirstAyahs() async {
     if (_pagesFirstAyahs.isNotEmpty) return;
-    try {
-      final rawJson = await rootBundle.loadString(AppJsonPaths.firstAyahsFromEachPage);
-      _pagesFirstAyahs = await compute(_parseFirstAyahsInIsolate, rawJson);
-    } catch (_) {
-      final List<dynamic> data = await jsonService.readJson(AppJsonPaths.firstAyahsFromEachPage);
-      if (data.isEmpty) return;
-      _pagesFirstAyahs = _parseDataList(data);
+    final rows = await mushafQiraatDataSource.getAllPageFirstAyahRows();
+    if (rows.isEmpty) return;
+    final byJuz = <int, List<Ayah>>{};
+    for (final row in rows) {
+      final juz = (row['juz'] as num).toInt();
+      final page = (row['page'] as num).toInt();
+      final sNum = (row['surah_number'] as num).toInt();
+      final sName = (row['surah_name'] as String?) ?? '';
+      final aNum = (row['ayah_number'] as num).toInt();
+      final rawText = (row['ayah_text'] as String?) ?? '';
+      byJuz.putIfAbsent(juz, () => []).add(
+            Ayah(
+              numberInQuran: 0,
+              number: aNum,
+              text: rawText.isBasmalah ? '\n$rawText\n' : rawText,
+              juz: juz,
+              page: page,
+              haveSajda: false,
+              surahName: sName,
+              surahNumber: sNum,
+              isBasmalah: rawText.isBasmalah,
+              isMarked: false,
+            ),
+          );
     }
+    final juzKeys = byJuz.keys.toList()..sort();
+    _pagesFirstAyahs = juzKeys.map((k) => byJuz[k]!).toList(growable: false);
   }
 
   @override
@@ -59,21 +76,4 @@ class QuranQuestionGetRandomPageStartAyahDataSource
 
     return juzPages[randomPage];
   }
-}
-
-List<List<Ayah>> _parseFirstAyahsInIsolate(String rawJson) {
-  final List<dynamic> data = json.decode(rawJson) as List<dynamic>;
-  return _parseDataList(data);
-}
-
-List<List<Ayah>> _parseDataList(List<dynamic> data) {
-  final result = <List<Ayah>>[];
-  for (final juz in data) {
-    final pageFirstAyahs = <Ayah>[];
-    for (final ayahJson in juz as List<dynamic>) {
-      pageFirstAyahs.add(Ayah.fromJson(ayahJson));
-    }
-    result.add(pageFirstAyahs);
-  }
-  return result;
 }

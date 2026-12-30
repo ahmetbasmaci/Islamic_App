@@ -1,11 +1,7 @@
-import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:zad_almumin/core/extentions/extentions.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/files_service.dart';
-import '../../../../core/services/json_service.dart';
 import '../../../../core/utils/enums/enums.dart';
 import '../../../../core/utils/resources/resources.dart';
 import '../../quran.dart';
@@ -49,17 +45,15 @@ abstract class IQuranDataDataSource {
 
 class QuranDataDataSource implements IQuranDataDataSource {
   final ILocalStorage _localStorage;
-  final IJsonService _jsonService;
+  final IMushafQiraatDataSource _mushafQiraatDataSource;
   final IFilesService _fileService;
   QuranDataDataSource({
     required ILocalStorage localStorage,
-    required IJsonService jsonService,
+    required IMushafQiraatDataSource mushafQiraatDataSource,
     required IFilesService fileService,
-  })  : _jsonService = jsonService,
+  })  : _mushafQiraatDataSource = mushafQiraatDataSource,
         _localStorage = localStorage,
-        _fileService = fileService {
-    // _loadSurahs();
-  }
+        _fileService = fileService;
   List<Surah> _surahs = [];
   Future<void>? _loadFuture;
 
@@ -193,14 +187,42 @@ class QuranDataDataSource implements IQuranDataDataSource {
 
   Future<void> loadSurahs() async {
     if (_surahs.isNotEmpty) return;
-    try {
-      final rawJson = await rootBundle.loadString(AppJsonPaths.allQuranPath);
-      _surahs = await compute(_parseSurahsInIsolate, rawJson);
-    } catch (_) {
-      final List<dynamic> data = await _jsonService.readJson(AppJsonPaths.allQuranPath);
-      if (data.isEmpty) return;
-      _surahs = data.map((e) => Surah.fromJson(e)).toList();
+    final rows = await _mushafQiraatDataSource.getAllQuranAyahRows();
+    if (rows.isEmpty) return;
+    final grouped = <int, List<Ayah>>{};
+    final names = <int, String>{};
+    for (final row in rows) {
+      final sNum = (row['surah_number'] as num).toInt();
+      final sName = (row['surah_name'] as String?) ?? '';
+      names[sNum] = sName;
+      final rawText = (row['text'] as String?) ?? '';
+      final isBasm = (row['is_basmalah'] as num?)?.toInt() == 1 || rawText.isBasmalah;
+      grouped.putIfAbsent(sNum, () => []).add(
+            Ayah(
+              numberInQuran: (row['number_in_quran'] as num).toInt(),
+              number: (row['ayah_number'] as num).toInt(),
+              text: rawText.isBasmalah ? '\n$rawText\n' : rawText,
+              juz: (row['juz'] as num).toInt(),
+              page: (row['page'] as num).toInt(),
+              haveSajda: (row['have_sajda'] as num?)?.toInt() == 1,
+              surahName: sName,
+              surahNumber: sNum,
+              isBasmalah: isBasm,
+              isMarked: false,
+            ),
+          );
     }
+    final surahNumbers = grouped.keys.toList()..sort();
+    _surahs = surahNumbers.map((sNum) {
+      final ayahs = grouped[sNum]!;
+      return Surah(
+        name: names[sNum] ?? '',
+        startAtPage: ayahs.first.page,
+        number: sNum,
+        ayahs: ayahs,
+        downloadState: DownloadState.notDownloaded,
+      );
+    }).toList(growable: false);
   }
 
   @override
@@ -316,9 +338,4 @@ class QuranDataDataSource implements IQuranDataDataSource {
     bool fileExist = await _fileService.checkIfAyahFileDownloaded(surahNumber, ayahNumber, reader);
     return fileExist;
   }
-}
-
-List<Surah> _parseSurahsInIsolate(String rawJson) {
-  final List<dynamic> data = json.decode(rawJson) as List<dynamic>;
-  return data.map((e) => Surah.fromJson(e)).toList();
 }
