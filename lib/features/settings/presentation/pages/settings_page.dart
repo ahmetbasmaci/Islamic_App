@@ -32,8 +32,16 @@ class SettingsPage extends StatelessWidget {
   Future<void> _exportBackup(BuildContext context) async {
     final s = AppStrings.of(context);
     try {
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box != null && box.hasSize
+          ? box.localToGlobal(Offset.zero) & box.size
+          : null;
       final file = await _backupService().writeBackupTempFile();
-      await Share.shareXFiles([XFile(file.path)], text: s.backupExportTitle);
+      await Share.shareXFiles(
+        [XFile(file.path)],
+        text: s.backupExportTitle,
+        sharePositionOrigin: origin,
+      );
     } catch (_) {
       ToatsHelper.showError(s.backupExportFailedToast);
     }
