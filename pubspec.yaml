@@ -1,7 +1,7 @@
 name: zad_almumin
 description: A new Flutter project.
 publish_to: 'none'
-version: 3.0.0+34
+version: 3.0.1+35
 
 environment:
   sdk: ">=3.5.0 <4.0.0"

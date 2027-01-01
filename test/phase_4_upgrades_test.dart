@@ -7,8 +7,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart' show Database;
 import 'package:zad_almumin/config/local/l10n.dart';
+import 'package:zad_almumin/core/database/database_manager.dart';
 import 'package:zad_almumin/core/database/i_database_manager.dart';
-import 'package:zad_almumin/core/database/tables/tadabbur_note_table.dart';
+import 'package:zad_almumin/core/database/tables/allah_names_favorite_table.dart';
+import 'package:zad_almumin/core/database/tables/azkar_favorite_table.dart';
+import 'package:zad_almumin/core/database/tables/tables.dart';
 import 'package:zad_almumin/core/packages/local_storage/local_storage.dart';
 import 'package:zad_almumin/core/services/app_backup_service.dart';
 import 'package:zad_almumin/core/utils/resources/app_storage_keys.dart';
@@ -668,6 +671,67 @@ void main() {
       expect(counts['tafseers_catalog'], 8);
       expect(counts['app_json_blobs'], 2);
       expect(counts['mutashabihat'], greaterThan(1000));
+    });
+
+    test('DatabaseManager v2->v3 onUpgrade DDL executes cleanly in real SQLite without duplicate IF NOT EXISTS',
+        () async {
+      final v2Tables = [
+        QuranFavoriteTable.onCreateString,
+        HadithFavoriteTable.onCreateString,
+        AzkarFavoriteTable.onCreateString,
+        AllahNamesFavoriteTable.onCreateString,
+      ];
+      final v3AllTables = [
+        ...v2Tables,
+        TadabburNoteTable.onCreateString,
+      ];
+
+      final upgradedSqls = v3AllTables
+          .map(DatabaseManager.ensureCreateTableIfNotExists)
+          .toList();
+
+      for (final sql in upgradedSqls) {
+        expect(
+          RegExp(r'IF\s+NOT\s+EXISTS\s+IF\s+NOT\s+EXISTS', caseSensitive: false)
+              .hasMatch(sql),
+          isFalse,
+          reason: 'Duplicate IF NOT EXISTS in DDL: $sql',
+        );
+        expect(
+          RegExp(r'CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b', caseSensitive: false)
+              .hasMatch(sql),
+          isTrue,
+          reason: 'Upgrade DDL must be idempotent: $sql',
+        );
+      }
+
+      // Execute actual v2 creation followed by v3 upgrade in real SQLite!
+      final payload = jsonEncode({'v2': v2Tables, 'v3': upgradedSqls});
+      final res = await Process.run('python', [
+        '-c',
+        'import sqlite3, json, sys\n'
+            'data = json.loads(sys.argv[1])\n'
+            'conn = sqlite3.connect(":memory:")\n'
+            'for sql in data["v2"]:\n'
+            '    conn.execute(sql)\n'
+            'for sql in data["v3"]:\n'
+            '    conn.execute(sql)\n'
+            'tables = sorted(r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type=\'table\' AND name NOT LIKE \'sqlite_%\'"))\n'
+            'print(json.dumps(tables))',
+        payload,
+      ]);
+      expect(res.exitCode, 0, reason: 'SQLite v2->v3 upgrade failed: ${res.stderr}');
+      final createdTables = (jsonDecode(res.stdout.toString().trim()) as List).cast<String>();
+      expect(
+        createdTables,
+        containsAll([
+          QuranFavoriteTable.tableName,
+          HadithFavoriteTable.tableName,
+          AzkarFavoriteTable.tableName,
+          AllahNamesFavoriteTable.tableName,
+          TadabburNoteTable.tableName,
+        ]),
+      );
     });
   });
 }

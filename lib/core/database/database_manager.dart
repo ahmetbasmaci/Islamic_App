@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:zad_almumin/core/database/tables/allah_names_favorite_table.dart';
@@ -12,11 +13,19 @@ class DatabaseManager implements IDatabaseManager {
   static const int _databaseVersion = 3;
   static const String _databaseName = "zad-almumin.db";
   static Database? _database;
+  static Future<Database>? _initFuture;
   static const String _databaseNotOpenErrorMessage = 'Error: Database is not open !!!';
-  Future<Database> get _getDatabase async {
-    _database ??= await _initDB();
 
-    return _database!;
+  Future<Database> get _getDatabase async {
+    if (_database != null && _database!.isOpen) return _database!;
+    _initFuture ??= _initDB().then((db) {
+      _database = db;
+      return db;
+    }).catchError((Object e) {
+      _initFuture = null;
+      throw e;
+    });
+    return _initFuture!;
   }
 
   Future<Database> _initDB() async {
@@ -56,12 +65,23 @@ class DatabaseManager implements IDatabaseManager {
     }
   }
 
-  @override
-  Future<void> onUpgrade(Database db, int oldVersion, int newVersion, String tableName, String creatString) async {
-    final safeCreate = creatString.replaceFirst(
-      RegExp(r'CREATE TABLE\s+', caseSensitive: false),
+  /// Normalizes any `CREATE TABLE` DDL statement to idempotent
+  /// `CREATE TABLE IF NOT EXISTS` without duplicating `IF NOT EXISTS`.
+  @visibleForTesting
+  static String ensureCreateTableIfNotExists(String createSql) {
+    if (RegExp(r'CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\b', caseSensitive: false)
+        .hasMatch(createSql)) {
+      return createSql;
+    }
+    return createSql.replaceFirst(
+      RegExp(r'CREATE\s+TABLE\s+', caseSensitive: false),
       'CREATE TABLE IF NOT EXISTS ',
     );
+  }
+
+  @override
+  Future<void> onUpgrade(Database db, int oldVersion, int newVersion, String tableName, String creatString) async {
+    final safeCreate = ensureCreateTableIfNotExists(creatString);
     await onCreate(db, newVersion, safeCreate);
   }
 
@@ -187,6 +207,7 @@ class DatabaseManager implements IDatabaseManager {
     final path = join(dbPath, _databaseName);
     await deleteDatabase(path);
     _database = null;
+    _initFuture = null;
   }
 
   @override
@@ -210,6 +231,7 @@ class DatabaseManager implements IDatabaseManager {
     if (_database != null) {
       await _database!.close();
       _database = null; // Ensure the reference is cleared to prevent leaks
+      _initFuture = null;
     }
   }
 }
